@@ -9,7 +9,8 @@ import { promisify } from 'node:util';
  * its findings are review threads, so a successful run is the pass and
  * `threads.unresolved` carries what it found.
  * - reviewCheck: the check run's name.
- * - reviewWorkflow: the workflow it belongs to; null accepts any.
+ * - reviewWorkflow: the workflow it belongs to; null accepts any. No run of this
+ *   workflow counts as CI: its other jobs answer comments, not judge the code.
  */
 export const DEFAULTS = Object.freeze({
   reviewCheck: 'review',
@@ -85,6 +86,10 @@ function ciEvidence(rollup, head) {
 const isReviewRun = (check, { reviewCheck, reviewWorkflow }) =>
   check?.name === reviewCheck && (!reviewWorkflow || check.workflowName === reviewWorkflow);
 
+const isReviewWorkflowRun = (check, settings) =>
+  isReviewRun(check, settings)
+  || (Boolean(settings.reviewWorkflow) && check?.workflowName === settings.reviewWorkflow);
+
 // The rollup only holds runs for the head commit, so every sha here is the head.
 function reviewEvidence(runs, head) {
   // A skipped job reviewed nothing: the workflow also runs on events that do not review.
@@ -134,7 +139,7 @@ export function normalize(prJson, threadsJson, tracker = {}, config = {}) {
     writerActive: tracker.writerActive ?? false,
     transfer: tracker.transfer ?? false,
     ci: ok
-      ? ciEvidence(rollup.filter((check) => !reviewRuns.includes(check)), head)
+      ? ciEvidence(rollup.filter((check) => !isReviewWorkflowRun(check, settings)), head)
       : { state: 'unknown', sha: null, failing: [] },
     review: ok ? reviewEvidence(reviewRuns, head) : { state: 'errored', sha: null },
     threads: { unresolved: threads.unresolved },
