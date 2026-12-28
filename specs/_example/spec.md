@@ -37,6 +37,7 @@ An **Export CSV** button above the list downloads the tasks the lead is looking 
 
 - **Nothing matches the filter.** The button is disabled, with the text "Nothing to export." beside it.
 - **The export fails.** No file is downloaded. The message is "Export failed. Nothing was downloaded. Try again." The filter and page stay as they were, and the button works again.
+- **Unknown status.** A request for a status the list does not have, such as `status=Archived`, gets an error and no file. It is never treated as no filter. The button cannot send one, so only a hand-made or faulty request reaches this.
 
 ## Decisions
 

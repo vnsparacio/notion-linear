@@ -13,7 +13,7 @@ One file for a small fix. Copy it to `specs/<ticket-id>/spec.md`. Answer every l
 - **Non-goals**:
 - **Examples**:
 - **Failure states**:
-- **Decisions**: <disputed case, decision, decided by>
+- **Decisions**: <disputed case, decision, role that decided (never a name)>
 
 ## Design
 
@@ -49,7 +49,7 @@ Negative cases:
 
 > Can it be reversed? Which choices may the worker make?
 
-- **Work order**:
+- **Work order**: <steps, each with its requirement ids>
 - **Write boundaries**:
 - **Dependencies**:
 - **Preferred method**: <approach, and what the worker may choose>

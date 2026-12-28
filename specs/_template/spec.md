@@ -34,4 +34,4 @@ What the user sees and what is left unchanged when it goes wrong. Cover empty, i
 
 | Disputed case | Options | Decision | Decided by |
 | --- | --- | --- | --- |
-| <case> | <A, or B> | <A, because ...>, or `open` | <owner> |
+| <case> | <A, or B> | <A, because ...>, or `open` | <role, never a name> |

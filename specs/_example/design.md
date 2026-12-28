@@ -8,7 +8,7 @@ The server owns the tasks and decides which ones match. The page owns the curren
 
 ## Interfaces
 
-- Added: `GET /tasks/export?status=<status>`, which returns `text/csv`. `status` is optional and takes the same values as the list.
+- Added: `GET /tasks/export?status=<status>`, which returns `text/csv`. `status` is optional and takes the same values as the list. Any other value gets a 400 and no file.
 - Changed or removed: none. Old clients never call the new endpoint.
 
 ## Data flow

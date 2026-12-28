@@ -44,7 +44,7 @@ Put these to the owner:
 - A risk someone has to accept.
 - A conflict with an approved spec.
 
-For each: the question, the options with what each one costs, and your recommendation. Ask in the session if the owner is there. Record an answer under Decisions with who gave it; it settles that question, not the spec. If the owner is not there, write `open` under Decisions and list it under Unresolved questions in the approval record. Never write a recommendation as if it were a decision.
+For each: the question, the options with what each one costs, and your recommendation. Ask in the session if the owner is there. Record an answer under Decisions with the role of whoever gave it, such as "the owner", never a name; it settles that question, not the spec. If the owner is not there, write `open` under Decisions and list it under Unresolved questions in the approval record. Never write a recommendation as if it were a decision.
 
 Decide the rest yourself and say so in the spec: internal names, file layout, test structure.
 
@@ -68,13 +68,13 @@ An unmarked item is a gap in the spec: mark it before asking for approval. A rul
 Follow Ship and hand off in [work-ticket.md](work-ticket.md), with the approval record in the PR description. The planner drafts all eight fields. The decision stays `pending`; only the owner makes it. Merging closes the spec ticket, and the implementation gets its own tickets.
 
 - **Spec path and revision**: `specs/<ticket-id>/` and the full commit SHA of the PR head. Update it after every push.
-- **Owner and decision**: who decides, and `pending`.
+- **Owner and decision**: the role that decides, never a name, and `pending`.
 - **Mandatory constraints**: the binding items.
 - **Permitted choices**: the preferences, and what else the worker may choose.
 - **Accepted risks**: the risks the owner takes on by approving.
 - **Required checks**: requirement ids, validation commands, and anything under Needs judgment.
 - **Merge path**: who may merge the implementation, and after what.
-- **Unresolved questions**: each with who answers it and the requirement ids it blocks, or "none".
+- **Unresolved questions**: each with the role that answers it and the requirement ids it blocks, or "none".
 
 The record is not a file in the spec folder, because a commit cannot contain its own SHA. [approval.md](../../specs/_example/approval.md) in the example shows one filled in.
 
@@ -87,9 +87,11 @@ Then stop. Do not start the implementation.
 - **Split**: narrow this PR to the first part, and propose a ticket for each of the others.
 - **Decline**: the owner closes the PR. Nothing is built from it, and the owner decides what happens to the ticket.
 
-**A merged spec permits ticket creation, nothing more.** Create the tickets listed in `plan.md` as in [decompose.md](decompose.md); the merged plan stands in for its proposal table. A small spec has no `plan.md`: create one implementation ticket, separate from the spec ticket, from its Plan section. Each ticket names the spec path, its requirement ids and the approved commit on `main`:
+**A merged spec permits ticket creation, nothing more.** Create the tickets listed in `plan.md` as in [decompose.md](decompose.md); the merged plan stands in for its proposal table. A small spec has no `plan.md`: create one implementation ticket, separate from the spec ticket, from its Plan section. Each ticket names the spec path, its requirement ids and the approved commit on `main`. Fetch first, so the answer does not come from an old copy:
 
-`git log -1 --format=%H origin/main -- specs/<ticket-id>`
+`git fetch origin && git cat-file -e origin/main:specs/<ticket-id>/spec.md && git log -1 --format=%H origin/main -- specs/<ticket-id>`
+
+If it fails or prints no commit, stop: create no ticket and report it.
 
 Only the owner authorizes execution. Do not create a ticket whose requirement ids are blocked by an unresolved question. The answer changes the spec, so it goes through section 7.
 

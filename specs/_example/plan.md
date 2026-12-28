@@ -6,7 +6,7 @@
 
 | Step | Ticket to create | Requirements | Can run alongside | How to reverse it |
 | --- | --- | --- | --- | --- |
-| 1 | Add the CSV export endpoint | F2 | None | Revert the PR. Nothing calls the endpoint yet |
+| 1 | Add the CSV export endpoint | F2, F5 | None | Revert the PR. Nothing calls the endpoint yet |
 | 2 | Add the Export CSV button | F1, F3, F4 | None, it needs step 1 | Revert the PR. The endpoint can stay |
 
 ## Write boundaries
@@ -30,7 +30,7 @@ Write the failing test for each requirement first. The worker may choose the fil
 
 ## Validation commands
 
-- `npm test`: every test passes, including the new ones for F2 (step 1) or F1, F3 and F4 (step 2).
+- `npm test`: every test passes, including the new ones for F2 and F5 (step 1) or F1, F3 and F4 (step 2).
 - `npm run lint`: no errors.
 
 ## Release plan
