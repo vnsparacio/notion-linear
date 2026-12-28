@@ -1,9 +1,11 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFile, execFileSync, spawn } from 'node:child_process';
+import { chmodSync, closeSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync, writeSync } from 'node:fs';
+import { once } from 'node:events';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
+import { text } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT = fileURLToPath(new URL('../pr-status.mjs', import.meta.url));
@@ -156,4 +158,30 @@ test('a stdin that is never closed does not hang the run, and says so', async ()
   assert.equal(code, 0);
   assert.match(stdout, /next=merge-ready/);
   assert.match(stderr, /^pr-status: .*without tracker facts/);
+});
+
+// execFile hands the child a socket, so a real pipe needs a FIFO. Opened read-write, it never ends.
+const runOnOpenFifo = async (name, written) => {
+  const fifo = join(dir, name);
+  execFileSync('mkfifo', [fifo]);
+  const fd = openSync(fifo, 'r+');
+  if (written !== '') writeSync(fd, written);
+  const env = {
+    ...process.env,
+    PATH: `${dir}${delimiter}${process.env.PATH}`,
+    STUB_WORLD: JSON.stringify({ ...WORLD, open: OPEN }),
+  };
+  const child = spawn(process.execPath, [SCRIPT, '--pr', '107'], { env, stdio: [fd, 'pipe', 'pipe'], timeout: 10_000 });
+  const [stdout, stderr, [code]] = await Promise.all([text(child.stdout), text(child.stderr), once(child, 'close')]);
+  closeSync(fd);
+  return { code, stdout, stderr };
+};
+
+test('a pipe its writer keeps open fails the run instead of hanging or dropping facts', async () => {
+  for (const [name, written] of [['silent', ''], ['partial', '{"ENG-107":']]) {
+    const { code, stdout, stderr } = await runOnOpenFifo(name, written);
+    assert.equal(code, 1, name);
+    assert.equal(stdout, '', name);
+    assert.match(stderr, /^pr-status: .*--tracker/, name);
+  }
 });
