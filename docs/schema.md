@@ -20,14 +20,17 @@ Unique ID prefix: `ENG`. Default status for a new row: Triage.
 | Source | Select: Human, Worker follow-up, Product Scout, Repo Steward, Observability Steward | Who filed it |
 | Workstream | Select | Parallel lane; lanes touch disjoint files. Options are added per project |
 | Assignee | Person | Humans only |
+| Spec | URL | Link to the approved spec |
+| Spec revision | Text | The approved spec commit, plus requirement ids |
+| Linear ID | Text | The source issue id for a migrated ticket |
 
 ### Dispatch gate
 
 | Property | Type | Notes |
 |---|---|---|
 | Authorized | Checkbox | Owner only. Agents ignore a ticket until it is ticked |
-| Runner | Select: Claude, Codex | Which agent system runs it |
-| Route | Select: standard, deep | Exactly one. standard is the default |
+| Runner | Select: Claude, Codex, Local | Which agent system runs it. Local is work run on the owner's local models |
+| Route | Select: standard, deep, pi, swift | Exactly one. standard is the default. pi and swift are for the Local runner only |
 | Blocked by / Blocking | Self-relation (two-way) | Hard blockers |
 | Parent / Sub-tickets | Self-relation (two-way) | Epics |
 | Open blockers | Formula (number) | Count of `Blocked by` tickets not Done, Canceled or Duplicate |
@@ -43,9 +46,20 @@ Open blockers =
   ).length()
 
 Dispatchable =
-  prop("Authorized") and not empty(prop("Route")) and not empty(prop("Runner")) and
+  prop("Authorized") and
+  (((prop("Runner") == "Claude" or prop("Runner") == "Codex") and
+    (prop("Route") == "standard" or prop("Route") == "deep")) or
+   (prop("Runner") == "Local" and
+    (prop("Route") == "pi" or prop("Route") == "swift"))) and
   (prop("Open blockers") == 0 or prop("Status") != "Ready for Agent")
 ```
+
+`Runner` and `Route` must be an allowed pair. An empty value or any other combination is not dispatchable.
+
+| Runner | Allowed routes |
+|---|---|
+| Claude, Codex | standard, deep |
+| Local | pi, swift |
 
 Blockers only gate a ticket that is waiting to start. A ticket already in progress stays dispatchable, so a running worker is not stopped when an unrelated blocker is reopened.
 
@@ -56,6 +70,8 @@ Blockers only gate a ticket that is waiting to start. A ticket already in progre
 | Agent status | Text | One line: what the agent is doing or why it stopped |
 | Agent blocked | Checkbox | Agent needs the owner |
 | Attempts | Number | Dispatch attempts and fix rounds, so caps are enforced with data |
+| Writer | Text | The one app and run that may write: `<tool> / <run id>` |
+| Claim generation | Number | Incremented on every claim; an older generation must not write |
 | Branch | Text | |
 | PR | URL | Fallback until the GitHub pull requests property is connected |
 | Created, Updated | Created time, last edited time | |
