@@ -19,11 +19,28 @@ const FIX_CAP = 2;
 const gh = async (args) =>
   (await promisify(execFile)('gh', args, { maxBuffer: 32 * 1024 * 1024 })).stdout;
 
-// A terminal or /dev/null has nothing to say; only read what was piped or redirected.
-function stdinIsPiped() {
-  if (process.stdin.isTTY) return false;
+// Some shells, agents' included, leave a socket on stdin that never closes.
+const SILENT_STDIN_MS = 2000;
+
+// A pipe or a redirect is read to the end. A socket gets a moment to say something.
+function readStdin() {
+  if (process.stdin.isTTY) return '';
   const stat = fstatSync(0);
-  return stat.isFIFO() || stat.isFile() || stat.isSocket();
+  if (stat.isFIFO() || stat.isFile()) return text(process.stdin);
+  if (!stat.isSocket()) return '';
+  return new Promise((resolve, reject) => {
+    let source = '';
+    const timer = setTimeout(() => {
+      console.error('pr-status: stdin stayed open and silent, continuing without tracker facts');
+      process.stdin.destroy();
+      resolve('');
+    }, SILENT_STDIN_MS);
+    process.stdin
+      .setEncoding('utf8')
+      .on('data', (chunk) => { clearTimeout(timer); source += chunk; })
+      .on('end', () => { clearTimeout(timer); resolve(source); })
+      .on('error', reject);
+  });
 }
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -102,10 +119,9 @@ async function main() {
   if (values.pr !== undefined && !/^[1-9]\d*$/.test(values.pr)) {
     throw new Error('--pr takes a pull request number');
   }
-  let source = '';
-  if (values.tracker !== undefined) source = readFileSync(values.tracker, 'utf8');
-  else if (stdinIsPiped()) source = await text(process.stdin);
-  const tracker = parseTracker(source);
+  const tracker = parseTracker(
+    values.tracker === undefined ? await readStdin() : readFileSync(values.tracker, 'utf8'),
+  );
 
   const numbers = values.pr === undefined ? await openPullRequests() : [Number(values.pr)];
   const rows = [];
