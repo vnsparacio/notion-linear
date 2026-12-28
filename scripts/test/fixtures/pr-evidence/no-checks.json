@@ -7,9 +7,7 @@
     "headRefOid": "sha-head-made-up",
     "title": "ENG-12: Made-up change",
     "mergeable": "MERGEABLE",
-    "statusCheckRollup": [],
-    "reviews": [],
-    "reviewRequests": []
+    "statusCheckRollup": []
   },
   "threads": {
     "data": {

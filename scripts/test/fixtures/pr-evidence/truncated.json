@@ -10,6 +10,14 @@
         "status": "COMPLETED",
         "conclusion": "SUCCESS",
         "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "name": "review",
+        "status": "COMPLETED",
+        "conclusion": "SUCCESS",
+        "workflowName": "Claude",
+        "startedAt": "2030-01-01T00:00:00Z"
       }
     ]
   },
