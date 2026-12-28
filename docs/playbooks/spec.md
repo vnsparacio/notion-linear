@@ -25,7 +25,7 @@ The spec ticket is worked like any other: gate, claim and branch as in [work-tic
 4. Look for the disputed case: where could two reasonable engineers build different things? Put each one under Decisions.
 5. Write `checks.md` before `design.md`. For each check, name a plausible wrong version that it would catch. If you cannot, rewrite the check.
 6. Write `design.md` and `plan.md`. Mark each constraint as binding or a preference (section 4).
-7. Cross-check. Every example and failure state has a requirement id. Every id appears in a step of the plan. Every binding item has a check that would catch a breach, or is listed under Needs judgment.
+7. Cross-check. Every example and failure state is covered by a check row with a requirement id. Every id appears in a step of the plan. Every binding item has a check that would catch a breach, or is listed under Needs judgment.
 
 With `small.md`, work through its sections in the same order.
 
@@ -87,7 +87,7 @@ Then stop. Do not start the implementation.
 - **Split**: narrow this PR to the first part, and propose a ticket for each of the others.
 - **Decline**: the owner closes the PR. Nothing is built from it, and the owner decides what happens to the ticket.
 
-**A merged spec permits ticket creation, nothing more.** Create the tickets in `plan.md` as in [decompose.md](decompose.md); the merged plan stands in for its proposal table. Each ticket names the spec path, its requirement ids and the approved commit on `main`:
+**A merged spec permits ticket creation, nothing more.** Create the tickets listed in `plan.md` as in [decompose.md](decompose.md); the merged plan stands in for its proposal table. A small spec has no `plan.md`: create one implementation ticket, separate from the spec ticket, from its Plan section. Each ticket names the spec path, its requirement ids and the approved commit on `main`:
 
 `git log -1 --format=%H origin/main -- specs/<ticket-id>`
 
@@ -102,6 +102,6 @@ Only the owner authorizes execution. Do not create a ticket whose requirement id
 
 ## Never
 
-Put code in a spec PR, record a decision the owner did not make, merge, authorize a ticket, or put a tracker ID, private name, email address or token in a spec.
+Put code in a spec PR, record a decision the owner did not make, merge, authorize a ticket, or put a Notion page, data source or view ID, private name, email address or token in a spec.
 
 End with 2 lines at most: the PR link, and the number of questions waiting for the owner.

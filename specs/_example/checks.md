@@ -2,14 +2,14 @@
 
 > Owner's test: would each check fail on a plausible wrong implementation? What still needs judgment?
 
-Fixture: 60 tasks, 35 Open and 25 Done, 20 per page. One Open task is titled `=1+1` and one is titled `Call Ana, then "Bo"`. Several share a due date. One more Open task exists that the lead has no access to.
+Fixture: 60 tasks, 35 Open and 25 Done, 20 per page. Four Open tasks are titled `=1+1`, `+1`, `-1` and `@SUM(A1)`, and one is titled `Call Ana, then "Bo"`. Several share a due date. One more Open task exists that the lead has no access to.
 
 ## Requirements
 
 | Id | Input | Expected output | Wrong version it catches | Evidence type | Owner |
 | --- | --- | --- | --- | --- | --- |
-| F1 | Filter Open, go to page 2, export | A header and the 35 Open tasks, in list order. No Done task, and not the task the lead cannot see | Exports only the page (20 rows), ignores the filter (60 rows), or skips the access rules (36 rows) | Automated browser test that reads the file | CI |
-| F2 | No filter, export | A header and all 60 tasks, in list order. A CSV parser reads back `Call Ana, then "Bo"` unchanged and `'=1+1` for the formula title | Joins values with commas and no quoting, or lets the formula through | Automated test on the endpoint | CI |
+| F1 | Filter Open, go to page 2, export | A header and the 35 Open tasks, in list order. No Done task, and not the task the lead cannot see | Exports only the page (15 rows), ignores the filter (60 rows), or skips the access rules (36 rows) | Automated browser test that reads the file | CI |
+| F2 | No filter, export | A header and all 60 tasks, in list order. A CSV parser reads back `Call Ana, then "Bo"` unchanged and `'=1+1`, `'+1`, `'-1` and `'@SUM(A1)` for the formula titles | Joins values with commas and no quoting, lets a formula through, or guards only `=` | Automated test on the endpoint | CI |
 
 ## Negative cases
 
