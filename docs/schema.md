@@ -22,7 +22,7 @@ Unique ID prefix: `ENG`. Default status for a new row: Triage.
 | Assignee | Person | Humans only |
 | Spec | URL | Link to the approved spec |
 | Spec revision | Text | The approved spec commit, plus requirement ids |
-| Linear ID | Text | The source issue id for a migrated ticket |
+| Linear ID | Text | The source issue id for a migrated ticket. Nothing is migrated before the Transition in [AGENTS.md](../AGENTS.md#transition) ends |
 
 ### Dispatch gate
 
@@ -30,7 +30,7 @@ Unique ID prefix: `ENG`. Default status for a new row: Triage.
 |---|---|---|
 | Authorized | Checkbox | Owner only. Agents ignore a ticket until it is ticked |
 | Runner | Select: Claude, Codex, Local | Which agent system runs it. Local is work run on the owner's local models |
-| Route | Select: standard, deep, pi, swift | Exactly one. standard is the default. pi and swift are for the Local runner only |
+| Route | Select: standard, deep, pi, swift | Exactly one, and it must pair with `Runner` (see below). standard is the default for Claude and Codex; pi and swift are for the Local runner only |
 | Blocked by / Blocking | Self-relation (two-way) | Hard blockers |
 | Parent / Sub-tickets | Self-relation (two-way) | Epics |
 | Open blockers | Formula (number) | Count of `Blocked by` tickets not Done, Canceled or Duplicate |
@@ -76,6 +76,8 @@ Blockers only gate a ticket that is waiting to start. A ticket already in progre
 | PR | URL | Fallback until the GitHub pull requests property is connected |
 | Created, Updated | Created time, last edited time | |
 
+`Writer` and `Claim generation` are not used yet. No playbook sets or checks them, so they do not stop a second writer. The claim procedure is NL-17.
+
 ### Ticket body
 
 The Ticket template gives every ticket the same sections: Goal, Scope and exclusions, Acceptance checks (checkboxes), Validation, Dependencies and routing, and a collapsed Workpad owned by the agent.
@@ -87,11 +89,11 @@ The Ticket template gives every ticket the same sections: Goal, Scope and exclus
 | All | Table | Everything |
 | Board | Board by status | Backlog through Merging |
 | Needs me | Table | In Review, or `Agent blocked` ticked |
-| Dispatch queue | Table | `Authorized`, `Runner` and `Route` set, Status is Ready for Agent or Rework |
+| Dispatch queue | Table | `Authorized` ticked, `Runner` and `Route` set, Status is Ready for Agent or Rework |
 | Running | Table | In Progress, Rework, Merging |
 | Triage | Table | Triage, Watch |
 
-The Dispatch queue view does not yet filter on blockers; see [architecture](architecture.md#not-possible-through-the-notion-connector).
+The Dispatch queue view does not check the allowed `Runner` and `Route` pair, so it can list a row that is not dispatchable. It does not yet filter on blockers either; see [architecture](architecture.md#not-possible-through-the-notion-connector).
 
 ## Projects
 
