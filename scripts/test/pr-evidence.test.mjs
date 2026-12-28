@@ -148,6 +148,26 @@ test('the review run is left out of ci', () => {
   assert.equal(withRollup([check('COMPLETED', 'SUCCESS')]).ci.state, 'missing');
 });
 
+test('no run of the review workflow is CI, whatever its result', () => {
+  const e = run('mention');
+  assert.deepEqual(e.ci, { state: 'passed', sha: HEAD, failing: [] });
+  assert.deepEqual(e.review, { state: 'passed', sha: HEAD });
+});
+
+test('the review workflow left out of ci is the configured one', () => {
+  const { pr, threads } = load('mention');
+  const ci = (config) => normalize(pr, threads, undefined, config).ci;
+  assert.deepEqual(ci({ reviewWorkflow: 'Other' }).failing, ['mention']);
+  // With no workflow named, only the runs carrying the review check's name are known.
+  assert.deepEqual(ci({ reviewWorkflow: null }).failing, ['mention']);
+});
+
+test('a skipped check is neither a failure nor pending', () => {
+  const skipped = check('COMPLETED', 'SKIPPED', { name: 'optional', workflowName: 'CI' });
+  assert.deepEqual(withRollup([unit, skipped]).ci, { state: 'passed', sha: HEAD, failing: [] });
+  assert.deepEqual(withRollup([skipped]).ci, { state: 'missing', sha: null, failing: [] });
+});
+
 test('the review check is configuration, and a namesake elsewhere stays in ci', () => {
   const other = check('COMPLETED', 'SUCCESS', { name: 'audit', workflowName: 'Other' });
   const config = { reviewCheck: 'audit', reviewWorkflow: 'Other' };
