@@ -41,7 +41,7 @@ export function decide(evidence) {
   if (review.sha !== head) return result('verify', 'review-stale');
   if (ci.sha !== head) return result('verify', 'ci-stale');
 
-  // 7. Everything is current and passing.
+  // 7. Everything is current and passing. Rule 6 has already matched both shas to the head.
   if (
     ci.state === 'passed' &&
     review.state === 'passed' &&
