@@ -1,19 +1,25 @@
 // Turns what GitHub knows about one pull request into the evidence object the
 // decision function reads. Anything that cannot be read is never a pass.
 import { execFile } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 
 /**
- * Review configuration. Both values are an owner decision; override per call.
- * - reviewer: the only login whose reviews count. "[bot]" and case are ignored.
- * - passStates: GitHub review states that count as a pass.
+ * Which check run is the review; override per call. The reviewer never approves:
+ * its findings are review threads, so a successful run is the pass and
+ * `threads.unresolved` carries what it found.
+ * - reviewCheck: the check run's name.
+ * - reviewWorkflow: the workflow it belongs to; null accepts any.
  */
 export const DEFAULTS = Object.freeze({
-  reviewer: 'chatgpt-codex-connector',
-  passStates: Object.freeze(['APPROVED']),
+  reviewCheck: 'review',
+  reviewWorkflow: 'Claude',
 });
 
-const PR_FIELDS = 'number,state,isDraft,headRefName,headRefOid,title,mergeable,statusCheckRollup,reviews,reviewRequests';
+// Long enough for GitHub to finish computing mergeability, which the first read starts.
+const MERGEABLE_RETRY_MS = 3000;
+
+const PR_FIELDS = 'number,state,isDraft,headRefName,headRefOid,title,mergeable,statusCheckRollup';
 
 const THREADS_QUERY = `query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
   repository(owner: $owner, name: $name) {
@@ -33,7 +39,6 @@ const RUNNING = ['QUEUED', 'IN_PROGRESS', 'WAITING', 'PENDING', 'REQUESTED'];
 const FAILED = ['FAILURE', 'TIMED_OUT', 'CANCELLED', 'ACTION_REQUIRED', 'STARTUP_FAILURE', 'ERROR'];
 
 const isText = (v) => typeof v === 'string' && v !== '';
-const login = (v) => String(v ?? '').toLowerCase().replace(/\[bot\]$/, '');
 
 function isComplete(pr) {
   return Number.isInteger(pr.number)
@@ -43,9 +48,7 @@ function isComplete(pr) {
     && isText(pr.headRefName)
     && typeof pr.title === 'string'
     && Object.hasOwn(MERGEABLE, pr.mergeable)
-    && Array.isArray(pr.statusCheckRollup)
-    && Array.isArray(pr.reviews)
-    && Array.isArray(pr.reviewRequests);
+    && Array.isArray(pr.statusCheckRollup);
 }
 
 function ticketId(pr) {
@@ -79,29 +82,19 @@ function ciEvidence(rollup, head) {
   return { state, sha: state === 'missing' ? null : head, failing: [...new Set(failing)] };
 }
 
-function reviewEvidence(pr, { reviewer, passStates }) {
-  const wanted = login(reviewer);
-  if (pr.reviewRequests.some((r) => login(r?.login ?? r?.slug) === wanted)) {
-    return { state: 'running', sha: null };
-  }
-  const mine = pr.reviews
-    .filter((r) => login(r?.author?.login) === wanted && r.state !== 'PENDING')
-    .sort((a, b) => String(a.submittedAt).localeCompare(String(b.submittedAt)));
-  let latest = mine.at(-1);
-  if (!latest) return { state: 'missing', sha: null };
+const isReviewRun = (check, { reviewCheck, reviewWorkflow }) =>
+  check?.name === reviewCheck && (!reviewWorkflow || check.workflowName === reviewWorkflow);
 
-  // As on GitHub, a later comment does not withdraw a request for changes.
-  if (latest.state === 'COMMENTED') {
-    const verdict = mine.findLast((r) => r.state !== 'COMMENTED');
-    if (verdict?.state === 'CHANGES_REQUESTED' && verdict.commit?.oid === latest.commit?.oid) latest = verdict;
-  }
-
-  const sha = latest.commit?.oid || null;
-  if (latest.state === 'DISMISSED') return { state: 'missing', sha: null };
-  if (!sha) return { state: 'errored', sha };
-  if (passStates.includes(latest.state)) return { state: 'passed', sha };
-  if (['APPROVED', 'CHANGES_REQUESTED', 'COMMENTED'].includes(latest.state)) return { state: 'changes_requested', sha };
-  return { state: 'errored', sha };
+// The rollup only holds runs for the head commit, so every sha here is the head.
+function reviewEvidence(runs, head) {
+  // A skipped job reviewed nothing: the workflow also runs on events that do not review.
+  const real = runs.filter((r) => !['SKIPPED', 'NEUTRAL'].includes(r.conclusion));
+  if (real.length === 0) return { state: 'missing', sha: null };
+  if (real.some((r) => r.status !== 'COMPLETED')) return { state: 'running', sha: null };
+  const latest = real
+    .toSorted((a, b) => String(a.startedAt).localeCompare(String(b.startedAt)))
+    .at(-1);
+  return { state: latest.conclusion === 'SUCCESS' ? 'passed' : 'errored', sha: head };
 }
 
 // Accepts one GraphQL response, or every page of a paginated one.
@@ -124,7 +117,9 @@ function threadEvidence(json) {
  */
 export function normalize(prJson, threadsJson, tracker = {}, config = {}) {
   const pr = prJson ?? {};
-  const review = { ...DEFAULTS, ...config };
+  const settings = { ...DEFAULTS, ...config };
+  const rollup = Array.isArray(pr.statusCheckRollup) ? pr.statusCheckRollup : [];
+  const reviewRuns = rollup.filter((check) => isReviewRun(check, settings));
   const threads = threadEvidence(threadsJson);
   const ok = isComplete(pr) && threads.complete;
   const head = isText(pr.headRefOid) ? pr.headRefOid : null;
@@ -138,8 +133,10 @@ export function normalize(prJson, threadsJson, tracker = {}, config = {}) {
     mergeable: MERGEABLE[pr.mergeable] ?? null,
     writerActive: tracker.writerActive ?? false,
     transfer: tracker.transfer ?? false,
-    ci: ok ? ciEvidence(pr.statusCheckRollup, head) : { state: 'unknown', sha: null, failing: [] },
-    review: ok ? reviewEvidence(pr, review) : { state: 'errored', sha: null },
+    ci: ok
+      ? ciEvidence(rollup.filter((check) => !reviewRuns.includes(check)), head)
+      : { state: 'unknown', sha: null, failing: [] },
+    review: ok ? reviewEvidence(reviewRuns, head) : { state: 'errored', sha: null },
     threads: { unresolved: threads.unresolved },
     fixes: { used: 0, cap: 2, ...tracker.fixes },
     access: ok ? 'ok' : 'missing',
@@ -151,11 +148,12 @@ const runGh = async (args) =>
 
 /**
  * Reads one pull request of the repository in the current directory and
- * normalizes it. `config` takes the review settings, plus `gh` to stub the CLI.
+ * normalizes it. `config` takes the review settings, plus `gh` and `sleep` to
+ * stub the CLI and the clock.
  */
 export async function collect(prNumber, tracker, config = {}) {
   if (!Number.isInteger(prNumber) || prNumber < 1) throw new TypeError('prNumber must be a positive integer');
-  const { gh = runGh, ...review } = config;
+  const { gh = runGh, sleep = delay, ...settings } = config;
   const read = async (args) => {
     try {
       return JSON.parse(await gh(args));
@@ -163,13 +161,19 @@ export async function collect(prNumber, tracker, config = {}) {
       return null;
     }
   };
-  const [pr, threads] = await Promise.all([
-    read(['pr', 'view', String(prNumber), '--json', PR_FIELDS]),
+  const view = () => read(['pr', 'view', String(prNumber), '--json', PR_FIELDS]);
+  let [pr, threads] = await Promise.all([
+    view(),
     read([
       'api', 'graphql', '--paginate', '--slurp',
       '-F', 'owner={owner}', '-F', 'name={repo}', '-F', `number=${prNumber}`,
       '-f', `query=${THREADS_QUERY}`,
     ]),
   ]);
-  return normalize(pr ?? { number: prNumber }, threads, tracker, review);
+  // GitHub computes mergeability lazily. Ask once more; a failed re-read keeps the first.
+  if (pr?.state === 'OPEN' && pr.mergeable === 'UNKNOWN') {
+    await sleep(MERGEABLE_RETRY_MS);
+    pr = (await view()) ?? pr;
+  }
+  return normalize(pr ?? { number: prNumber }, threads, tracker, settings);
 }
