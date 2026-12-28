@@ -40,6 +40,7 @@ writeFileSync(join(dir, 'gh'), STUB);
 chmodSync(join(dir, 'gh'), 0o755);
 after(() => rmSync(dir, { recursive: true, force: true }));
 
+// `input: null` leaves stdin open and silent.
 const run = (args = [], { input = '', world = {} } = {}) =>
   new Promise((resolve) => {
     const env = {
@@ -47,9 +48,9 @@ const run = (args = [], { input = '', world = {} } = {}) =>
       PATH: `${dir}${delimiter}${process.env.PATH}`,
       STUB_WORLD: JSON.stringify({ ...WORLD, open: OPEN, ...world }),
     };
-    const child = execFile(process.execPath, [SCRIPT, ...args], { env }, (error, stdout, stderr) =>
+    const child = execFile(process.execPath, [SCRIPT, ...args], { env, timeout: 20_000 }, (error, stdout, stderr) =>
       resolve({ code: error ? error.code : 0, stdout, stderr }));
-    child.stdin.end(input);
+    if (input !== null) child.stdin.end(input);
   });
 
 const line = (n, rest) => `ENG-${n} PR #${n} head=abcdef0 ${rest}`;
@@ -129,4 +130,11 @@ test('the script fails only when it cannot do its own job', async () => {
     assert.equal(stdout, '');
     assert.match(stderr, /^pr-status: /);
   }
+});
+
+test('a stdin that is never closed does not hang the run, and says so', async () => {
+  const { code, stdout, stderr } = await run(['--pr', '107'], { input: null });
+  assert.equal(code, 0);
+  assert.match(stdout, /next=merge-ready/);
+  assert.match(stderr, /^pr-status: .*without tracker facts/);
 });
