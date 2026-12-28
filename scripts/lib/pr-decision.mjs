@@ -1,0 +1,63 @@
+// Decides what happens next to a pull request, from evidence alone.
+// Pure: no I/O, no clock, no state. The evidence contract is shared with the collector.
+
+const result = (next, reason) => ({ next, reason });
+
+/**
+ * The first matching rule wins, so the order of these blocks is part of the behaviour.
+ * @returns {{ next: 'closed'|'hold'|'needs-human'|'fix'|'wait'|'verify'|'merge-ready', reason: string }}
+ */
+export function decide(evidence) {
+  const { state, draft, head, mergeable, writerActive, transfer, ci, review, threads, fixes, access } =
+    evidence;
+
+  // 1. Finished pull requests need nothing.
+  if (state === 'merged' || state === 'closed') return result('closed', state);
+
+  // 2. Someone else has it, or it is not ready to be looked at.
+  if (transfer) return result('hold', 'transfer');
+  if (writerActive) return result('hold', 'writer-active');
+  if (draft) return result('hold', 'draft');
+
+  // 3. The evidence cannot be trusted.
+  if (access === 'missing') return result('needs-human', 'access-missing');
+  if (ci.state === 'unknown') return result('needs-human', 'ci-unknown');
+
+  // 4. Something on the current head needs a repair. A failure on an old commit does not count.
+  const ciFailed = ci.state === 'failed' && ci.sha === head;
+  if (ciFailed || threads.unresolved > 0) {
+    if (fixes.used >= fixes.cap) return result('needs-human', 'fix-cap-reached');
+    return result('fix', ciFailed ? 'ci-failed' : 'unresolved-threads');
+  }
+
+  // 5. Results are still coming.
+  if (ci.state === 'pending') return result('wait', 'ci-pending');
+  if (review.state === 'running') return result('wait', 'review-running');
+
+  // 6. Results are absent or describe another commit.
+  if (review.state === 'missing' || review.state === 'errored') {
+    return result('verify', `review-${review.state}`);
+  }
+  if (review.sha !== head) return result('verify', 'review-stale');
+  if (ci.sha !== head) return result('verify', 'ci-stale');
+
+  // 7. Everything is current and passing.
+  if (
+    ci.state === 'passed' &&
+    review.state === 'passed' &&
+    threads.unresolved === 0 &&
+    mergeable === true
+  ) {
+    return result('merge-ready', 'all-checks-passed');
+  }
+
+  // 8. Any other state stays blocked.
+  return result('needs-human', 'unclassified');
+}
+
+/** One status line, for example `ENG-17 PR #42 head=a1b2c3d ci=failed fixes=2/2 next=needs-human`. */
+export function formatLine(evidence, decision) {
+  const { ticket, pr, head, ci, fixes } = evidence;
+  const line = `PR #${pr} head=${head.slice(0, 7)} ci=${ci.state} fixes=${fixes.used}/${fixes.cap} next=${decision.next}`;
+  return ticket ? `${ticket} ${line}` : line;
+}
