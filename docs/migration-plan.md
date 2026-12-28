@@ -1,0 +1,173 @@
+# Migration plan: Linear to Notion
+
+What a migration of open work would move, how each value maps, and what has no home. Nothing has been created or changed in either tracker.
+
+- **Queried:** 2026-12-28, from Linear, read-only. The Notion side is [schema](schema.md) and the mapping in [architecture](architecture.md#mapping-from-linear); the live Notion databases were not queried.
+- **Open** means status type triage, backlog, unstarted or started. Archived, completed, canceled and duplicate issues are not moved.
+- **Teams** are Team A, B and C. The legend is a comment on the ticket for this plan, not in this repository. The tracker of this project is not part of the migration.
+- **Planned schema:** the `Linear ID` text property, the `Local` runner and the `pi` and `swift` routes are being added separately and are not in [schema](schema.md) yet. `Linear ID` must exist before a run. No open issue maps to `Local`, `pi` or `swift`.
+
+## Summary
+
+| | Team A | Team B | Team C | Total |
+|---|---|---|---|---|
+| Open issues | 59 | 3 | 0 | 62 |
+| Projects with open issues | 6 | 1 | 0 | 7 |
+| Blocked-by relations, both ends open | 16 | 0 | 0 | 16 |
+| Parent and sub-issue relations, both ends open | 8 (under 3 parents) | 0 | 0 | 8 |
+| Of those relations, crossing a team boundary | 0 | 0 | 0 | 0 |
+
+Team C has no open issues, so nothing of it moves.
+
+## Open issues by status
+
+Every workflow status the source teams define, not only those in use. A dash means the team does not have that status.
+
+| Linear status | Team A | Team B | Team C | Notion `Status` |
+|---|---|---|---|---|
+| Triage | 0 | - | - | Triage |
+| Watch | 4 | - | - | Watch |
+| Backlog | 42 | 2 | 0 | Backlog |
+| Todo | 0 | 0 | 0 | Backlog (no equivalent) |
+| Ready for Agent | 1 | 0 | 0 | Ready for Agent (see open decision 1) |
+| In Progress | 2 | 0 | 0 | In Progress |
+| Rework | 0 | 0 | 0 | Rework |
+| In Review | - | 1 | 0 | In Review |
+| Human Review | 10 | - | - | In Review |
+| Merging | 0 | - | - | Merging |
+| Done | not moved | not moved | not moved | Done |
+| Canceled | not moved | not moved | not moved | Canceled |
+| Duplicate | not moved | not moved | not moved | Duplicate |
+
+## Projects
+
+One row in Projects per Linear project with open issues. Project names are omitted; the numbers only separate the rows.
+
+| Team | Project | Open issues | Open issues by status |
+|---|---|---|---|
+| A | 1 | 34 | Backlog 17, Human Review 10, Watch 4, In Progress 2, Ready for Agent 1 |
+| A | 2 | 7 | Backlog 7 |
+| A | 3 | 6 | Backlog 6 |
+| A | 4 | 5 | Backlog 5 |
+| A | 5 | 5 | Backlog 5 |
+| A | 6 | 2 | Backlog 2 |
+| B | 1 | 3 | Backlog 2, In Review 1 |
+
+Every open issue belongs to a project. Team A has one more project with no open issues; it is not moved.
+
+| Linear project field | In use (A / B) | Projects property |
+|---|---|---|
+| Name | 6 / 1 | `Name` |
+| Status Backlog | 6 / 0 | `Status` Backlog |
+| Status In Progress | 0 / 1 | `Status` In Progress |
+| Priority Urgent, High, Medium | 5 / 1 (A: 1 Urgent, 2 High, 2 Medium; B: 1 Urgent) | `Priority`, same value |
+| Priority none | 1 / 0 | left empty |
+| Short description | 6 / 1 | `Summary` |
+| Long description | 6 / 1 | Row page body, Vision section |
+| Lead | 5 / 1 | `Lead` |
+| Target date | 0 / 1 | `Target date` |
+| Team | 6 / 1 | `Repo`, one option per source team |
+| Links | 1 / 1 | No property: list in the page body |
+| Milestones | 1 / 0 | No property: list in the page body |
+| Project updates | 0 / 6 | No home: proposed dropped, stays in Linear |
+
+## Labels
+
+Every label on an open issue. Lane and execution-system label names are generalized.
+
+| Label | Team A | Team B | Notion property and value |
+|---|---|---|---|
+| Improvement | 4 | 2 | `Type` Improvement |
+| Feature | 0 | 1 | `Type` Feature |
+| source: human | 28 | 0 | `Source` Human |
+| source: Product Scout | 4 | 0 | `Source` Product Scout |
+| source: Repo Steward | 1 | 0 | `Source` Repo Steward |
+| agent-standard | 10 | 0 | `Route` standard and `Runner` Codex |
+| route:standard | 0 | 1 | `Route` standard |
+| Claude agent label | 0 | 1 | `Runner` Claude |
+| Owner-only execution label | 10 | 0 | `Authorized`, left unticked by the run (open decision 2). Also implies `Runner` Codex |
+| Workstream labels, one per lane (2 labels) | 0 | 3 | `Workstream`, one option per lane, added before the run |
+| reliability | 27 | 0 | No property: keep as text in the body (open decision 3) |
+| security | 20 | 0 | same |
+| tech-debt | 16 | 0 | same |
+| architecture | 14 | 0 | same |
+| documentation | 10 | 0 | same |
+| agent-quality | 10 | 0 | same |
+| research | 4 | 0 | same |
+| product-discovery | 4 | 0 | same |
+
+- 10 Team A issues have no label.
+- The 10 issues with `agent-standard` are the same 10 that carry the owner-only execution label.
+- No open issue has a Bug label, a deep route label or an Observability Steward source label.
+- Where no label gives `Type`, `Route`, `Runner`, `Workstream` or `Source`, the property is left empty. A ticket without `Route` or `Runner` is not dispatchable, which is the safe result.
+
+## Other issue fields
+
+| Linear field | Team A | Team B | Notion |
+|---|---|---|---|
+| Title | 59 | 3 | `Title` |
+| Identifier | 59 | 3 | `Linear ID` (planned). `Ticket ID` is assigned by Notion |
+| Description | - | - | Ticket body. No open issue's description links a file uploaded to Linear |
+| Priority High | 22 | 0 | `Priority` High |
+| Priority Medium | 18 | 0 | `Priority` Medium |
+| Priority Low | 4 | 0 | `Priority` Low |
+| Priority Urgent | 0 | 1 | `Priority` Urgent |
+| No priority | 15 | 2 | left empty |
+| Assignee | 10 | 1 | Dropped: agents never assign tickets to a person (see [architecture](architecture.md#why-this-does-not-clutter)) |
+| Estimate, due date, cycle, milestone | 0 | 0 | Nothing to move |
+
+`Risk` has no Linear source and stays empty.
+
+## Comments, attachments and relations with no home
+
+| Item | Team A | Team B | Proposal |
+|---|---|---|---|
+| Workpad threads | 10 | 0 | Ticket body, Workpad section |
+| Plan and handoff comments | 0 | 2 | Ticket body, Workpad section |
+| Other comment threads | 6 (on 2 issues) | 0 | Ticket body, under a "Linear history" heading in the Workpad |
+| Replies inside the threads above | 2 | 0 | Keep with their thread |
+| Documents (issue, project or other) | 0 | 0 | Nothing to move |
+| Issue attachments | 0 | 1 (a repository link) | Link in the body. Use `PR` only for a pull request |
+| Related relations, both ends open | 30 | 0 | No relation property: keep as a "Related" line in both bodies |
+| Related relations to a closed issue | 22 | 5 | Dropped |
+| Blocked-by relations on a closed issue | 10 | 0 | Dropped: already satisfied |
+| Duplicate relations from closed issues | 2 | 0 | Dropped |
+| Creator, created and updated dates, status history | all | all | Dropped: Notion sets its own times. Linear stays as the archive |
+
+Reactions and subscribers were not checked and are proposed dropped.
+
+## Order of operations for the real run
+
+1. **Prepare.** `Linear ID` exists on Tickets. The `Repo` and `Workstream` options exist. Dispatchers for both trackers are stopped and nobody edits the source issues until step 6.
+2. **Dry run** (below). The owner approves its output.
+3. **Projects.** Create the 7 rows. Record each new page against its Linear project.
+4. **Tickets.** Before each create, search Tickets for its `Linear ID` and skip it if present, so a stopped run can be restarted. Create the 62 rows with properties and body, `Authorized` unticked, related to their project.
+5. **Relations.** Only now that every row exists: set `Parent` (8) and `Blocked by` (16).
+6. **Verify.** Compare counts per project, status and label with the dry run. Fetch a sample of rows and compare them with their source.
+
+## Dry run
+
+The dry run makes no write call to either tracker.
+
+1. Query Linear again for open issues and their projects, with the same filters as this plan.
+2. Apply the mappings above and build one record per row that would be created, plus the list of relations.
+3. Print the records, one line each: kind, `Linear ID`, `Project`, `Status`, `Priority`, `Type`, `Route`, `Runner`, `Workstream`, `Source`. Then print the totals next to the counts in this plan.
+4. Stop and report, without creating anything, if any status or label has no rule, any relation points at an issue outside the set, or a total differs from the plan.
+
+The output holds issue identifiers, so it goes to a git-ignored path (`.scratch/`), never into a commit or pull request.
+
+## Undo
+
+- **Tickets:** every migrated ticket carries `Linear ID`. Filter Tickets to rows where `Linear ID` is not empty and move them to the trash. Their relations go with them.
+- **Projects:** `Linear ID` is planned for Tickets only, so it does not find project rows. Trash the 7 rows recorded in step 3, after checking that no other ticket is related to them (open decision 4).
+- **Options** added to `Repo` and `Workstream` can stay, or be removed by hand.
+- **Linear** needs no undo: the run does not write to it.
+
+## Open decisions for the owner
+
+1. **Ready for Agent.** Only the owner moves a ticket there. Recommended: the run creates the 1 such ticket in Backlog and lists it for you to queue.
+2. **Authorization.** 10 tickets carry the owner-only execution label. Recommended: leave `Authorized` unticked and tick them yourself.
+3. **Category labels** (8 labels in the table above). Recommended: keep them as a "Linear labels" line in the body. The alternative is a new multi-select property.
+4. **Project rows.** Keep a local record of created rows (recommended), or add `Linear ID` to Projects too.
+5. **Work in flight.** 13 issues are In Progress, In Review or Human Review. Finish them in Linear before the run (recommended), or move them and set `PR` and `Branch` by hand.
+6. **Old backlog.** Move all 62, or close stale issues in Linear first.
