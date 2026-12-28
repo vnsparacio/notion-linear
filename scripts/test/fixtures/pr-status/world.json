@@ -1,0 +1,26 @@
+{
+  "comment": "Made-up pull requests, one per next value. Fields left out come from base.",
+  "base": {
+    "state": "OPEN",
+    "isDraft": false,
+    "mergeable": "MERGEABLE",
+    "ci": "SUCCESS",
+    "review": "SUCCESS",
+    "unresolved": 0,
+    "files": [{ "filename": "docs/made-up.md", "status": "modified", "patch": "@@ -1 +1 @@\n-a\n+b" }]
+  },
+  "prs": {
+    "101": { "headRefName": "eng-101-made-up", "state": "MERGED", "mergeable": "UNKNOWN" },
+    "102": { "headRefName": "eng-102-made-up", "isDraft": true },
+    "103": { "headRefName": "eng-103-made-up", "unreadable": true },
+    "104": {
+      "headRefName": "eng-104-made-up",
+      "ci": "FAILURE",
+      "files": [{ "filename": "scripts/lib/made-up.mjs", "status": "added" }]
+    },
+    "105": { "headRefName": "eng-105-made-up", "ci": null, "files": [{ "filename": "src/made-up.js", "status": "added" }] },
+    "106": { "headRefName": "eng-106-made-up", "review": null },
+    "107": { "headRefName": "eng-107-made-up" },
+    "108": { "headRefName": "eng-108-made-up", "unresolved": 1 }
+  }
+}

@@ -21,13 +21,14 @@
         "status": "COMPLETED",
         "conclusion": "SUCCESS",
         "workflowName": "ci"
-      }
-    ],
-    "reviews": [],
-    "reviewRequests": [
+      },
       {
-        "__typename": "User",
-        "login": "chatgpt-codex-connector"
+        "__typename": "CheckRun",
+        "name": "review",
+        "status": "IN_PROGRESS",
+        "conclusion": "",
+        "workflowName": "Claude",
+        "startedAt": "2030-01-01T00:00:00Z"
       }
     ]
   },

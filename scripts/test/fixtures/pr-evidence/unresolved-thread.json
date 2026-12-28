@@ -19,21 +19,16 @@
         "__typename": "StatusContext",
         "context": "lint",
         "state": "SUCCESS"
-      }
-    ],
-    "reviews": [
+      },
       {
-        "author": {
-          "login": "chatgpt-codex-connector"
-        },
-        "state": "APPROVED",
-        "commit": {
-          "oid": "sha-head-made-up"
-        },
-        "submittedAt": "2030-01-02T00:00:00Z"
+        "__typename": "CheckRun",
+        "name": "review",
+        "status": "COMPLETED",
+        "conclusion": "SUCCESS",
+        "workflowName": "Claude",
+        "startedAt": "2030-01-01T00:00:00Z"
       }
-    ],
-    "reviewRequests": []
+    ]
   },
   "threads": {
     "data": {

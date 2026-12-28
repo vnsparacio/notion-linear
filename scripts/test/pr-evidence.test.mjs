@@ -24,13 +24,13 @@ test('passing produces exactly the contract', () => {
   });
 });
 
-test('failing checks are named and changes are requested', () => {
+test('failing checks are named; a failed review run is errored, not a CI failure', () => {
   const e = run('failing');
   assert.deepEqual(e.ci, { state: 'failed', sha: HEAD, failing: ['unit', 'deploy-preview'] });
-  assert.deepEqual(e.review, { state: 'changes_requested', sha: HEAD });
+  assert.deepEqual(e.review, { state: 'errored', sha: HEAD });
 });
 
-test('pending checks and a requested review', () => {
+test('pending checks and a running review', () => {
   const e = run('pending');
   assert.equal(e.ci.state, 'pending');
   assert.deepEqual(e.review, { state: 'running', sha: null });
@@ -44,8 +44,8 @@ test('no checks is missing, never a pass', () => {
   assert.equal(e.access, 'ok');
 });
 
-test('a review on an older commit reports that commit; other logins are ignored', () => {
-  assert.deepEqual(run('stale-review').review, { state: 'passed', sha: OLD });
+test('an approval on the head commit is not a review without the check run', () => {
+  assert.deepEqual(run('approval-only').review, { state: 'missing', sha: null });
 });
 
 test('an unresolved thread stays unresolved after a later reply', () => {
@@ -110,19 +110,71 @@ test('unclassifiable checks are unknown, and only skipped checks are not a pass'
   assert.equal(ci([done('SUCCESS'), done('SKIPPED')]), 'passed');
 });
 
-test('reviewer and pass states are configuration', () => {
+const check = (status, conclusion, more) => ({
+  __typename: 'CheckRun', name: 'review', workflowName: 'Claude', status, conclusion, ...more,
+});
+const unit = check('COMPLETED', 'SUCCESS', { name: 'unit', workflowName: 'CI' });
+const withRollup = (rollup, config) => {
   const { pr, threads } = load('passing');
-  const at = (day) => `2030-01-0${day}T00:00:00Z`;
-  const by = (state, day, login = 'made-up-reviewer') => ({ author: { login }, state, commit: { oid: HEAD }, submittedAt: at(day) });
-  const review = (reviews, config) => normalize({ ...pr, reviews }, threads, undefined, config).review.state;
-  const reviewer = 'made-up-reviewer';
-  const lenient = { reviewer, passStates: ['APPROVED', 'COMMENTED'] };
-  assert.deepEqual(DEFAULTS.passStates, ['APPROVED']);
-  assert.equal(review([by('COMMENTED', 1)], { reviewer }), 'changes_requested');
-  assert.equal(review([by('COMMENTED', 1)], lenient), 'passed');
-  assert.equal(review([by('CHANGES_REQUESTED', 1), by('COMMENTED', 2)], lenient), 'changes_requested');
-  assert.equal(review([by('APPROVED', 1), by('DISMISSED', 2)], { reviewer }), 'missing');
-  assert.equal(review([by('APPROVED', 1, 'Made-Up-Reviewer[bot]')], { reviewer }), 'passed');
+  return normalize({ ...pr, statusCheckRollup: rollup }, threads, undefined, config);
+};
+
+test('review evidence comes from the review check run on the head', () => {
+  const review = (...runs) => withRollup([unit, ...runs]).review;
+  assert.deepEqual(DEFAULTS, { reviewCheck: 'review', reviewWorkflow: 'Claude' });
+  assert.deepEqual(review(check('COMPLETED', 'SUCCESS')), { state: 'passed', sha: HEAD });
+  for (const status of ['QUEUED', 'IN_PROGRESS']) {
+    assert.deepEqual(review(check(status, '')), { state: 'running', sha: null });
+  }
+  for (const conclusion of ['FAILURE', 'CANCELLED', 'TIMED_OUT']) {
+    assert.deepEqual(review(check('COMPLETED', conclusion)), { state: 'errored', sha: HEAD });
+  }
+  assert.deepEqual(review(), { state: 'missing', sha: null });
+});
+
+test('a skipped review job is not a review, and the latest run wins', () => {
+  const review = (...runs) => withRollup([unit, ...runs]).review.state;
+  const at = (day, conclusion) => check('COMPLETED', conclusion, { startedAt: `2030-01-0${day}T00:00:00Z` });
+  assert.equal(review(at(1, 'SKIPPED')), 'missing');
+  assert.equal(review(at(1, 'SUCCESS'), at(2, 'SKIPPED')), 'passed');
+  assert.equal(review(at(2, 'SUCCESS'), at(1, 'CANCELLED')), 'passed');
+  assert.equal(review(at(1, 'SUCCESS'), at(2, 'FAILURE')), 'errored');
+  assert.equal(review(at(1, 'SUCCESS'), check('QUEUED', '')), 'running');
+});
+
+test('the review run is left out of ci', () => {
+  const failed = check('COMPLETED', 'FAILURE');
+  assert.deepEqual(withRollup([unit, failed]).ci, { state: 'passed', sha: HEAD, failing: [] });
+  assert.equal(withRollup([check('COMPLETED', 'SUCCESS')]).ci.state, 'missing');
+});
+
+test('no run of the review workflow is CI, whatever its result', () => {
+  const e = run('mention');
+  assert.deepEqual(e.ci, { state: 'passed', sha: HEAD, failing: [] });
+  assert.deepEqual(e.review, { state: 'passed', sha: HEAD });
+});
+
+test('the review workflow left out of ci is the configured one', () => {
+  const { pr, threads } = load('mention');
+  const ci = (config) => normalize(pr, threads, undefined, config).ci;
+  assert.deepEqual(ci({ reviewWorkflow: 'Other' }).failing, ['mention']);
+  // With no workflow named, only the runs carrying the review check's name are known.
+  assert.deepEqual(ci({ reviewWorkflow: null }).failing, ['mention']);
+});
+
+test('a skipped check is neither a failure nor pending', () => {
+  const skipped = check('COMPLETED', 'SKIPPED', { name: 'optional', workflowName: 'CI' });
+  assert.deepEqual(withRollup([unit, skipped]).ci, { state: 'passed', sha: HEAD, failing: [] });
+  assert.deepEqual(withRollup([skipped]).ci, { state: 'missing', sha: null, failing: [] });
+});
+
+test('the review check is configuration, and a namesake elsewhere stays in ci', () => {
+  const other = check('COMPLETED', 'SUCCESS', { name: 'audit', workflowName: 'Other' });
+  const config = { reviewCheck: 'audit', reviewWorkflow: 'Other' };
+  assert.equal(withRollup([unit, other], config).review.state, 'passed');
+  const namesake = withRollup([check('COMPLETED', 'FAILURE', { workflowName: 'CI' })]);
+  assert.equal(namesake.review.state, 'missing');
+  assert.deepEqual(namesake.ci.failing, ['review']);
 });
 
 test('tracker values pass through', () => {
@@ -152,4 +204,49 @@ test('collect reports missing access when gh fails', async () => {
     assertNoPass(e);
     assert.equal(e.pr, 42);
   }
+});
+
+// Answers `pr view` with each mergeable value in turn; null makes that read fail.
+const reader = (...answers) => {
+  const { pr, threads } = load('passing');
+  const seen = { views: 0, waits: [] };
+  const gh = async (args) => {
+    if (args[0] !== 'pr') return JSON.stringify([threads]);
+    const mergeable = answers[seen.views++];
+    if (mergeable === null) throw new Error('made-up gh failure');
+    return JSON.stringify({ ...pr, state: 'OPEN', mergeable });
+  };
+  return { seen, config: { gh, sleep: async (ms) => seen.waits.push(ms) } };
+};
+
+test('collect reads once more, after a delay, while mergeability is not computed', async () => {
+  const { seen, config } = reader('UNKNOWN', 'MERGEABLE');
+  assert.equal((await collect(42, undefined, config)).mergeable, true);
+  assert.equal(seen.views, 2);
+  assert.equal(seen.waits.length, 1);
+  assert.ok(seen.waits[0] > 0);
+});
+
+test('collect passes a still unknown mergeability through', async () => {
+  for (const second of ['UNKNOWN', null]) {
+    const { seen, config } = reader('UNKNOWN', second);
+    const e = await collect(42, undefined, config);
+    assert.deepEqual([e.mergeable, e.access, seen.views], [null, 'ok', 2]);
+  }
+});
+
+test('collect does not re-read a known or finished pull request', async () => {
+  const known = reader('CONFLICTING');
+  await collect(42, undefined, known.config);
+  assert.equal(known.seen.views, 1);
+
+  const { pr, threads } = load('merged');
+  let views = 0;
+  const gh = async (args) => {
+    if (args[0] !== 'pr') return JSON.stringify([threads]);
+    views += 1;
+    return JSON.stringify({ ...pr, mergeable: 'UNKNOWN' });
+  };
+  await collect(pr.number, undefined, { gh, sleep: async () => {} });
+  assert.equal(views, 1);
 });

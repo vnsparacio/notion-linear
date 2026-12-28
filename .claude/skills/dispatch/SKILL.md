@@ -10,9 +10,23 @@ disable-model-invocation: true
 Cap: `$ARGUMENTS` if given, else **3**. Lifecycle is in `docs/workflow.md`; Notion operations are in `docs/playbooks/tracker.md`.
 
 1. `git fetch origin`. Remove worktrees whose PR is merged and which have no uncommitted work.
-2. If `scripts/pr-status.mjs` exists, run it and act on each line: `merge-ready` sets the ticket to In Review, `closed` after a merge sets it to Done, `fix` or `answer` makes the ticket a rework candidate. Do not open CI logs or review threads here.
-3. Run the queue query from `tracker.md` with this repo and runner `Claude`. Read the rows only; never fetch a ticket body.
-   - **In Progress**: active only if a worker in this session is on it. One with no worker is a candidate to continue on its branch.
+2. Run the queue query from `tracker.md` with this repo and runner `Claude`. Read the rows only; never fetch a ticket body. Then, if `scripts/pr-status.mjs` exists, check every pull request:
+   - Write the tracker facts to `.scratch/tracker.json`, one entry per queue row, keyed by ticket id: `{"ENG-12": {"fixes": {"used": 1}, "writerActive": false, "transfer": false}}`. `used` is `Attempts` minus 1, never below 0. `writerActive` is true while a worker in this session is on the ticket. `transfer` is true while the ticket is being handed to another agent.
+   - Run `node scripts/pr-status.mjs --tracker .scratch/tracker.json`. It lists open pull requests only, so run the query again for status `In Review`, add those rows to the facts, and run `--pr <n>` for each row whose `PR` is not in the list.
+   - Act on each line's `next`. Do not open CI logs or review threads.
+
+     | next | Action |
+     | --- | --- |
+     | `closed` | `reason=merged`: set the ticket to Done. `reason=closed` (not merged): list under "needs owner". Ignore a ticket that is already Done or Canceled |
+     | `hold` | Nothing. Do not launch another worker |
+     | `needs-human` | List under "needs owner" with the line's `reason` |
+     | `fix` | Only a ticket whose queue row is in **Rework** gets a fix worker: the owner moving it there is what authorizes a fix round. It is a rework candidate in step 3, so launch it once, from step 6, on `docs/playbooks/address-review.md`, with the line's `reason` in its prompt. For `reason=ci-failed`, also tell it that the feedback to address is the failing checks on the head commit (`gh pr checks <n>`), even with no open review comment. A ticket with a row in any other status: list under "needs owner" with the number of unresolved threads and "move to Rework to authorize a fix round" (the number is `threads.unresolved` in `node scripts/pr-status.mjs --pr <n> --json --tracker .scratch/tracker.json`). A ticket with no row in either query, or a line with no ticket: never launch a worker, as its fix count is unknown; list under "needs owner" |
+     | `wait` | Nothing this tick |
+     | `verify` | `reason=review-missing` means the head commit has no `review` check run that reviewed anything (skipped runs do not count). Request one, then wait: `gh pr ready <n> --undo && gh pr ready <n>` (the review runs only when a pull request is opened or marked ready). GitHub is the only record of the request, so keep none: once a run exists for the head, the line reads `next=wait reason=review-running`, `reason=review-errored` or a later verdict, and nothing is toggled. If either command fails or is refused, list under "needs owner", and if only the first one ran, say the pull request was left in draft (its line now reads `hold reason=draft`). Any other `reason`: do not toggle, list under "needs owner" with it. A failed review run already exists (`review-errored`), and marking ready does not run CI (`ci-stale`) |
+     | `merge-ready` | An **In Progress** ticket: set it to In Review and show the head commit. Otherwise show the head commit and leave the status alone. A Rework ticket stays in Rework: the owner may have commented where the line cannot see it, so it goes through step 3 |
+
+3. Sort the queue rows. A ticket with a line from step 2 follows that line: it is not also a candidate below, except that a Rework row is one whatever its line says, unless the line is `hold`, `closed`, `wait` or `verify` (those get only their action from step 2 this tick).
+   - **In Progress**: active only if a worker in this session is on it. One with no worker and no open pull request is a candidate to continue on its branch.
    - **Rework**: rework candidates.
    - **Ready for Agent** with `open_blockers` = 0: new candidates.
 4. List under "needs owner", and skip, any Ready for Agent row with `open_blockers` above 0, and any ticket whose `Attempts` has reached 3 (one build plus two fix rounds).

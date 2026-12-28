@@ -1,0 +1,187 @@
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFile, execFileSync, spawn } from 'node:child_process';
+import { chmodSync, closeSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync, writeSync } from 'node:fs';
+import { once } from 'node:events';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
+import { text } from 'node:stream/consumers';
+import { fileURLToPath } from 'node:url';
+
+const SCRIPT = fileURLToPath(new URL('../pr-status.mjs', import.meta.url));
+const WORLD = JSON.parse(readFileSync(new URL('./fixtures/pr-status/world.json', import.meta.url)));
+const OPEN = ['102', '103', '104', '105', '106', '107', '108'];
+
+// A stand-in for the gh CLI, first on PATH, answering from STUB_WORLD.
+const STUB = `#!/usr/bin/env node
+const { base, prs, open, broken, truncated } = JSON.parse(process.env.STUB_WORLD);
+const args = process.argv.slice(2);
+const print = (value) => process.stdout.write(JSON.stringify(value));
+const fail = () => { console.error('made-up gh failure'); process.exit(1); };
+const pick = (n) => (prs[n] && !prs[n].unreadable ? { ...base, ...prs[n] } : fail());
+const run = (name, workflowName, result) => ({ __typename: 'CheckRun', name, workflowName,
+  status: result ? 'COMPLETED' : 'IN_PROGRESS', conclusion: result || '' });
+if (broken) fail();
+if (args[0] === 'pr' && args[1] === 'list') print(open.map((n) => ({ number: Number(n) })));
+else if (args[0] === 'pr') {
+  const p = pick(args[2]);
+  print({ number: Number(args[2]), state: p.state, isDraft: p.isDraft, headRefName: p.headRefName,
+    headRefOid: 'abcdef0123-made-up', title: 'Made-up', mergeable: p.mergeable,
+    changedFiles: p.files.length + (truncated ? 1 : 0),
+    statusCheckRollup: [run('unit', 'CI', p.ci), ...(p.review ? [run('review', 'Claude', p.review)] : [])] });
+} else if (args[1] === 'graphql') {
+  const n = args.find((a) => a.startsWith('number=')).slice(7);
+  const nodes = Array(pick(n).unresolved).fill({ isResolved: false });
+  print([{ data: { repository: { pullRequest: { reviewThreads: {
+    totalCount: nodes.length, pageInfo: { hasNextPage: false }, nodes } } } } }]);
+} else print([pick(args[1].split('/').at(-2)).files]);
+`;
+
+const dir = mkdtempSync(join(tmpdir(), 'pr-status-'));
+writeFileSync(join(dir, 'gh'), STUB);
+chmodSync(join(dir, 'gh'), 0o755);
+after(() => rmSync(dir, { recursive: true, force: true }));
+
+// `input: null` leaves stdin open and silent.
+const run = (args = [], { input = '', world = {} } = {}) =>
+  new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      PATH: `${dir}${delimiter}${process.env.PATH}`,
+      STUB_WORLD: JSON.stringify({ ...WORLD, open: OPEN, ...world }),
+    };
+    const child = execFile(process.execPath, [SCRIPT, ...args], { env, timeout: 20_000 }, (error, stdout, stderr) =>
+      resolve({ code: error ? error.code : 0, stdout, stderr }));
+    if (input !== null) child.stdin.end(input);
+  });
+
+const line = (n, rest) => `ENG-${n} PR #${n} head=abcdef0 ${rest}`;
+
+test('one line per open pull request', async () => {
+  const { code, stdout, stderr } = await run();
+  assert.equal(stderr, '');
+  assert.equal(code, 0);
+  assert.deepEqual(stdout.trimEnd().split('\n'), [
+    line(102, 'ci=passed fixes=0/2 risk=eligible next=hold reason=draft'),
+    'PR #103 head=unknown ci=unknown fixes=0/2 risk=unknown next=needs-human reason=access-missing',
+    line(104, 'ci=failed fixes=0/2 risk=needs-owner next=fix reason=ci-failed'),
+    line(105, 'ci=pending fixes=0/2 risk=unclassified next=wait reason=ci-pending'),
+    line(106, 'ci=passed fixes=0/2 risk=eligible next=verify reason=review-missing'),
+    line(107, 'ci=passed fixes=0/2 risk=eligible next=merge-ready reason=all-checks-passed'),
+    line(108, 'ci=passed fixes=0/2 risk=eligible next=fix reason=unresolved-threads'),
+  ]);
+});
+
+test('--pr limits the run to one pull request, open or not', async () => {
+  const { stdout } = await run(['--pr', '101']);
+  assert.equal(stdout, `${line(101, 'ci=passed fixes=0/2 risk=eligible next=closed reason=merged')}\n`);
+});
+
+test('with no open pull requests it prints nothing and exits 0', async () => {
+  const none = await run([], { world: { open: [] } });
+  assert.deepEqual([none.code, none.stdout, none.stderr], [0, '', '']);
+  assert.equal((await run(['--json'], { world: { open: [] } })).stdout.trim(), '[]');
+});
+
+test('--json prints the same data', async () => {
+  const [row] = JSON.parse((await run(['--json', '--pr', '104'])).stdout);
+  assert.equal(row.ticket, 'ENG-104');
+  assert.equal(row.pr, 104);
+  assert.deepEqual(row.ci.failing, ['unit']);
+  assert.deepEqual(row.fixes, { used: 0, cap: 2 });
+  assert.equal(row.risk.class, 'needs-owner');
+  assert.deepEqual([row.next, row.reason], ['fix', 'ci-failed']);
+});
+
+const spent = JSON.stringify({ 'ENG-104': { fixes: { used: 2 } }, 'ENG-108': { fixes: { used: 2, cap: 9 } } });
+
+test('two used repair rounds never yield fix, from stdin or a file', async () => {
+  const file = join(dir, 'tracker.json');
+  writeFileSync(file, spent);
+  for (const [args, input] of [[[], spent], [['--tracker', file], '']]) {
+    const { stdout } = await run(args, { input });
+    assert.ok(!stdout.includes('next=fix'));
+    assert.ok(stdout.includes(line(104, 'ci=failed fixes=2/2 risk=needs-owner next=needs-human reason=fix-cap-reached')));
+    assert.ok(stdout.includes(line(108, 'ci=passed fixes=2/2 risk=eligible next=needs-human reason=fix-cap-reached')));
+  }
+});
+
+test('an active writer or a transfer holds the pull request', async () => {
+  const input = JSON.stringify({ 'ENG-104': { writerActive: true }, 'ENG-107': { transfer: true } });
+  const { stdout } = await run([], { input });
+  assert.match(stdout, /ENG-104 .* next=hold reason=writer-active/);
+  assert.match(stdout, /ENG-107 .* next=hold reason=transfer/);
+});
+
+test('an incomplete file list leaves risk unknown', async () => {
+  const { stdout } = await run(['--pr', '107'], { world: { truncated: true } });
+  assert.match(stdout, / risk=unknown /);
+});
+
+test('the script fails only when it cannot do its own job', async () => {
+  for (const [args, options] of [
+    [[], { world: { broken: true } }],
+    [[], { input: 'not json' }],
+    [[], { input: '{"ENG-104":{"fixes":{"used":"2"}}}' }],
+    [['--tracker', join(dir, 'absent.json')], {}],
+    [['--pr', 'x'], {}],
+    [['--nope'], {}],
+  ]) {
+    const { code, stdout, stderr } = await run(args, options);
+    assert.notEqual(code, 0, args.join(' '));
+    assert.equal(stdout, '');
+    assert.match(stderr, /^pr-status: /);
+  }
+});
+
+test('a fact that is present but unreadable never counts as zero or false', async () => {
+  for (const facts of [
+    { fixes: 2 },
+    { fixes: '2' },
+    { fixes: null },
+    { fixes: [2] },
+    { fixes: { used: null } },
+    { fixes: { used: 2, cap: null } },
+    { writerActive: null },
+    { transfer: null },
+  ]) {
+    const input = JSON.stringify({ 'ENG-104': facts });
+    const { code, stdout, stderr } = await run([], { input });
+    assert.notEqual(code, 0, input);
+    assert.equal(stdout, '', input);
+    assert.match(stderr, /^pr-status: invalid tracker facts for ENG-104/, input);
+  }
+});
+
+test('a stdin that is never closed does not hang the run, and says so', async () => {
+  const { code, stdout, stderr } = await run(['--pr', '107'], { input: null });
+  assert.equal(code, 0);
+  assert.match(stdout, /next=merge-ready/);
+  assert.match(stderr, /^pr-status: .*without tracker facts/);
+});
+
+// execFile hands the child a socket, so a real pipe needs a FIFO. Opened read-write, it never ends.
+const runOnOpenFifo = async (name, written) => {
+  const fifo = join(dir, name);
+  execFileSync('mkfifo', [fifo]);
+  const fd = openSync(fifo, 'r+');
+  if (written !== '') writeSync(fd, written);
+  const env = {
+    ...process.env,
+    PATH: `${dir}${delimiter}${process.env.PATH}`,
+    STUB_WORLD: JSON.stringify({ ...WORLD, open: OPEN }),
+  };
+  const child = spawn(process.execPath, [SCRIPT, '--pr', '107'], { env, stdio: [fd, 'pipe', 'pipe'], timeout: 10_000 });
+  const [stdout, stderr, [code]] = await Promise.all([text(child.stdout), text(child.stderr), once(child, 'close')]);
+  closeSync(fd);
+  return { code, stdout, stderr };
+};
+
+test('a pipe its writer keeps open fails the run instead of hanging or dropping facts', async () => {
+  for (const [name, written] of [['silent', ''], ['partial', '{"ENG-107":']]) {
+    const { code, stdout, stderr } = await runOnOpenFifo(name, written);
+    assert.equal(code, 1, name);
+    assert.equal(stdout, '', name);
+    assert.match(stderr, /^pr-status: .*--tracker/, name);
+  }
+});
