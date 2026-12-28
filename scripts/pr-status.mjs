@@ -19,25 +19,37 @@ const FIX_CAP = 2;
 const gh = async (args) =>
   (await promisify(execFile)('gh', args, { maxBuffer: 32 * 1024 * 1024 })).stdout;
 
-// Some shells, agents' included, leave a socket on stdin that never closes.
+// Some shells, agents' included, leave a socket or a pipe on stdin that never closes.
 const SILENT_STDIN_MS = 2000;
 
-// A pipe or a redirect is read to the end. A socket gets a moment to say something.
+// A redirect is read to the end. A pipe or socket may not go quiet for long before it ends.
+// Only a socket that never said anything is taken as "no facts": the run goes on without them.
+// A pipe was put there to carry something, so dropping it could repeat a spent repair round.
 function readStdin() {
   if (process.stdin.isTTY) return '';
   const stat = fstatSync(0);
-  if (stat.isFIFO() || stat.isFile()) return text(process.stdin);
-  if (!stat.isSocket()) return '';
+  if (stat.isFile()) return text(process.stdin);
+  if (!stat.isFIFO() && !stat.isSocket()) return '';
   return new Promise((resolve, reject) => {
     let source = '';
-    const timer = setTimeout(() => {
-      console.error('pr-status: stdin stayed open and silent, continuing without tracker facts');
+    let timer;
+    const giveUp = () => {
       process.stdin.destroy();
-      resolve('');
-    }, SILENT_STDIN_MS);
+      if (source === '' && stat.isSocket()) {
+        console.error('pr-status: stdin stayed open and silent, continuing without tracker facts');
+        resolve('');
+      } else {
+        reject(new Error('stdin stayed open without ending; pass --tracker <file> or close stdin'));
+      }
+    };
+    const wait = () => {
+      clearTimeout(timer);
+      timer = setTimeout(giveUp, SILENT_STDIN_MS);
+    };
+    wait();
     process.stdin
       .setEncoding('utf8')
-      .on('data', (chunk) => { clearTimeout(timer); source += chunk; })
+      .on('data', (chunk) => { wait(); source += chunk; })
       .on('end', () => { clearTimeout(timer); resolve(source); })
       .on('error', reject);
   });
