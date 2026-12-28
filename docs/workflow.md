@@ -1,0 +1,68 @@
+# Development workflow
+
+The agent workbench with Notion in place of Linear. The owner authorizes tickets and merges pull requests; agents do everything between.
+
+## Systems
+
+| System | Role | Connected via |
+| --- | --- | --- |
+| **Notion** (Engineering page) | Tickets, blockers, status, Workpads, session log | Notion connector in Claude Code and Codex. Symphony will use its own tracker adapter |
+| **GitHub** | Branches, PRs, checks, the owner's merge gate | `gh` |
+| **Claude Code / Codex** | Decompose, implement, verify | `AGENTS.md` (both), `CLAUDE.md` (Claude) |
+
+## Owner gates
+
+1. **Authorize**: tick `Authorized`, set `Runner` and `Route`, and move the ticket to **Ready for Agent**.
+2. **Merge** the PR in GitHub.
+3. **Rework**: comment on the PR or the ticket, then move the ticket to Rework.
+
+Agents never do these.
+
+## Ticket lifecycle
+
+```
+Backlog -- owner: Authorized + Runner + Route + Ready for Agent --> Ready for Agent
+Ready for Agent -- agent claims it, plan in the Workpad --> In Progress
+In Progress -- work done and verified, PR opened --> In Review
+In Progress -- agent stops mid-ticket --> In Progress, Workpad updated, WIP pushed
+In Review -- owner wants changes --> Rework -- next agent: address review --> In Review
+In Review -- owner merges --> Done
+```
+
+- **In Review** means "owner, look at this". In a repository with CI and a review bot, only the dispatcher sets it, after `scripts/pr-status.mjs` reports the PR merge-ready. In a repository without that script, such as this one, the worker sets it when the PR is open.
+- **Blocked**: the agent ticks `Agent blocked`, writes the reason and the exact owner action in `Agent status` and the Workpad, and stops. It shows up in the Needs me view.
+- **Done**: set by the merge once Notion's GitHub pull requests property is connected. Until that is confirmed, the dispatcher sets Done for a merged PR.
+
+Statuses, properties and views are defined in `docs/schema.md`.
+
+## The gate, as the agents see it
+
+A ticket may be worked when `Authorized` is ticked, `Runner` and `Route` are set, and every `Blocked by` ticket is Done, Canceled or Duplicate while it waits in Ready for Agent. The `Dispatchable` formula encodes this in Notion. Agents using the connector cannot read formula values, so the queue query in `docs/playbooks/tracker.md` computes the same rule from the underlying properties.
+
+## Claude and Codex handoff
+
+Nothing about a ticket's state may live only in one tool's chat history.
+
+- **Start of session**: read the last session-log comment on the project row, then run the queue query.
+- **Mid-ticket stop**: commit WIP, push, update the Workpad with the next concrete step and the stop reason. The ticket stays In Progress.
+- **End of session**: post one session-log comment on the project row.
+- **Low on budget?** Hand off early. A clean handoff at 80% beats an unrecoverable stop at 100%.
+
+## Parallel work
+
+- **Claude**: `/dispatch` launches background `ticket-worker` subagents, one worktree each, model per `Route`, cap 3 by default. Each worker stops at hand-off.
+- **Codex**: one ticket per session, or Symphony once the Notion adapter exists.
+- **Lanes**: `Workstream` values are lanes over disjoint files. When two tickets touch the same files, link them with `Blocked by`.
+- **Notion collisions**: a worker writes only to its own ticket's row. Two workers never edit the same page.
+
+## Cost rules
+
+- Stop at the hand-off point. Never wait on CI or a review inside an agent.
+- No polling loops. Run long commands in the foreground with a timeout.
+- The dispatcher reads one row per ticket from the queue query. It never fetches a ticket body.
+- Restart the dispatcher session daily. State lives in Notion and GitHub.
+- Cap fix rounds with data: `Attempts` on the ticket, not a rule in prose.
+
+## Commands
+
+See the table in `AGENTS.md`. Claude: `/work-ticket ENG-12`, `/decompose ...`, `/address-review ENG-12`, `/handoff`, `/dispatch`. Codex: the same words in plain text.
