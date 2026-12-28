@@ -1,0 +1,6 @@
+# Notion page and data source IDs for the owner's workspace
+config/notion.local.json
+
+.DS_Store
+.scratch/
+.claude/worktrees/

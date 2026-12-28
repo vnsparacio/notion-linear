@@ -1,0 +1,26 @@
+{
+  "hub_page_url": "https://app.notion.com/p/<engineering-page-id>",
+  "projects": {
+    "database_url": "https://app.notion.com/p/<projects-database-id>",
+    "data_source_id": "<projects-data-source-id>",
+    "template_id": "<project-template-page-id>",
+    "views": {
+      "active": "view://<view-id>",
+      "all": "view://<view-id>"
+    }
+  },
+  "tickets": {
+    "database_url": "https://app.notion.com/p/<tickets-database-id>",
+    "data_source_id": "<tickets-data-source-id>",
+    "template_id": "<ticket-template-page-id>",
+    "id_prefix": "ENG",
+    "views": {
+      "all": "view://<view-id>",
+      "board": "view://<view-id>",
+      "needs_me": "view://<view-id>",
+      "dispatch_queue": "view://<view-id>",
+      "running": "view://<view-id>",
+      "triage": "view://<view-id>"
+    }
+  }
+}
