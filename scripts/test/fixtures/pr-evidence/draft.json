@@ -1,0 +1,43 @@
+{
+  "pr": {
+    "number": 42,
+    "state": "OPEN",
+    "isDraft": true,
+    "headRefName": "nl-12-made-up",
+    "headRefOid": "sha-head-made-up",
+    "title": "Made-up draft",
+    "mergeable": "CONFLICTING",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "name": "unit",
+        "status": "COMPLETED",
+        "conclusion": "SUCCESS",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "StatusContext",
+        "context": "lint",
+        "state": "SUCCESS"
+      }
+    ],
+    "reviews": [],
+    "reviewRequests": []
+  },
+  "threads": {
+    "data": {
+      "repository": {
+        "pullRequest": {
+          "reviewThreads": {
+            "totalCount": 0,
+            "pageInfo": {
+              "hasNextPage": false,
+              "endCursor": "made-up-cursor"
+            },
+            "nodes": []
+          }
+        }
+      }
+    }
+  }
+}

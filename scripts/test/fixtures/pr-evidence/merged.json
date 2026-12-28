@@ -1,0 +1,58 @@
+{
+  "pr": {
+    "number": 42,
+    "state": "MERGED",
+    "isDraft": false,
+    "headRefName": "made-up/no-id",
+    "headRefOid": "sha-head-made-up",
+    "title": "NL-12: Made-up merged change",
+    "mergeable": "UNKNOWN",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "name": "unit",
+        "status": "COMPLETED",
+        "conclusion": "SUCCESS",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "StatusContext",
+        "context": "lint",
+        "state": "SUCCESS"
+      }
+    ],
+    "reviews": [
+      {
+        "author": {
+          "login": "chatgpt-codex-connector"
+        },
+        "state": "APPROVED",
+        "commit": {
+          "oid": "sha-head-made-up"
+        },
+        "submittedAt": "2030-01-02T00:00:00Z"
+      }
+    ],
+    "reviewRequests": []
+  },
+  "threads": {
+    "data": {
+      "repository": {
+        "pullRequest": {
+          "reviewThreads": {
+            "totalCount": 1,
+            "pageInfo": {
+              "hasNextPage": false,
+              "endCursor": "made-up-cursor"
+            },
+            "nodes": [
+              {
+                "isResolved": true
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
