@@ -20,9 +20,9 @@ Cap: `$ARGUMENTS` if given, else **3**. Lifecycle is in `docs/workflow.md`; Noti
      | `closed` | `reason=merged`: set the ticket to Done. `reason=closed` (not merged): list under "needs owner". Ignore a ticket that is already Done or Canceled |
      | `hold` | Nothing. Do not launch another worker |
      | `needs-human` | List under "needs owner" with the line's `reason` |
-     | `fix` | Launch one fresh worker on `docs/playbooks/address-review.md`, within the slots in step 6, and put the line's `reason` in its prompt. For an `In Review` ticket, or a line with no ticket, list under "needs owner" instead |
+     | `fix` | Launch one fresh worker on `docs/playbooks/address-review.md`, within the slots in step 6, and put the line's `reason` in its prompt. For `reason=ci-failed`, also tell it that the feedback to address is the failing checks on the head commit (`gh pr checks <n>`), even with no open review comment. For an `In Review` ticket, or a line with no ticket, list under "needs owner" instead |
      | `wait` | Nothing this tick |
-     | `verify` | Request the missing review once per head commit, then wait for the next tick: `gh pr ready <n> --undo && gh pr ready <n>`. The review runs only when a pull request is opened or marked ready, so this is how a new commit gets one. If the same head still says `verify` on a later tick after that, list under "needs owner" |
+     | `verify` | Request the missing review once per head commit, then wait for the next tick: `gh pr ready <n> --undo && gh pr ready <n>`. The review runs only when a pull request is opened or marked ready, so this is how a new commit gets one. If either command fails or is refused, list under "needs owner" at once, and if only the first one ran, say the pull request was left in draft (its line now reads `hold reason=draft`). If the same head still says `verify` on a later tick after that, list under "needs owner" |
      | `merge-ready` | Set the ticket to In Review and show the head commit |
 
 3. Sort the queue rows. A ticket with a line from step 2 follows that line: it is not also a candidate below, except that a Rework row is one whatever its line says, unless the line is `hold` or `closed`.
