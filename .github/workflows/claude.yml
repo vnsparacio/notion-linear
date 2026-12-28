@@ -60,13 +60,16 @@ jobs:
             Report each specific issue with
             mcp__github_inline_comment__create_inline_comment (with `confirmed: true`).
             Then post exactly one summary comment, even if you found nothing, using
-            `gh pr comment ${{ github.event.pull_request.number }} --body "..."` with the
-            number before any flag.
+            `gh pr comment ${{ github.event.pull_request.number }} --body "..."`
+            with `--body` right after the number and no other flag. The permission
+            rules match the whole command, so keep flag names (words that start
+            with a dash) out of the body.
           claude_args: |
             --max-turns 30
             --permission-mode default
             --setting-sources user
-            --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment ${{ github.event.pull_request.number }}:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),mcp__github_inline_comment__create_inline_comment"
+            --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment ${{ github.event.pull_request.number }} --body:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),mcp__github_inline_comment__create_inline_comment"
+            --disallowedTools "Bash(gh pr comment *--edit-last*),Bash(gh pr comment *--delete-last*),Bash(gh pr comment *--attach*),Bash(gh pr comment *--repo*),Bash(gh pr comment * -R*)"
 
   mention:
     # The action itself also skips pull requests from forks, including conversation
