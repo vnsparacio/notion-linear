@@ -1,0 +1,103 @@
+# Schema
+
+Two Notion databases under the Engineering hub page. Property names are exact; agents and the Symphony adapter depend on them.
+
+## Tickets
+
+Unique ID prefix: `ENG`. Default status for a new row: Triage.
+
+### Identity and planning
+
+| Property | Type | Notes |
+|---|---|---|
+| Title | Title | |
+| Ticket ID | Unique ID, prefix `ENG` | Names the branch, PR and workspace: `ENG-12` |
+| Status | Status | See the lifecycle in [architecture](architecture.md) |
+| Project | Relation to Projects (two-way, `Tickets`) | Exactly one |
+| Type | Select: Feature, Bug, Improvement | |
+| Priority | Select: Urgent, High, Medium, Low | |
+| Risk | Select: Low, Medium, High | |
+| Source | Select: Human, Worker follow-up, Product Scout, Repo Steward, Observability Steward | Who filed it |
+| Workstream | Select | Parallel lane; lanes touch disjoint files. Options are added per project |
+| Assignee | Person | Humans only |
+
+### Dispatch gate
+
+| Property | Type | Notes |
+|---|---|---|
+| Authorized | Checkbox | Owner only. Agents ignore a ticket until it is ticked |
+| Runner | Select: Claude, Codex | Which agent system runs it |
+| Route | Select: standard, deep | Exactly one. standard is the default |
+| Blocked by / Blocking | Self-relation (two-way) | Hard blockers |
+| Parent / Sub-tickets | Self-relation (two-way) | Epics |
+| Open blockers | Formula (number) | Count of `Blocked by` tickets not Done, Canceled or Duplicate |
+| Dispatchable | Formula (boolean) | The gate as data |
+| Repo | Rollup of `Project` → `Repo` | Routes the ticket to a repository |
+
+```
+Open blockers =
+  prop("Blocked by").filter(
+    current.prop("Status") != "Done" and
+    current.prop("Status") != "Canceled" and
+    current.prop("Status") != "Duplicate"
+  ).length()
+
+Dispatchable =
+  prop("Authorized") and not empty(prop("Route")) and not empty(prop("Runner")) and
+  (prop("Open blockers") == 0 or prop("Status") != "Ready for Agent")
+```
+
+Blockers only gate a ticket that is waiting to start. A ticket already in progress stays dispatchable, so a running worker is not stopped when an unrelated blocker is reopened.
+
+### Agent bookkeeping
+
+| Property | Type | Notes |
+|---|---|---|
+| Agent status | Text | One line: what the agent is doing or why it stopped |
+| Agent blocked | Checkbox | Agent needs the owner |
+| Attempts | Number | Dispatch attempts and fix rounds, so caps are enforced with data |
+| Branch | Text | |
+| PR | URL | Fallback until the GitHub pull requests property is connected |
+| Created, Updated | Created time, last edited time | |
+
+### Ticket body
+
+The Ticket template gives every ticket the same sections: Goal, Scope and exclusions, Acceptance checks (checkboxes), Validation, Dependencies and routing, and a collapsed Workpad owned by the agent.
+
+### Views
+
+| View | Type | Shows |
+|---|---|---|
+| All | Table | Everything |
+| Board | Board by status | Backlog through Merging |
+| Needs me | Table | In Review, or `Agent blocked` ticked |
+| Dispatch queue | Table | `Authorized`, `Runner` and `Route` set, Status is Ready for Agent or Rework |
+| Running | Table | In Progress, Rework, Merging |
+| Triage | Table | Triage, Watch |
+
+The Dispatch queue view does not yet filter on blockers; see [architecture](architecture.md#not-possible-through-the-notion-connector).
+
+## Projects
+
+| Property | Type | Notes |
+|---|---|---|
+| Name | Title | |
+| Status | Status: Backlog, Planned, In Progress, Paused, Done, Canceled | |
+| Priority | Select: Urgent, High, Medium, Low | |
+| Repo | Select | GitHub `owner/name` |
+| Summary | Text | |
+| Lead | Person | |
+| Target date | Date | |
+| Tickets | Relation to Tickets (two-way, `Project`) | |
+| Open tickets | Formula (number) | Tickets not Done, Canceled or Duplicate |
+| Progress | Formula (number) | Percent of tickets Done |
+| Created | Created time | |
+
+Views: Active (not Done or Canceled) and All.
+
+The Project template gives each project a Vision section, a Docs section for sub-pages, and a Tickets board filtered to that project. The filter is rewritten to the new page when the template is applied; this was checked on the first project.
+
+## Not yet in the schema
+
+- **GitHub pull requests property** with status auto-update. Added in the Notion app once GitHub is connected.
+- **Cost or token count per ticket.** Deferred until there is a reliable source for the number.

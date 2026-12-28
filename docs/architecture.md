@@ -1,0 +1,125 @@
+# Architecture
+
+## Goal and constraint
+
+Notion replaces Linear as the tracker for agent-built software. The hard constraint is that Notion must not get cluttered: adding projects and tickets must never add pages to the sidebar or bury unrelated work.
+
+The design assumes many projects with many tickets each.
+
+## Layout
+
+One hub page and two databases. Nothing else is created at the top level.
+
+```
+Engineering                      the only top-level page
+├─ Projects   (database)         one row per project
+│    └─ row page                 vision, docs as sub-pages, a board of its own tickets
+└─ Tickets    (database)         one row per ticket, related to one project
+     └─ row page                 goal, acceptance checks, workpad
+```
+
+The hub is linked from the owner's existing workspace index page, the same way every other area is.
+
+## Why this does not clutter
+
+- **Rows are not sidebar pages.** A database shows as one entry however many rows it holds.
+- **One Tickets database for every project.** A new project is one new row in Projects, created from a template. The template embeds a Tickets board filtered to the project it is used on, so each project gets its own board without a new database.
+- **The sidebar shows capped views, not the page tree.** A dedicated sidebar tab holds three database-view sections (Needs me, Running, Active projects), each limited to eight rows.
+- **Default views hide finished work.** Done, Canceled and Duplicate tickets stay in the database but drop out of every working view.
+- **Assignee is for humans only.** Agents never assign tickets to the owner, so agent work does not flood the owner's personal task list.
+
+Known gap: ticket pages still appear in Notion search and Recents.
+
+## Rules for agents
+
+1. Write only to rows in Tickets, the body of your own ticket, or pages under your project's row.
+2. Never create a page without a parent. A parentless page lands at the top level of the owner's private section.
+3. Plans, progress and evidence go in the ticket's Workpad section, never in a new page.
+4. Never set `Authorized`. Never move a ticket to Done. Never merge.
+5. Out-of-scope work becomes a new Backlog ticket in the same project, unauthorized.
+
+## Mapping from Linear
+
+| Linear | Notion |
+|---|---|
+| Team (one per repo) | `Repo` on the project, rolled up to its tickets |
+| Project | Row in Projects |
+| Issue | Row in Tickets |
+| Workflow statuses | One `Status` property shared by all projects |
+| Owner-only execution label | `Authorized` checkbox |
+| Agent system (label per system) | `Runner` select: Claude or Codex |
+| Route label group | `Route` select: standard or deep |
+| Workstream label group | `Workstream` select |
+| Type labels | `Type` select |
+| Source labels | `Source` select |
+| Blocked by relation | `Blocked by` / `Blocking` self-relation |
+| Parent and sub-issues | `Parent` / `Sub-tickets` self-relation |
+| Issue identifier (`ABC-12`) | `Ticket ID`, one prefix for the whole database |
+| Workpad and plan comments | Workpad section in the ticket body |
+| Issue templates | Database templates |
+| GitHub integration | GitHub pull requests property (not yet connected) |
+| Cycles, estimates | Dropped: unused |
+
+Single-select properties enforce "exactly one route" and "exactly one workstream" by type, which Linear needed label groups for.
+
+## Ticket lifecycle
+
+```
+Triage / Watch ─► Backlog ─► Ready for Agent ─► In Progress ─► In Review ─► Done
+                               (owner)            (worker)      (merge-ready)  (merge)
+                                                      ▲              │
+                                                      └── Rework ◄───┘  (owner asks for changes)
+```
+
+| Status | Group | Set by | Meaning |
+|---|---|---|---|
+| Triage | To-do | Filing agent | Filed by an agent, not yet looked at |
+| Watch | To-do | Owner | Worth tracking, no action planned |
+| Backlog | To-do | Planner, workers | Proposed, not authorized |
+| Ready for Agent | To-do | Owner | Queued for dispatch |
+| In Progress | In progress | Worker | Claimed, or its PR is waiting on CI or review |
+| Rework | In progress | Owner | Changes wanted; next dispatch picks it up |
+| In Review | In progress | Dispatcher | Merge-ready: checks green, review clean |
+| Merging | In progress | Owner | Merge under way |
+| Done | Complete | Merge | Merged |
+| Canceled, Duplicate | Complete | Owner | Dropped |
+
+## The dispatch gate
+
+A ticket may be started when all of these hold:
+
+- `Authorized` is ticked
+- `Runner` and `Route` are both set
+- every `Blocked by` ticket is Done, Canceled or Duplicate, while the ticket is waiting in Ready for Agent
+
+The `Dispatchable` formula computes this once, in the database. Dispatchers read it rather than re-deriving it, so the Claude dispatcher and the Symphony adapter cannot drift apart.
+
+## How the commands map
+
+| Command | Linear today | Notion |
+|---|---|---|
+| `/decompose` | Create issues in Backlog with blockers and a suggested route | Create rows in Tickets from the Ticket template: Status Backlog, `Authorized` unticked, `Project`, `Type`, `Route`, `Workstream`, `Blocked by` |
+| `/dispatch` | Query Ready for Agent and Rework with one route label and no open blockers | Query the Dispatch queue view with `Runner` = Claude, skip rows where `Dispatchable` is false, launch workers up to the cap |
+| `/dispatch` shepherding | Move a merge-ready ticket to In Review | Set `Status` to In Review; `scripts/pr-status.mjs` is unchanged because it reads GitHub |
+| `/work-ticket` | Move to In Progress, comment the plan, branch with the ticket id | Set `Status` to In Progress, write the plan in the Workpad, set `Branch`, `PR`, `Agent status`, increment `Attempts` |
+| `/address-review` | One fix round from PR threads | Unchanged except status and Workpad updates go to Notion |
+| Blocked worker | Comment and stop | Tick `Agent blocked`, write the reason in `Agent status` and the Workpad, stop |
+| Codex via Symphony | Symphony polls Linear | Symphony polls the Tickets data source through a Notion tracker adapter ([profile](symphony-notion-adapter.md)) |
+
+Branch and PR naming keep the ticket id (`eng-12-short-title`, `ENG-12: ...`), which is also what Notion's GitHub linking keys on.
+
+## Not possible through the Notion connector
+
+These were found while building and need a manual step or a different path:
+
+- **Formula values are not readable.** Row queries return a reference for formula and rollup properties, not the value. The Notion REST API is expected to return the value; the connector does not.
+- **Formula filters cannot be set on a view.** The Dispatch queue view filters on `Authorized`, `Runner`, `Route` and `Status`, but the "no open blockers" condition has to be added in the Notion app (filter: `Dispatchable` is checked).
+- **The GitHub pull requests property cannot be created.** It needs the Notion GitHub connection, set up in the app.
+
+## Rollout
+
+1. Skeleton in Notion. Done.
+2. Manual steps in the Notion app: add the `Dispatchable` filter to the Dispatch queue view, connect GitHub and add the pull requests property.
+3. Port the Claude Code skills and run one small project end to end.
+4. Build the Symphony adapter and pass the smoke test.
+5. Move open tickets from Linear. Closed history stays in Linear as an archive.

@@ -1,0 +1,78 @@
+# Decisions
+
+Newest at the bottom. Each entry says what was decided, why, and what would change it.
+
+## 2026-12-28
+
+### D1. One hub page and two databases
+
+Everything lives under a single Engineering page: a Projects database and a Tickets database, linked by a relation. Project docs go inside the project's row; workpads go inside the ticket's row.
+
+Why: the hard constraint is no sidebar clutter. Database rows do not appear in the sidebar.
+
+### D2. One Tickets database for all projects, one ID prefix
+
+Not a database per project. Each project gets a filtered board through the Project template.
+
+Why: per-project databases multiply sidebar entries, let schemas drift, and make cross-project views ("everything waiting on me") impossible. Cost: Notion allows one unique-ID prefix per database, so every ticket is `ENG-n` instead of a prefix per repo.
+
+### D3. The dispatch gate is a set of properties and one formula
+
+`Authorized` (checkbox), `Runner` and `Route` (single-selects), and a `Dispatchable` formula that also accounts for blockers.
+
+Why: single-selects enforce "exactly one" by type. One formula means the Claude dispatcher and the Symphony adapter read the same rule instead of each re-deriving it.
+
+### D4. One status set for every project
+
+Triage, Watch, Backlog, Ready for Agent, In Progress, Rework, In Review, Merging, Done, Canceled, Duplicate. In Review means merge-ready, and Done means merged.
+
+Why: the Linear teams had drifted into slightly different sets (In Review and Human Review meant the same thing).
+
+### D5. Workpads live in the ticket body
+
+No page per plan, per diff or per run.
+
+Why: clutter. The official Notion plugin for Claude Code generates a page per code change, which is the failure mode this design exists to avoid.
+
+### D6. Assignee is for humans; the database is not a Notion "tasks" database
+
+Agents record themselves in `Runner` and `Agent status`. Tickets uses a custom schema.
+
+Why: assigning agent work to the owner would flood the owner's personal task list. A custom schema keeps every property under explicit control. It can be converted to a tasks database later in the Notion app if wanted.
+
+### D7. Symphony gets a Notion adapter on the upstream tracker boundary
+
+Why: upstream Symphony already has a pluggable tracker with five adapters, and the contract is two reads plus an optional tool. A fork that separates the orchestrator from Linear was considered and is not needed. Profile: [symphony-notion-adapter.md](symphony-notion-adapter.md).
+
+### D8. Dispatch by polling
+
+Symphony polls natively. The Claude dispatcher keeps its 10-minute loop.
+
+Why: Notion webhook actions need a public endpoint, send properties only, and pause the automation when a call fails. Polling one filtered view is cheaper and has no moving parts.
+
+### D9. A blocked agent records the reason and stops
+
+It ticks `Agent blocked`, writes one line in `Agent status`, and ends.
+
+Why: waiting inside an agent is the most expensive thing an agent can do. The official plugin polls for a reply every 10 seconds; that is not copied.
+
+### D10. Linear stays the tracker for this project until the pilot passes
+
+The Notion databases hold two seed tickets that exercise the schema. Work on this project is authorized and dispatched from Linear until a ticket has gone end to end in Notion.
+
+### D11. Notion IDs stay out of this repository
+
+This repository is public. Page and data source IDs go in a git-ignored `config/notion.local.json`.
+
+## Proposed, not yet confirmed
+
+- **GitHub sync:** use Notion's GitHub pull requests property with status auto-update. Notion's help pages disagree on whether a merged PR marks the task done, so this needs one test ticket. Fallback: the dispatcher sets Done when `pr-status` reports the PR closed.
+- **Migration:** move open tickets and active projects only. Closed history stays in Linear as a read-only archive. No usable Linear-to-Notion importer was found.
+- **Cycles:** dropped; they were never used in Linear.
+- **Triage:** kept, as the Triage and Watch statuses plus `Source`, because agents file findings into it.
+
+## Open
+
+- Whether the Notion REST API returns formula values in the shape the adapter needs.
+- Whether `Workstream` should stay one shared select or become per-project.
+- Whether to record cost or tokens per ticket, and from what source.
