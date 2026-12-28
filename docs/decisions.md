@@ -64,6 +64,48 @@ The Notion databases hold two seed tickets that exercise the schema. Work on thi
 
 This repository is public. Page and data source IDs go in a git-ignored `config/notion.local.json`.
 
+### D12. The Symphony adapter lives on the owner's fork
+
+Decided by the owner on 2026-12-28. The Notion adapter is kept on the owner's fork of Symphony. It may be offered upstream once it works; nothing is opened against the upstream repository. This refines [D7](#d7-symphony-gets-a-notion-adapter-on-the-upstream-tracker-boundary): the adapter still implements the upstream tracker boundary; D12 is only about where its code is hosted.
+
+Why: it has not yet run against a live Notion, so there is nothing proven to offer.
+
+What would change it: the owner deciding to offer it upstream after it works.
+
+### D13. This project is dispatched from Linear until the Notion pilot passes
+
+Decided by the owner on 2026-12-28, adding to D10. This repo's own work is dispatched from Linear, as `NL-n` tickets. Dispatch from Notion starts with the pilot, at one worker, not with a wide wave. The tooling does not enforce this: `/dispatch` starts up to 3 workers unless given a cap, so pass 1 for the pilot.
+
+Why: the Notion path has not been run end to end, and one worker keeps a fault in it to one ticket.
+
+What would change it: the pilot passing, which moves dispatch to Notion and allows more than one worker.
+
+### D14. Do not stack pull requests
+
+Decided by the owner on 2026-12-28. Each ticket branches from `main`. A real dependency is a blocker link, and the dependent ticket waits for the merge.
+
+Why: a stacked PR was merged into its base branch instead of `main` because the base branch still existed, and its work had to be carried over by a third PR.
+
+What would change it: a merge setup that reliably retargets a stacked PR to `main` before it can be merged, and that has been seen to work here.
+
+### D15. Spec-driven review is the direction for review at scale
+
+Decided by the owner on 2026-12-28, as a direction: the owner reviews the spec before work starts, implementations get automated checks and an independent review, and the owner reads code where risk, conflicting evidence or an audit calls for it. Merge authority stays with the owner until an explicit policy decision.
+
+Still proposed: how this works in practice. No rule yet says which changes the owner may merge without reading the code, and no audit is defined.
+
+Why: with agents working in parallel, reading every diff in full does not scale with the number of pull requests.
+
+What would change it: an explicit policy decision by the owner on merge authority, or evidence that the checks and independent review miss faults the owner would have caught.
+
+### D16. Wave work is cut wide, not deep
+
+Decided by the owner on 2026-12-28. Tickets in a wave are cut so that many can start at once, with dependency chains kept short.
+
+Why: the first decomposition produced two chains and at most two startable tickets.
+
+What would change it: work whose steps really do depend on each other, or wide waves costing more in merge conflicts and rework than they save.
+
 ## Proposed, not yet confirmed
 
 - **GitHub sync:** use Notion's GitHub pull requests property with status auto-update. Notion's help pages disagree on whether a merged PR marks the task done, so this needs one test ticket. Fallback: the dispatcher sets Done when `pr-status` reports the PR closed.
