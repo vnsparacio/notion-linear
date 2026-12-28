@@ -1,0 +1,50 @@
+{
+  "pr": {
+    "number": 42,
+    "state": "OPEN",
+    "isDraft": false,
+    "headRefName": "eng-12-made-up-change",
+    "headRefOid": "sha-head-made-up",
+    "title": "ENG-12: Made-up change",
+    "mergeable": "UNKNOWN",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "name": "unit",
+        "status": "IN_PROGRESS",
+        "conclusion": "",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "name": "types",
+        "status": "COMPLETED",
+        "conclusion": "SUCCESS",
+        "workflowName": "ci"
+      }
+    ],
+    "reviews": [],
+    "reviewRequests": [
+      {
+        "__typename": "User",
+        "login": "chatgpt-codex-connector"
+      }
+    ]
+  },
+  "threads": {
+    "data": {
+      "repository": {
+        "pullRequest": {
+          "reviewThreads": {
+            "totalCount": 0,
+            "pageInfo": {
+              "hasNextPage": false,
+              "endCursor": "made-up-cursor"
+            },
+            "nodes": []
+          }
+        }
+      }
+    }
+  }
+}
