@@ -44,8 +44,8 @@ test('no checks is missing, never a pass', () => {
   assert.equal(e.access, 'ok');
 });
 
-test('a review object on an older commit is not evidence for this head', () => {
-  assert.deepEqual(run('stale-review').review, { state: 'missing', sha: null });
+test('an approval on the head commit is not a review without the check run', () => {
+  assert.deepEqual(run('approval-only').review, { state: 'missing', sha: null });
 });
 
 test('an unresolved thread stays unresolved after a later reply', () => {

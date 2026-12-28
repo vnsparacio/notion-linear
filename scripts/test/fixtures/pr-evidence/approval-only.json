@@ -24,17 +24,7 @@
     "reviews": [
       {
         "author": {
-          "login": "chatgpt-codex-connector"
-        },
-        "state": "APPROVED",
-        "commit": {
-          "oid": "sha-older-made-up"
-        },
-        "submittedAt": "2030-01-01T00:00:00Z"
-      },
-      {
-        "author": {
-          "login": "made-up-bystander"
+          "login": "github-actions"
         },
         "state": "APPROVED",
         "commit": {
