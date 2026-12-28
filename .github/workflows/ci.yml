@@ -1,0 +1,118 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - name: Run tests
+        run: |
+          # The guard keeps a tree with no tests green: a bare `node --test`
+          # would search the whole repo instead of scripts/.
+          files=$(git ls-files -- 'scripts/*.test.mjs')
+          if [ -z "$files" ]; then
+            echo "no test files under scripts/"
+            exit 0
+          fi
+          node --test $files
+
+  json:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - name: Parse every JSON file
+        run: |
+          node --input-type=module <<'JS'
+          import { execFileSync } from 'node:child_process';
+          import { readFileSync } from 'node:fs';
+          const files = execFileSync('git', ['ls-files', '-z', '--', '*.json'], { encoding: 'utf8' })
+            .split('\0')
+            .filter(Boolean);
+          for (const file of files) {
+            try {
+              JSON.parse(readFileSync(file, 'utf8'));
+            } catch (error) {
+              console.error(`::error file=${file}::invalid JSON: ${error.message}`);
+              process.exitCode = 1;
+            }
+          }
+          console.log(`parsed ${files.length} JSON files`);
+          JS
+
+  leaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Look for Notion IDs
+        run: |
+          # A bare ID is exactly 32 hex characters, so longer runs such as
+          # commit shas do not match. The second pattern is the dashed form.
+          h='[0-9a-fA-F]'
+          bare="(^|[^0-9a-fA-F])$h{32}(\$|[^0-9a-fA-F])"
+          dashed="$h{8}-$h{4}-$h{4}-$h{4}-$h{12}"
+          set -o pipefail
+          status=0
+          # Only file and line are printed, so the log does not repeat the ID.
+          git grep -nE -e "$bare" -e "$dashed" -- . ':!config/notion.example.json' | cut -d: -f1,2 || status=$?
+          case $status in
+            0) echo "::error::Notion-ID-shaped strings found at the locations above"; exit 1 ;;
+            1) echo "no Notion IDs found" ;;
+            *) exit "$status" ;;
+          esac
+
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - name: Check relative Markdown links
+        run: node scripts/check-links.mjs
+
+  # The one stable name to mark as a required check.
+  ci:
+    needs: [tests, json, leaks, links]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: All checks passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || exit 1; done
