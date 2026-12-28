@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { decide, formatLine } from '../lib/pr-decision.mjs';
+
+const load = (name) =>
+  JSON.parse(readFileSync(new URL(`./fixtures/pr-decision/${name}.json`, import.meta.url), 'utf8'));
+const base = load('base');
+
+const deepFreeze = (value) => {
+  if (value && typeof value === 'object') Object.values(value).forEach(deepFreeze);
+  return Object.freeze(value);
+};
+
+// Each case replaces whole top-level fields of the base evidence.
+for (const { name, patch, expected } of load('cases')) {
+  test(name, () => {
+    assert.deepEqual(decide(deepFreeze({ ...structuredClone(base), ...patch })), expected);
+  });
+}
+
+test('an unresolved thread is never merge-ready, whatever the fix count', () => {
+  for (const used of [0, 1, 2, 3]) {
+    const evidence = { ...base, threads: { unresolved: 1 }, fixes: { used, cap: 2 } };
+    assert.notEqual(decide(evidence).next, 'merge-ready');
+  }
+});
+
+test('CI failing at the cap is never fix', () => {
+  const ci = { state: 'failed', sha: base.head, failing: ['unit'] };
+  for (const used of [2, 3]) {
+    assert.equal(decide({ ...base, ci, fixes: { used, cap: 2 } }).next, 'needs-human');
+  }
+});
+
+test('formatLine renders one line', () => {
+  const evidence = {
+    ...base,
+    ticket: 'ENG-17',
+    ci: { state: 'failed', sha: base.head, failing: ['unit'] },
+    fixes: { used: 2, cap: 2 },
+  };
+  assert.equal(
+    formatLine(evidence, decide(evidence)),
+    'ENG-17 PR #42 head=a1b2c3d ci=failed fixes=2/2 next=needs-human',
+  );
+});
+
+test('formatLine leaves out a missing ticket', () => {
+  assert.equal(
+    formatLine({ ...base, ticket: null }, { next: 'merge-ready', reason: 'all-checks-passed' }),
+    'PR #42 head=a1b2c3d ci=passed fixes=0/2 next=merge-ready',
+  );
+});

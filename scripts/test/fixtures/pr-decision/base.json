@@ -1,0 +1,27 @@
+{
+  "ticket": "ENG-12",
+  "pr": 42,
+  "state": "open",
+  "draft": false,
+  "head": "a1b2c3d-fake-head",
+  "mergeable": true,
+  "writerActive": false,
+  "transfer": false,
+  "ci": {
+    "state": "passed",
+    "sha": "a1b2c3d-fake-head",
+    "failing": []
+  },
+  "review": {
+    "state": "passed",
+    "sha": "a1b2c3d-fake-head"
+  },
+  "threads": {
+    "unresolved": 0
+  },
+  "fixes": {
+    "used": 0,
+    "cap": 2
+  },
+  "access": "ok"
+}
