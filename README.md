@@ -10,7 +10,7 @@ Recreating my Linear workflow in Notion, so Notion becomes the ticket tracker an
 | Symphony tracker adapter for Notion | Built and merged on the owner's fork of Symphony. Tested against stubs only: no live call to Notion, smoke test not run |
 | Claude Code skills and playbooks, pointed at Notion | On `main`. No skill has been run end to end as a slash command against Notion; the pilot has not run |
 | CI: tests, JSON validity, Notion ID check, relative links | On `main` |
-| Claude review GitHub Action | On `main`. The review job has run on one pull request; the `@claude` mention job has not been exercised |
+| Claude review GitHub Action | On `main`. The review job has run on pull requests; the `@claude` mention job has not been exercised |
 | PR status script | Decision table, evidence collector and risk classifier are on `main` as library modules. The command that joins them is in progress |
 | GitHub pull request linking in Notion and merge-to-Done | Not started |
 | Migration of open Linear tickets | Not started |

@@ -66,7 +66,7 @@ This repository is public. Page and data source IDs go in a git-ignored `config/
 
 ### D12. The Symphony adapter lives on the owner's fork
 
-Decided by the owner on 2026-12-28. The Notion adapter is kept on the owner's fork of Symphony. It may be offered upstream once it works; nothing is opened against the upstream repository.
+Decided by the owner on 2026-12-28. The Notion adapter is kept on the owner's fork of Symphony. It may be offered upstream once it works; nothing is opened against the upstream repository. This refines [D7](#d7-symphony-gets-a-notion-adapter-on-the-upstream-tracker-boundary): the adapter still implements the upstream tracker boundary; D12 is only about where its code is hosted.
 
 Why: it has not yet run against a live Notion, so there is nothing proven to offer.
 
@@ -74,7 +74,7 @@ What would change it: the owner deciding to offer it upstream after it works.
 
 ### D13. This project is dispatched from Linear until the Notion pilot passes
 
-Decided by the owner on 2026-12-28, adding to D10. This repo's own work is dispatched from Linear, as `NL-n` tickets. Dispatch from Notion starts with the pilot, at one worker, not with a wide wave.
+Decided by the owner on 2026-12-28, adding to D10. This repo's own work is dispatched from Linear, as `NL-n` tickets. Dispatch from Notion starts with the pilot, at one worker, not with a wide wave. The tooling does not enforce this: `/dispatch` starts up to 3 workers unless given a cap, so pass 1 for the pilot.
 
 Why: the Notion path has not been run end to end, and one worker keeps a fault in it to one ticket.
 
