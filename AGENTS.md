@@ -1,0 +1,69 @@
+# notion-linear
+
+Shared instructions for every coding agent on this repo. Claude Code reads this file through `CLAUDE.md`; Codex reads it directly. Claude-only notes go in `CLAUDE.md`.
+
+## What this is
+
+Notion as the ticket tracker and control plane for agent-built software, replacing Linear. This repo holds the design, the playbooks agents follow, and the Claude Code skills that wrap them. It is also the reference copy: other repositories take their playbooks and skills from here.
+
+Done means a ticket can go from authorized to a merged pull request with Notion as the only tracker, without adding clutter to the owner's Notion sidebar.
+
+## Where things live
+
+| System | Role |
+| --- | --- |
+| **Notion**, the Engineering page | The Projects and Tickets databases. Tickets are `ENG-n`. Source of truth for what is current. |
+| **GitHub** `vnsparacio/notion-linear` | Versioned docs, playbooks, skills, and PRs. Public. |
+| **Linear**, team `notion-linear` (`NL-n`) | This repo's own work, until the pilot ticket is Done. See Transition. |
+
+```
+docs/architecture.md   layout in Notion, lifecycle, the dispatch gate
+docs/schema.md         every property, formula and view
+docs/workflow.md       statuses, gates, handoff, parallel work
+docs/playbooks/        step-by-step procedures; tracker.md holds the Notion operations
+docs/decisions.md      decision log
+docs/symphony-notion-adapter.md   the Symphony adapter profile
+config/                notion.example.json; notion.local.json is git-ignored
+.claude/               skills, the ticket-worker subagent, shared permissions
+```
+
+## Rules
+
+- **Notion pages have a parent, always.** A page created without one lands at the top level of the owner's private section. Tickets go in the Tickets data source; project docs go under the project's row; nothing else is created.
+- **The Workpad is the only scratch space in Notion.** Plans, progress, evidence and handoff notes go in the ticket's Workpad section. Never create a page per plan, diff or run.
+- **This repository is public.** No Notion page, data source or view IDs, no personal page names, no email addresses, no tokens in any committed file. IDs live in `config/notion.local.json`.
+- **The gate belongs to the owner.** Never tick `Authorized`, never set `Runner` or `Route`, never assign a ticket to a person.
+- **Verify, do not assume.** After writing to Notion, fetch it back. The connector does not return formula values, so never report a formula result you did not see.
+- **Secrets** only in git-ignored files or the agent environment. Prefer the Notion connector over a raw API token.
+
+## Definition of done
+
+There is no app here. A change is done when:
+
+1. Every acceptance check on the ticket has been run or observed, and the result is in the Workpad.
+2. A playbook or skill change has been exercised against real Notion rows, with the calls that were made listed in the PR.
+3. `git grep -nE "[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-" -- . ':!config/notion.example.json'` finds no Notion ID.
+
+## Workflow rules
+
+- One ticket, one branch, one PR. The branch contains the lowercase ticket id (`eng-12-short-title`), the PR title starts with it (`ENG-12: ...`), and the body ends `Closes ENG-12`.
+- Never push to `main`, never merge, never move a ticket to Done or Ready for Agent. The owner authorizes and merges.
+- Stay inside the ticket's scope. Discovered work becomes a follow-up ticket in Backlog.
+- Conventional commits (`feat(skills): ...`, `docs(playbooks): ...`).
+- Start and end every session with the handoff ritual in `docs/playbooks/handoff.md`.
+
+## Commands
+
+In Claude Code these are slash commands; in Codex, say them in plain words and follow the playbook.
+
+| Say | Playbook |
+| --- | --- |
+| `resume`, at the start of any session | `docs/playbooks/handoff.md`, Start of session |
+| `work ticket ENG-12` | `docs/playbooks/work-ticket.md` |
+| `decompose <notes>` | `docs/playbooks/decompose.md` |
+| `address review ENG-12` | `docs/playbooks/address-review.md` |
+| `handoff`, before stopping | `docs/playbooks/handoff.md`, End of session |
+
+## Transition
+
+Until the pilot ticket is Done, this repo's own work is tracked as `NL-n` in Linear and started on the owner's direct instruction. The playbooks apply to `ENG-n` tickets in Notion. Do not copy tickets between the two trackers.

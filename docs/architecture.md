@@ -79,7 +79,7 @@ Triage / Watch ─► Backlog ─► Ready for Agent ─► In Progress ─► I
 | Ready for Agent | To-do | Owner | Queued for dispatch |
 | In Progress | In progress | Worker | Claimed, or its PR is waiting on CI or review |
 | Rework | In progress | Owner | Changes wanted; next dispatch picks it up |
-| In Review | In progress | Dispatcher | Merge-ready: checks green, review clean |
+| In Review | In progress | Dispatcher, or the worker where the repo has no CI | Merge-ready: checks green, review clean |
 | Merging | In progress | Owner | Merge under way |
 | Done | Complete | Merge | Merged |
 | Canceled, Duplicate | Complete | Owner | Dropped |
