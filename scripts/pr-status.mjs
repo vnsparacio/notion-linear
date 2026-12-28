@@ -45,19 +45,24 @@ function readStdin() {
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
+// A fact may be left out. One that is present must have the right type: null is not "left out".
+const optional = (value, valid) => value === undefined || valid(value);
+const isCount = (n) => Number.isInteger(n) && n >= 0;
+const isFlag = (f) => typeof f === 'boolean';
+const isValidFacts = (facts) => isObject(facts)
+  && optional(facts.writerActive, isFlag)
+  && optional(facts.transfer, isFlag)
+  && optional(facts.fixes, (fixes) => isObject(fixes)
+    && optional(fixes.used, isCount)
+    && optional(fixes.cap, isCount));
+
 // Bad facts stop the run: ignoring them could hand out a repair round that was already spent.
 function parseTracker(source) {
   if (source.trim() === '') return {};
   const tracker = JSON.parse(source);
   if (!isObject(tracker)) throw new Error('tracker facts must be an object keyed by ticket id');
   for (const [id, facts] of Object.entries(tracker)) {
-    const counts = [facts?.fixes?.used ?? 0, facts?.fixes?.cap ?? FIX_CAP];
-    const flags = [facts?.writerActive ?? false, facts?.transfer ?? false];
-    if (!isObject(facts)
-      || !counts.every((n) => Number.isInteger(n) && n >= 0)
-      || !flags.every((f) => typeof f === 'boolean')) {
-      throw new Error(`invalid tracker facts for ${id}`);
-    }
+    if (!isValidFacts(facts)) throw new Error(`invalid tracker facts for ${id}`);
   }
   return Object.fromEntries(Object.entries(tracker).map(([id, facts]) => [id.toUpperCase(), facts]));
 }
