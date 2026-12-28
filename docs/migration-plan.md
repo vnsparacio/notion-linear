@@ -5,7 +5,8 @@ What a migration of open work would move, how each value maps, and what has no h
 - **Queried:** 2026-12-28, from Linear, read-only. The Notion side is [schema](schema.md) and the mapping in [architecture](architecture.md#mapping-from-linear); the live Notion databases were not queried.
 - **Open** means status type triage, backlog, unstarted or started. Archived, completed, canceled and duplicate issues are not moved.
 - **Teams** are Team A, B and C. The legend is a comment on the ticket for this plan, not in this repository. The tracker of this project is not part of the migration.
-- **Planned schema:** the `Linear ID` text property, the `Local` runner and the `pi` and `swift` routes are being added separately and are not in [schema](schema.md) yet. `Linear ID` must exist before a run. No open issue maps to `Local`, `pi` or `swift`.
+- **Schema additions:** the `Linear ID` text property on Tickets, the `Local` runner and the `pi` and `swift` routes are live in Notion and pending in [schema](schema.md) (pull request #10). No open issue maps to `Local`, `pi` or `swift`.
+- **Gate properties:** the run never sets `Route`, `Runner` or `Authorized`. They belong to the owner; the dry run prints the values the labels suggest.
 
 ## Summary
 
@@ -82,10 +83,10 @@ Every label on an open issue. Lane and execution-system label names are generali
 | source: human | 28 | 0 | `Source` Human |
 | source: Product Scout | 4 | 0 | `Source` Product Scout |
 | source: Repo Steward | 1 | 0 | `Source` Repo Steward |
-| agent-standard | 10 | 0 | `Route` standard and `Runner` Codex |
-| route:standard | 0 | 1 | `Route` standard |
-| Claude agent label | 0 | 1 | `Runner` Claude |
-| Owner-only execution label | 10 | 0 | `Authorized`, left unticked by the run (open decision 2). Also implies `Runner` Codex |
+| agent-standard | 10 | 0 | Suggests `Route` standard and `Runner` Codex. Owner applies |
+| route:standard | 0 | 1 | Suggests `Route` standard. Owner applies |
+| Claude agent label | 0 | 1 | Suggests `Runner` Claude. Owner applies |
+| Owner-only execution label | 10 | 0 | `Authorized`, left unticked by the run (open decision 2). Also suggests `Runner` Codex. Owner applies |
 | Workstream labels, one per lane (2 labels) | 0 | 3 | `Workstream`, one option per lane, added before the run |
 | reliability | 27 | 0 | No property: keep as text in the body (open decision 3) |
 | security | 20 | 0 | same |
@@ -99,14 +100,15 @@ Every label on an open issue. Lane and execution-system label names are generali
 - 10 Team A issues have no label.
 - The 10 issues with `agent-standard` are the same 10 that carry the owner-only execution label.
 - No open issue has a Bug label, a deep route label or an Observability Steward source label.
-- Where no label gives `Type`, `Route`, `Runner`, `Workstream` or `Source`, the property is left empty. A ticket without `Route` or `Runner` is not dispatchable, which is the safe result.
+- Where no label gives `Type`, `Workstream` or `Source`, the property is left empty.
+- The run leaves `Route` and `Runner` empty on every ticket, so no migrated ticket is dispatchable until the owner sets them.
 
 ## Other issue fields
 
 | Linear field | Team A | Team B | Notion |
 |---|---|---|---|
 | Title | 59 | 3 | `Title` |
-| Identifier | 59 | 3 | `Linear ID` (planned). `Ticket ID` is assigned by Notion |
+| Identifier | 59 | 3 | `Linear ID`. `Ticket ID` is assigned by Notion |
 | Description | - | - | Ticket body. No open issue's description links a file uploaded to Linear |
 | Priority High | 22 | 0 | `Priority` High |
 | Priority Medium | 18 | 0 | `Priority` Medium |
@@ -138,10 +140,10 @@ Reactions and subscribers were not checked and are proposed dropped.
 
 ## Order of operations for the real run
 
-1. **Prepare.** `Linear ID` exists on Tickets. The `Repo` and `Workstream` options exist. Dispatchers for both trackers are stopped and nobody edits the source issues until step 6.
+1. **Prepare.** Confirm `Linear ID` is on Tickets. The `Repo` and `Workstream` options exist. Dispatchers for both trackers are stopped and nobody edits the source issues until step 6.
 2. **Dry run** (below). The owner approves its output.
-3. **Projects.** Create the 7 rows. Record each new page against its Linear project.
-4. **Tickets.** Before each create, search Tickets for its `Linear ID` and skip it if present, so a stopped run can be restarted. Create the 62 rows with properties and body, `Authorized` unticked, related to their project.
+3. **Projects.** Before each create, look up the Linear project id in the run record (`.scratch/`) and skip it if present. If it is not recorded but Projects already has a row with that `Name`, stop and ask the owner: a stopped run may have created it. Otherwise create the row and record its page against the id at once. 7 rows in all.
+4. **Tickets.** Before each create, search Tickets for its `Linear ID` and skip it if present, so a stopped run can be restarted. Create the 62 rows with properties and body, `Route` and `Runner` empty, `Authorized` unticked, related to their project.
 5. **Relations.** Only now that every row exists: set `Parent` (8) and `Blocked by` (16).
 6. **Verify.** Compare counts per project, status and label with the dry run. Fetch a sample of rows and compare them with their source.
 
@@ -151,22 +153,22 @@ The dry run makes no write call to either tracker.
 
 1. Query Linear again for open issues and their projects, with the same filters as this plan.
 2. Apply the mappings above and build one record per row that would be created, plus the list of relations.
-3. Print the records, one line each: kind, `Linear ID`, `Project`, `Status`, `Priority`, `Type`, `Route`, `Runner`, `Workstream`, `Source`. Then print the totals next to the counts in this plan.
+3. Print the records, one line each. A project line has the Linear project id, `Status` and `Priority`. A ticket line has `Linear ID`, the Linear project id, `Status`, `Priority`, `Type`, `Workstream`, `Source`, and the suggested `Route` and `Runner`, marked as for the owner to set and not written by the run. Then print the totals next to the counts in this plan.
 4. Stop and report, without creating anything, if any status or label has no rule, any relation points at an issue outside the set, or a total differs from the plan.
 
-The output holds issue identifiers, so it goes to a git-ignored path (`.scratch/`), never into a commit or pull request.
+The output and the run record hold issue identifiers and project ids, so they stay in a git-ignored path (`.scratch/`), never in a commit or pull request. Keep them until the run is verified: the owner uses the suggested values, and undo uses the record.
 
 ## Undo
 
 - **Tickets:** every migrated ticket carries `Linear ID`. Filter Tickets to rows where `Linear ID` is not empty and move them to the trash. Their relations go with them.
-- **Projects:** `Linear ID` is planned for Tickets only, so it does not find project rows. Trash the 7 rows recorded in step 3, after checking that no other ticket is related to them (open decision 4).
+- **Projects:** `Linear ID` is on Tickets only, so it does not find project rows. Trash the rows recorded in step 3, after checking that no other ticket is related to them (open decision 4).
 - **Options** added to `Repo` and `Workstream` can stay, or be removed by hand.
 - **Linear** needs no undo: the run does not write to it.
 
 ## Open decisions for the owner
 
 1. **Ready for Agent.** Only the owner moves a ticket there. Recommended: the run creates the 1 such ticket in Backlog and lists it for you to queue.
-2. **Authorization.** 10 tickets carry the owner-only execution label. Recommended: leave `Authorized` unticked and tick them yourself.
+2. **Gate properties.** The run writes none of `Route`, `Runner` or `Authorized`. 11 tickets have labels that suggest `Route` and `Runner`, and 10 of them carry the owner-only execution label. Recommended: set the properties and tick `Authorized` yourself from the dry-run output.
 3. **Category labels** (8 labels in the table above). Recommended: keep them as a "Linear labels" line in the body. The alternative is a new multi-select property.
 4. **Project rows.** Keep a local record of created rows (recommended), or add `Linear ID` to Projects too.
 5. **Work in flight.** 13 issues are In Progress, In Review or Human Review. Finish them in Linear before the run (recommended), or move them and set `PR` and `Branch` by hand.
