@@ -132,6 +132,25 @@ test('the script fails only when it cannot do its own job', async () => {
   }
 });
 
+test('a fact that is present but unreadable never counts as zero or false', async () => {
+  for (const facts of [
+    { fixes: 2 },
+    { fixes: '2' },
+    { fixes: null },
+    { fixes: [2] },
+    { fixes: { used: null } },
+    { fixes: { used: 2, cap: null } },
+    { writerActive: null },
+    { transfer: null },
+  ]) {
+    const input = JSON.stringify({ 'ENG-104': facts });
+    const { code, stdout, stderr } = await run([], { input });
+    assert.notEqual(code, 0, input);
+    assert.equal(stdout, '', input);
+    assert.match(stderr, /^pr-status: invalid tracker facts for ENG-104/, input);
+  }
+});
+
 test('a stdin that is never closed does not hang the run, and says so', async () => {
   const { code, stdout, stderr } = await run(['--pr', '107'], { input: null });
   assert.equal(code, 0);
