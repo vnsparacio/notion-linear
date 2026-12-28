@@ -1,0 +1,36 @@
+{
+  "pr": {
+    "number": 42,
+    "state": "OPEN",
+    "headRefOid": "sha-head-made-up",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "name": "unit",
+        "status": "COMPLETED",
+        "conclusion": "SUCCESS",
+        "workflowName": "ci"
+      }
+    ]
+  },
+  "threads": {
+    "data": {
+      "repository": {
+        "pullRequest": {
+          "reviewThreads": {
+            "totalCount": 250,
+            "pageInfo": {
+              "hasNextPage": true,
+              "endCursor": "made-up-cursor"
+            },
+            "nodes": [
+              {
+                "isResolved": true
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
