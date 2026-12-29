@@ -3,7 +3,7 @@
 // The project picker above the tab bar (specs/ENG-18, F24 to F35). Its rules
 // are in projects.ts. The pragmas above let the plain-node tests render this file.
 import { useMemo, useState, useSyncExternalStore } from "react"
-import { oneRun } from "./bulk"
+import { oneRun, oneWrite } from "./bulk"
 import type { Load } from "./load"
 import type { Ticket } from "./model"
 import { narrow, picker, recall, remember, type Names, type Picker } from "./projects"
@@ -14,7 +14,9 @@ const NO_NAMES: Names = new Map()
 /** The chosen project, kept in this browser, and the tickets under it. */
 export function useProject(projects: Load<Names>, projectMapped: boolean, tickets: Ticket[]) {
   const [remembered, setRemembered] = useState(() => recall(browser))
-  const writing = useSyncExternalStore(oneRun.subscribe, oneRun.snapshot, oneRun.snapshot)
+  const running = useSyncExternalStore(oneRun.subscribe, oneRun.snapshot, oneRun.snapshot)
+  const saving = useSyncExternalStore(oneWrite.subscribe, oneWrite.snapshot, oneWrite.snapshot)
+  const writing = running || saving
   const { phase } = projects
   const names = projects.phase === "ready" ? projects.rows : NO_NAMES
   const latest = useMemo(
@@ -33,7 +35,7 @@ export function useProject(projects: Load<Names>, projectMapped: boolean, ticket
     /** The tickets of the chosen project. Join blockers with all of them. */
     shown: useMemo(() => narrow(tickets, current.choice, current.names), [tickets, current]),
     onChoose(choice: string) {
-      if (oneRun.held) return
+      if (oneRun.held || oneWrite.held) return
       setRemembered(choice)
       remember(browser, choice)
     },

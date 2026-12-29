@@ -82,6 +82,10 @@ async function open(first: Over = {}) {
         now.tickets.map((t) => [
           t.id,
           {
+            get: async () => {
+              await gate
+              return { status: "error", error: { code: "does_not_exist", message: "gone" } }
+            },
             updateByKey: async () => {
               writes.push(t.key)
               await gate
@@ -129,7 +133,64 @@ async function open(first: Over = {}) {
   }
   const box = (key: string) =>
     find(panel("Tickets"), (n) => n.nodeName === "INPUT" && n.attributes["aria-label"] === `Select ${key}`)[0]
+  // The Now view: its rows, its ticks, its keys and whatever is open in it.
+  const inNow = (match: (n: Node) => boolean) => find(panel("Now"), match)
+  const classed = (name: string) => (n: Node) => (n.attributes.class ?? "").split(" ").includes(name)
+  const row = (key: string) =>
+    inNow((n) => classed("row")(n) && find(n, classed("key"))[0]?.textContent === key)[0]
+  const nowBox = (key: string) =>
+    inNow((n) => n.nodeName === "INPUT" && n.attributes["aria-label"] === `Select ${key}`)[0]
+  const now_ = {
+    /** The keys of the rows under Needs you, in the order shown. */
+    rows: () => inNow(classed("row")).map((n) => find(n, classed("key"))[0].textContent),
+    /** The keys of the Running and Up next cards. */
+    cards: () => find(inNow((n) => n.nodeName === "ASIDE")[0], classed("key")).map((n) => n.textContent),
+    strip: () =>
+      Object.fromEntries(
+        find(inNow(classed("stages"))[0], (n) => n.nodeName === "LI").map((li) => [
+          li.childNodes[0].textContent,
+          Number(li.childNodes[1].textContent),
+        ])
+      ),
+    headings: () => inNow((n) => n.nodeName === "H3").map((n) => n.attributes.class),
+    selected: () => find(inNow(classed("selected"))[0], classed("key"))[0].textContent,
+    select: (key: string) => act(async () => props(row(key)).onClick!()),
+    key: (name: string) =>
+      act(async () =>
+        (props(inNow(classed("room"))[0]) as unknown as { onKeyDown(event: unknown): void }).onKeyDown({
+          key: name,
+          metaKey: false,
+          ctrlKey: false,
+          altKey: false,
+          target: { closest: () => null },
+          preventDefault() {},
+        })
+      ),
+    tick: (key: string) => {
+      const node = nowBox(key)
+      assert.ok(node, `no checkbox for ${key}`)
+      return act(async () => props(node).onChange!({}))
+    },
+    ticked: () => EVERY.filter((key) => nowBox(key) && props(nowBox(key)).checked),
+    bar: () => inNow(classed("bulkbar"))[0],
+    bulk: () => inNow(classed("bulkpanel"))[0],
+    result: () => inNow(classed("bulkresult"))[0],
+    gate: () => inNow(classed("gate"))[0],
+    textarea: () => inNow((n) => n.nodeName === "TEXTAREA")[0],
+    type: (value: string) => {
+      const node = now_.textarea()
+      assert.ok(node, "no text box")
+      return act(async () => props(node).onChange!({ target: { value } }))
+    },
+    button: (label: RegExp) => button(label, panel("Now")),
+    press: (label: RegExp, key = "") => click(button(label, key ? row(key) : panel("Now")), String(label)),
+    pair: () => {
+      const radio = inNow((n) => props(n)?.type === "radio")[0]
+      return act(async () => props(radio).onChange!({}))
+    },
+  }
   return {
+    now: now_,
     root,
     panel,
     picker,
@@ -442,3 +503,210 @@ test("F35: storage that throws leaves All projects, no error, and a picker that 
   await block.choose("Alpha")
   assert.deepEqual(block.listed("Tickets"), ["ENG-101", "ENG-103"])
 })
+
+// Now follows the picker too (specs/ENG-15, F51 to F53).
+
+const OUTSIDE = /\d+ more needs? you outside this project\./g
+const outside = (block: Block) => block.text("Now").match(OUTSIDE) ?? []
+
+test("F51: with Alpha chosen, the strip, Needs you, Running and Up next cover Alpha only", async () => {
+  const block = await mount()
+  assert.deepEqual(block.now.rows(), ["ENG-105", "ENG-104", "ENG-101", "ENG-102", "ENG-103", "ENG-106"])
+  await block.choose("Alpha")
+  assert.deepEqual(block.now.rows(), ["ENG-101", "ENG-103"])
+  assert.deepEqual(block.now.headings(), ["authorize"])
+  assert.deepEqual(block.now.cards(), [])
+  assert.deepEqual(
+    Object.entries(block.now.strip()).filter(([, n]) => n > 0),
+    [["Backlog", 2]]
+  )
+  // The blocker is in Beta, and is still named.
+  assert.match(block.text("Now"), /after ENG-104/)
+  assert.doesNotMatch(block.text("Now"), /unknown/)
+  assert.deepEqual(block.writes, [])
+})
+
+test("F51: Running and Up next are narrowed, and a blocker in another project is still named", async () => {
+  const block = await mount({
+    tickets: [
+      ...fixtureP(),
+      ticket(107, { project: "alpha", status: "In Progress" }),
+      ticket(108, { project: "beta", status: "In Progress" }),
+      ticket(109, {
+        project: "alpha",
+        status: "Ready for Agent",
+        authorized: true,
+        runner: "Claude",
+        route: "standard",
+        blockedBy: ["page-104"],
+      }),
+      ticket(110, { project: "beta", status: "Rework", authorized: true, runner: "Claude", route: "deep" }),
+    ],
+  })
+  await block.choose("Alpha")
+  assert.deepEqual(block.now.cards(), ["ENG-107", "ENG-109"])
+  assert.match(block.text("Now"), /Starts when ENG-104 is done/)
+})
+
+test("F51: the keys move over the shown rows only", async () => {
+  const block = await mount()
+  await block.now.select("ENG-102")
+  await block.choose("Alpha")
+  // The selected row is hidden, so the first one shown is selected.
+  assert.equal(block.now.selected(), "ENG-101")
+  await block.now.key("j")
+  assert.equal(block.now.selected(), "ENG-103")
+  await block.now.key("j")
+  assert.equal(block.now.selected(), "ENG-103")
+  await block.now.key("k")
+  assert.equal(block.now.selected(), "ENG-101")
+})
+
+test("F52: the line counts the Needs you rows the picker hides", async () => {
+  const block = await mount({
+    // Hidden, but not waiting on the owner: these two are not counted.
+    tickets: [
+      ...fixtureP(),
+      ticket(107, { project: "beta", status: "Done" }),
+      ticket(108, { project: "beta", status: "In Progress" }),
+    ],
+  })
+  assert.deepEqual(outside(block), [])
+  await block.choose("Alpha")
+  assert.deepEqual(outside(block), ["4 more need you outside this project."])
+  await block.choose("All projects")
+  assert.deepEqual(outside(block), [])
+})
+
+test("F52: one row reads in the singular, no row has no line, and an empty Alpha says both", async () => {
+  const mine = ticket(1, { project: "alpha", status: "Done" })
+  const theirs = ticket(2, { project: "beta" })
+  const one = await mount({ tickets: [mine, theirs] })
+  await one.choose("Alpha")
+  assert.deepEqual(outside(one), ["1 more needs you outside this project."])
+  assert.match(one.text("Now"), /Nothing is waiting on you\./)
+  await one.update({ tickets: [mine, { ...theirs, status: "Done" }] })
+  assert.deepEqual(outside(one), [])
+  assert.match(one.text("Now"), /Nothing is waiting on you\./)
+})
+
+test("F53: a hidden tick is dropped, and with one left the bar and the panel go", async () => {
+  const block = await mount()
+  await block.now.tick("ENG-101")
+  await block.now.tick("ENG-102")
+  await block.now.press(/^Authorize 2$/)
+  assert.ok(block.now.bulk())
+  await block.choose("Alpha")
+  assert.deepEqual(block.now.ticked(), ["ENG-101"])
+  assert.equal(block.now.bar(), undefined)
+  assert.equal(block.now.bulk(), undefined)
+  await block.choose("All projects")
+  assert.deepEqual(block.now.ticked(), ["ENG-101"])
+  assert.equal(block.now.bulk(), undefined)
+  assert.deepEqual(block.writes, [])
+})
+
+test("F53: a panel that stays open writes the shown ticks only, and its result stays", async () => {
+  const block = await mount()
+  for (const key of ["ENG-101", "ENG-102", "ENG-103"]) await block.now.tick(key)
+  await block.now.press(/^Authorize 3$/)
+  await block.now.pair()
+  await block.choose("Alpha")
+  await block.now.press(/^Authorize 2 tickets for/)
+  await runEnds()
+  assert.deepEqual(block.writes, ["ENG-101", "ENG-103"])
+  const result = "Authorized: ENG-101, ENG-103."
+  assert.ok(block.now.result().textContent.includes(result))
+  await block.choose("No project")
+  assert.ok(block.now.result().textContent.includes(result))
+})
+
+test("F53: a gate on a hidden ticket closes, and does not come back", async () => {
+  const block = await mount()
+  await block.now.press(/^Authorize$/, "ENG-102")
+  assert.ok(block.now.gate())
+  await block.choose("Alpha")
+  assert.equal(block.now.gate(), undefined)
+  await block.choose("All projects")
+  assert.equal(block.now.gate(), undefined)
+  // Enter opens a gate again. It does not write one.
+  await block.now.select("ENG-102")
+  await block.now.key("Enter")
+  assert.ok(block.now.gate())
+  assert.deepEqual(block.writes, [])
+})
+
+test("F53: project rows that arrive late close a gate on a ticket they hide", async () => {
+  setStorage(browser(new Map([["control-room.project", "alpha"]])))
+  const block = await mount({ projects: { phase: "loading" } })
+  await block.now.press(/^Authorize$/, "ENG-102")
+  await block.update({ projects: ready() })
+  assert.equal(block.chosen(), "Alpha")
+  assert.equal(block.now.gate(), undefined)
+})
+
+test("F53: a note form on a hidden ticket is not drawn and cannot send; its text is kept", async () => {
+  const block = await mount()
+  await block.now.press(/^Answer$/, "ENG-105")
+  await block.now.type("Use the second one.")
+  await block.choose("Alpha")
+  assert.equal(block.now.textarea(), undefined)
+  assert.equal(block.now.button(/^Send/), undefined)
+  assert.doesNotMatch(block.text("Now"), /no longer waiting on you/)
+  // Enter and R act on the shown row, which has no form.
+  await block.now.key("Enter")
+  assert.ok(block.now.gate())
+  await block.choose("All projects")
+  assert.equal(props(block.now.textarea()).value, "Use the second one.")
+  assert.deepEqual(block.writes, [])
+})
+
+test("F53: a form kept from a row the ticket left is hidden with its ticket too", async () => {
+  const block = await mount()
+  await block.now.press(/^Answer$/, "ENG-105")
+  await block.update({ tickets: fixtureP().map((t) => ({ ...t, agentBlocked: false })) })
+  assert.ok(block.now.textarea())
+  await block.choose("Alpha")
+  assert.equal(block.now.textarea(), undefined)
+  assert.equal(block.now.button(/^Send/), undefined)
+})
+
+const writesOnNow: [string, (block: Block) => Promise<void>][] = [
+  [
+    "a gate",
+    async ({ now }) => {
+      await now.press(/^Authorize$/, "ENG-101")
+      await now.press(/^Authorize for/)
+    },
+  ],
+  ["a triage move", ({ now }) => now.press(/^Backlog/, "ENG-106")],
+  [
+    "an answer",
+    async ({ now }) => {
+      await now.press(/^Answer$/, "ENG-105")
+      await now.type("Yes.")
+      await now.press(/^Send answer$/)
+    },
+  ],
+  [
+    "a bulk authorize",
+    async ({ now }) => {
+      await now.tick("ENG-101")
+      await now.tick("ENG-102")
+      await now.press(/^Authorize 2$/)
+      await now.pair()
+      await now.press(/^Authorize 2 tickets for/)
+    },
+  ],
+]
+for (const [what, start] of writesOnNow)
+  test(`F53: while ${what} is being written the picker is disabled, and enabled after it`, async () => {
+    const block = await mount()
+    const release = block.hold()
+    await start(block)
+    assert.equal(props(block.picker()).disabled, true)
+    await block.choose("Alpha")
+    assert.equal(block.chosen(), "All projects")
+    release()
+    await until("the picker is enabled", () => !props(block.picker()).disabled)
+  })

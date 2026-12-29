@@ -1,6 +1,6 @@
 // Pure rules for the project picker (specs/ENG-18, F24 to F35). No Notion or
 // React imports, so they can be tested with plain node.
-import type { Ticket } from "./model"
+import { needsYou, queueLength, type Ticket } from "./model"
 
 /** What can be chosen besides a project's page id. */
 export const ALL = "all"
@@ -66,6 +66,16 @@ export function picker({
  */
 export function narrow(tickets: Ticket[], choice: string, names: Names) {
   return choice === ALL ? tickets : tickets.filter((t) => entryOf(t, names) === choice)
+}
+
+/**
+ * The line under Needs you (specs/ENG-15, F52): how many of its rows the picker
+ * hides, or "" for none.
+ */
+export function outsideNotice(all: Ticket[], shown: Ticket[]) {
+  const n = queueLength(needsYou(all)) - queueLength(needsYou(shown))
+  if (n <= 0) return ""
+  return `${n} more ${n === 1 ? "needs" : "need"} you outside this project.`
 }
 
 const KEY = "control-room.project"

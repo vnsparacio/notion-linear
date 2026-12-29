@@ -21,15 +21,20 @@ repository.
   unauthorized, unblocked Backlog tickets, one Runner and Route for all, the
   Authorize write below once per ticket. It stops at the first failure.
   `Workstream` is an optional column: map it in **Data access** after deploying.
-- **Project**, above the tabs, narrows Tickets and Waves to one project, to the
-  tickets with none, or to those whose project you cannot read. Now does not
-  follow it yet and still lists every project.
+- **Project**, above the tabs, narrows Now, Tickets and Waves to one project, to
+  the tickets with none, or to those whose project you cannot read.
   - A blocker in another project still counts and is still named. On Waves, width
     counts the project's tickets, and depth the longest chain that ends at one.
-  - Ticked tickets that the choice hides are unticked. While a bulk authorize or
-    an owner's note is being written, the choice cannot be changed.
+  - On Now, the strip, Needs you, Running and Up next cover the choice only, and
+    a line says how many more rows need you outside it.
+  - Ticked tickets that the choice hides are unticked, and a gate open on one
+    closes. An Answer or rework form on one is not shown and cannot be sent; its
+    text is back when the ticket is. While anything is being written, the choice
+    cannot be changed.
   - The choice is kept in this browser's `localStorage`, on this device only.
-    Where the browser blocks that, each load starts at All projects.
+    Where the browser blocks that, each load starts at All projects. A remembered
+    project that is not offered at load is applied later in the session, once it
+    is offered, so the view can narrow by itself.
   - It is optional. After deploying, in **Data access**, connect **Projects** and
     map its `Name`, and map `Project` under **Tickets**. Notion then asks once
     for read access to Projects. Until that is done there is no picker, every

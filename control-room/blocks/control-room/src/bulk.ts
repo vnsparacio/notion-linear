@@ -91,6 +91,12 @@ export class BulkLock {
 /** Both views stay mounted over the same tickets, so everything here shares this. */
 export const oneRun = new BulkLock()
 
+/**
+ * Held while Now writes one ticket: the gate or a triage move. It stops no
+ * other write. The project picker waits for it, as it does for `oneRun`.
+ */
+export const oneWrite = new BulkLock()
+
 /** One bulk authorize at a time, with the state the screen shows. */
 export class BulkRun {
   state: BulkState = { writing: null, report: null }
