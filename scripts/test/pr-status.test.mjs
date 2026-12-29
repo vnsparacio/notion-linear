@@ -125,6 +125,7 @@ const pinned = {
   requirements: ['F1'],
   coverage: [{ id: 'F1', check: 'made-up test', result: 'passed', commit: 'abcdef0123-made-up' }],
   changed: false,
+  owners: { F1: 'worker' },
 };
 const only107 = async (facts, world) =>
   (await run(['--pr', '107'], { input: JSON.stringify({ 'eng-107': facts }), world })).stdout.trimEnd();
@@ -503,4 +504,13 @@ test('--pr-status and --json cannot be combined', async () => {
   assert.notEqual(code, 0);
   assert.equal(stdout, '');
   assert.match(stderr, /^pr-status: /);
+});
+
+test('a reviewer check is covered by the review job\'s report, read by the script', async () => {
+  const head = 'c'.repeat(40);
+  const body = ['## Review: clean', '', `Commit: ${head}`, '', '### Reviewer checks', '', '- F1: passed'].join('\n');
+  const comments = [{ user: { login: 'github-actions[bot]', type: 'Bot' }, author_association: 'NONE', body }];
+  const facts = { spec: { ...pinned, coverage: [], owners: { F1: 'reviewer' } } };
+  assert.match(await only107(facts, with107({ head, comments })), / next=merge-ready reason=all-checks-passed$/);
+  assert.match(await only107(facts, with107({ head })), / next=hold reason=uncovered: F1$/);
 });

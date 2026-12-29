@@ -68,15 +68,28 @@ function defects({ head, ci, threads, findings }) {
   ];
 }
 
+// The Owner cell of the pinned spec, which says who records an id's result.
+const ownerOf = (spec, id) => (spec.owners && Object.hasOwn(spec.owners, id) ? spec.owners[id] : undefined);
+
 // An id is covered by a named check that passed on exactly this head, and by none that did not.
-function uncovered(spec, head) {
+// A reviewer's result comes from its report alone. An id it shares with another owner needs both.
+function uncovered(spec, head, reviewerPassed) {
   if (specState(spec) !== 'given' || !hasRequirements(spec)) return [];
   const entries = Array.isArray(spec.coverage) ? spec.coverage : [];
+  const passed = Array.isArray(reviewerPassed) ? reviewerPassed : [];
   const ids = spec.requirements.filter((id) => {
+    const owner = ownerOf(spec, id);
+    if (!isText(owner)) return true;
     const onHead = entries.filter((entry) => entry?.id === id && entry.commit === head);
-    return onHead.length === 0 || !onHead.every((entry) => isText(entry.check) && entry.result === 'passed');
+    if (!onHead.every((entry) => isText(entry.check) && entry.result === 'passed')) return true;
+    if (/\breviewer\b/i.test(owner) && !passed.includes(id)) return true;
+    return !/^\s*reviewer\s*$/i.test(owner) && onHead.length === 0;
   });
-  return ids.length > 0 ? [`uncovered: ${ids.map(show).join(', ')}`] : [];
+  const unknown = spec.requirements.some((id) => !isText(ownerOf(spec, id)));
+  return [
+    unknown && 'spec-owners-unknown',
+    ids.length > 0 && `uncovered: ${ids.map(show).join(', ')}`,
+  ].filter(Boolean);
 }
 
 const RETURN_TO_SPEC = 'return to spec review';
@@ -95,11 +108,13 @@ const RISK_CLASSES = ['needs-owner', 'unclassified', 'eligible'];
 
 /**
  * @param evidence what `decide` read, plus optional `findings`: the requirement id, or other
- *   subject, of each confirmed review finding that is still open.
+ *   subject, of each confirmed review finding that is still open, and `reviewerPassed`: the ids
+ *   the review report passed (`reviewerPasses`).
  * @param {{next: string, reason: string}} decision from `decide`.
  * @param {{class: string, reasons: {rule: string, path: string|null}[]}} risk from `classify`.
  * @param {{required?: boolean, pin?: string, requirements?: string[], changed?: boolean,
- *   coverage?: {id: string, check: string, result: string, commit: string}[]}} [spec]
+ *   coverage?: {id: string, check: string, result: string, commit: string}[],
+ *   owners?: Record<string, string>}} [spec]
  *   `required: false` says the ticket needs no spec. Leaving `spec` out says nothing, and holds.
  * @returns {{next: string, policy: 'recommend'|'hold'|'needs-human'|'fix'|'none', reasons: string[]}}
  *   `policy` is the policy's own verdict, also where `next` keeps the earlier decision.
@@ -125,7 +140,7 @@ export function applyPolicy(evidence, decision, risk, spec) {
     ]],
     // The same budget as the decision table, for a finding that has no review thread.
     [exhausted ? 'needs-human' : 'fix', [found.length > 0 && exhausted && 'fix-cap-reached', ...found]],
-    ['hold', uncovered(spec, head)],
+    ['hold', uncovered(spec, head, evidence.reviewerPassed)],
     ['needs-human', ownerDecides ? [`${OWNER_DECISION}: ${evidence.ownerRisks.map(({ id }) => id).join(', ')}`] : []],
     ['needs-human', intentMoved(spec, risk)],
     ['needs-human', paths('needs-owner', ({ rule, path }) => `${rule}: ${show(path)}`)],

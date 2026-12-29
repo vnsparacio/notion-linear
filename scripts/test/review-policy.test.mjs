@@ -17,6 +17,7 @@ const spec = {
   requirements: ['F1', 'F2'],
   coverage: [covered('F1'), covered('F2')],
   changed: false,
+  owners: { F1: 'worker', F2: 'worker' },
 };
 const NO_SPEC = { required: false };
 
