@@ -77,6 +77,7 @@ test('a report that is not in the exact form gives nothing', () => {
     report({ risks: ['None'] }),
     report({ risks: ['- R1: one', '- R1: the same id'] }),
     report({ risks: ['- R1:'] }),
+    report({ risks: ['- R1: one', '- a risk without an id'] }),
   ]) {
     assert.equal(ownerRisks([by(BOT, body)], HEAD), null, body);
   }

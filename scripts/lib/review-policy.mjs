@@ -3,13 +3,17 @@
 
 /**
  * Every decision, loosest first. The policy may move a pull request to the
- * right, never to the left. It moves only `merge-ready`: each of the others
- * already keeps the pull request from merging and carries an action (request a
- * review, repair, ask the owner) that replacing it would lose.
+ * right, never to the left. It moves only `merge-ready`, and an owner decision,
+ * which is as finished: each of the others already keeps the pull request
+ * from merging and carries an action (request a review, repair, ask the owner)
+ * that replacing it would lose.
  */
 export const STRICTNESS = Object.freeze([
   'merge-ready', 'verify', 'wait', 'fix', 'needs-human', 'hold', 'closed',
 ]);
+
+/** The reason of a finished pull request whose review left only risks for the owner to decide. */
+export const OWNER_DECISION = 'owner-decision';
 
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
 const isPresent = (v) => v !== undefined && v !== null;
@@ -106,7 +110,9 @@ export function applyPolicy(evidence, decision, risk, spec) {
 
   const { fixes, head } = evidence;
   const exhausted = fixes.used >= fixes.cap;
-  const found = defects(evidence).filter(Boolean);
+  const ownerDecides = decision.reason === OWNER_DECISION;
+  // The open threads of an owner decision are its risks, not defects.
+  const found = defects(evidence).filter((defect) => defect && !(ownerDecides && defect === 'unresolved-threads'));
   const paths = (cls, format) => (risk?.class === cls ? risk.reasons.map(format) : []);
 
   // The first row with a reason gives the verdict, so the order is part of the behaviour.
@@ -120,6 +126,7 @@ export function applyPolicy(evidence, decision, risk, spec) {
     // The same budget as the decision table, for a finding that has no review thread.
     [exhausted ? 'needs-human' : 'fix', [found.length > 0 && exhausted && 'fix-cap-reached', ...found]],
     ['hold', uncovered(spec, head)],
+    ['needs-human', ownerDecides ? [`${OWNER_DECISION}: ${evidence.ownerRisks.map(({ id }) => id).join(', ')}`] : []],
     ['needs-human', intentMoved(spec, risk)],
     ['needs-human', paths('needs-owner', ({ rule, path }) => `${rule}: ${show(path)}`)],
     ['hold', paths('unclassified', ({ rule, path }) => `risk-unclassified: ${show(path ?? rule)}`)],
@@ -127,6 +134,8 @@ export function applyPolicy(evidence, decision, risk, spec) {
 
   const policy = rows.find(([, reasons]) => reasons.length > 0)?.[0] ?? 'recommend';
   const reasons = rows.flatMap(([, list]) => list);
+  // An owner decision always has its own row above, so its verdict is never `recommend`.
+  if (ownerDecides) return { next: policy, policy, reasons };
   const next = decision.next === 'merge-ready' && policy !== 'recommend' ? policy : decision.next;
   // A decision that stands keeps its reason, first.
   return { next, policy, reasons: [...new Set(next === decision.next ? [decision.reason, ...reasons] : reasons)] };

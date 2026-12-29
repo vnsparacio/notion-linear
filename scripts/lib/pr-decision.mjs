@@ -1,6 +1,6 @@
 // Decides what happens next to a pull request, from evidence alone.
 // Pure: no I/O, no clock, no state. The evidence contract is shared with the collector.
-import { show } from './review-policy.mjs';
+import { OWNER_DECISION, show } from './review-policy.mjs';
 
 const result = (next, reason) => ({ next, reason });
 
@@ -9,7 +9,7 @@ const result = (next, reason) => ({ next, reason });
  * @returns {{ next: 'closed'|'hold'|'needs-human'|'fix'|'wait'|'verify'|'merge-ready', reason: string }}
  */
 export function decide(evidence) {
-  const { state, draft, head, mergeable, writerActive, transfer, ci, review, threads, findings, fixes, access } =
+  const { state, draft, head, mergeable, writerActive, transfer, ci, review, threads, findings, ownerRisks, fixes, access } =
     evidence;
 
   // 1. Finished pull requests need nothing.
@@ -32,6 +32,15 @@ export function decide(evidence) {
   const reviewed = review.sha === head && !['missing', 'errored', 'running'].includes(review.state);
   const onlyOlder = review.state === 'passed' && threads.older?.length === threads.unresolved;
   const openFindings = findings ?? [];
+
+  // Except when everything else is finished and the report on this head found nothing wrong, only
+  // risks for the owner to decide. No worker can settle those, so they cost no fix round.
+  const finished = ci.state === 'passed' && ci.sha === head
+    && review.state === 'passed' && review.sha === head && mergeable === true;
+  if (finished && threads.unresolved > 0 && openFindings.length === 0 && ownerRisks?.length > 0) {
+    return result('needs-human', OWNER_DECISION);
+  }
+
   if (ciFailed || (reviewed && threads.unresolved > 0 && (!onlyOlder || openFindings.length > 0))) {
     if (fixes.used >= fixes.cap) return result('needs-human', 'fix-cap-reached');
     if (ciFailed) return result('fix', 'ci-failed');
