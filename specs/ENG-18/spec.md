@@ -1,0 +1,85 @@
+# ENG-18: the Tickets and Waves tabs of the control room
+
+> Owner's test: could two reasonable engineers read this and build different things?
+
+## User
+
+The owner of the Tickets database, choosing what to authorize next.
+
+## Problem
+
+The block shows only what needs the owner now and what is running. It cannot list every ticket, or show which tickets could run side by side and which wait behind others.
+
+## Current behavior
+
+Read on `main` at `e88c633`, not observed in a live workspace.
+
+- The block is one screen (`ControlRoom.tsx`): a status strip, Needs you, Running and Up next. It has no tabs.
+- `App.tsx` runs one query for every ticket, at most 999 rows, and handles the loading, access, unmapped-column and over-limit states.
+- `model.ts` has `openBlockers` (a blocker is open unless Done, Canceled or Duplicate; one that is not loaded is open), `byPriority` and `gateWrite`.
+- The block does not read `Workstream`.
+
+## Desired outcome
+
+Three tabs: **Now** (the screen as it is), **Tickets** (a dense, grouped, filtered list) and **Waves** (the open tickets placed by what they wait for). Now is shown when the block opens.
+
+## Non-goals
+
+- Building either tab in this pull request.
+- The project header, any new property on Tickets, and the ticket header.
+- Changing the Now view. ENG-15, ENG-16 and ENG-17 specify it.
+- Grouping or filtering by Project. The block reads only the Tickets database.
+- Saved views, a text search, a per-viewer choice of columns, and new keyboard shortcuts.
+
+## Terms
+
+- **Open**: not Done, Canceled or Duplicate.
+- **Started**: In Progress, Rework, In Review or Merging.
+- **Not started**: any other open status (Triage, Watch, Backlog, Ready for Agent).
+- **Free**: has no open blocker, and its blocker list was read in full.
+
+## Examples
+
+The examples follow the [Decisions](#decisions).
+
+**Tickets tab.** A row reads: `ENG-20 · Add the tab bar · High · control-room · after ENG-19 · 2d`. Rows sit under status headings with a count, such as "Backlog 4".
+
+**Waves tab.** Given these tickets, all in Backlog except ENG-19 (In Review) and ENG-12 (Done, so closed):
+
+| Ticket | Workstream | Blocked by | Placed |
+| --- | --- | --- | --- |
+| ENG-12 (Done) | control-room | none | Nowhere |
+| ENG-19 (In Review) | control-room | none | Started |
+| ENG-20 | control-room | ENG-12 | Can start now |
+| ENG-21 | control-room | none | Can start now |
+| ENG-22 | foundation | ENG-19, ENG-20 | After one merge |
+| ENG-23 | foundation | ENG-22 | Later |
+
+The header reads "Width 2 · Depth 3". ENG-20 and ENG-21 each carry a warning: "Same workstream as ENG-21", "Same workstream as ENG-20". Depth is 3 for the chain ENG-19, ENG-22, ENG-23.
+
+## Failure states
+
+| State | What the owner sees | What is left unchanged |
+| --- | --- | --- |
+| Tickets still loading, unreadable, not connected, a required column unmapped, or a failed query | The same message as the Now view, on every tab; no list | Nothing is written |
+| More than 999 tickets, or unreadable rows | The Now view's notice, above every tab. A blocker that was not loaded counts as open | Nothing is written |
+| A blocker that cannot be read, or a blocker list too long to read | The ticket is in Later, marked "Blocker unknown" | Nothing is written |
+| Tickets that block each other in a loop | Each is in Later, marked "Blocker loop" | Nothing is written |
+| `Workstream` not mapped | No Workstream chips or filter, and on Waves "Map Workstream in Data access to see workstream warnings." | Everything else works |
+| No ticket matches the filters | "No ticket matches these filters." | The filters stay as chosen |
+| A write fails during bulk authorize | Which tickets were authorized, which were not, and the error | Tickets already written stay written; the rest are untouched |
+
+## Decisions
+
+All are **decided**. The owner answered each one in the session on 2026-12-29.
+
+| Disputed case | Options and what each costs | Recommendation | Decision | Decided by | Blocks |
+| --- | --- | --- | --- | --- | --- |
+| **D1.** Which properties does a Tickets row show by default, after number and title? | (a) Priority, Workstream, open blockers, blocked flag, age. Short rows; Runner and Route need a peek. (b) (a) plus Runner and Route, and risk. Fuller, wraps sooner on a narrow page. (c) Every bound property, including Source, Attempts, PR and `Agent status`. Nothing hidden, no longer dense | (a) | (a) | the owner, in the session, 2026-12-29 | F3 |
+| **D2.** Is bulk authorize in the first version? | (a) No. Authorize one at a time on Now; nothing new can write. (b) Yes, one Runner and Route for all selected, as F8 to F11. One action authorizes many tickets, so a mistake is wider. (c) Yes, with Runner and Route chosen per ticket. Fewer wrong routes, a larger panel | (b): wide waves (D16 in `docs/decisions.md`) are many tickets to authorize | (b) | the owner, in the session, 2026-12-29 | F8 to F11 |
+| **D3.** In what order are the status groups on Tickets? | (a) Closest to done first: Merging, In Review, Rework, In Progress, Ready for Agent, Backlog, Triage, Watch, Done, Canceled, Duplicate. (b) Lifecycle order, as the Now strip: Triage first. Matches the strip, but puts unsorted work on top | (a) | (a) | the owner, in the session, 2026-12-29 | F1 |
+| **D4.** Which filters, and are closed tickets shown at first? | (a) Show (Open or All; Open at first), Workstream, Priority, Runner. (b) The same, All at first. Finished work buries open work. (c) Show only. Less to build, no way to see one workstream | (a) | (a) | the owner, in the session, 2026-12-29 | F4, F5 |
+| **D5.** What does "After one merge" mean? | (a) One round: every open blocker is free, so one round of merges releases the ticket, even if that is several merges. (b) Literally one: exactly one open blocker, and it is free. A ticket behind two free blockers shows as Later | (a) | (a) | the owner, in the session, 2026-12-29 | F12 |
+| **D6.** Where do started tickets go on Waves? | (a) A separate Started row above the three columns. Columns hold only work not yet started. (b) In the columns, with their status. "Can start now" then holds tickets already running. (c) Left out. A dependent's blocker is then invisible | (a) | (a) | the owner, in the session, 2026-12-29 | F13 |
+| **D7.** How are width and depth counted? | Width: (a) Backlog and Ready for Agent tickets in Can start now that are not blocked (`Agent blocked`); (b) every ticket in the column, so Triage and Watch inflate it; (c) only tickets a worker could take now (authorized, allowed pair), which hides what authorizing would add. Depth: (i) tickets in the longest chain of open tickets, started ones included; (ii) merges before the last ticket can start, one less | (a) and (i) | (a) for width, (i) for depth | the owner, in the session, 2026-12-29 | F14 |
+| **D8.** What is compared for the Workstream warning? | (a) Only the tickets counted in width, with each other. (b) Also against started tickets in the same workstream. Catches more clashes, and warns for as long as anything in the lane is running | (a): it is what ENG-18 asks | (a) | the owner, in the session, 2026-12-29 | F15 |
