@@ -32,7 +32,9 @@
       "mcp__Notion__notion-get-comments"
     ],
     "deny": [
-      "Bash(gh pr merge*)",
+      "Bash(gh pr merge *--admin*)",
+      "Bash(gh api *pulls/*/merge*)",
+      "Bash(gh api *mergePullRequest*)",
       "Bash(git push origin main*)",
       "Bash(git push --force*)",
       "Bash(git push -f*)",
