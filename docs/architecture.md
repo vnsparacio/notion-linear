@@ -12,6 +12,7 @@ One hub page and two databases. Nothing else is created at the top level.
 
 ```
 Engineering                      the only top-level page
+├─ Control room (page)           the owner's queue, a custom block; the one page outside the databases
 ├─ Projects   (database)         one row per project
 │    └─ row page                 vision, docs as sub-pages, a board of its own tickets
 └─ Tickets    (database)         one row per ticket, related to one project
@@ -19,6 +20,8 @@ Engineering                      the only top-level page
 ```
 
 The hub is linked from the owner's existing workspace index page, the same way every other area is.
+
+The Control room page is an exception for that page only: it is created at the top level and moved under Engineering straight away ([D22](decisions.md#d22-the-control-room-page-is-the-one-page-created-without-a-parent)).
 
 ## Why this does not clutter
 

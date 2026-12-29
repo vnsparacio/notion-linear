@@ -33,7 +33,7 @@ control-room/          the owner's Control room, a Notion custom block (spike); 
 
 ## Rules
 
-- **Notion pages have a parent, always.** A page created without one lands at the top level of the owner's private section. Tickets go in the Tickets data source; project docs go under the project's row; nothing else is created.
+- **Notion pages have a parent, always.** A page created without one lands at the top level of the owner's private section. Tickets go in the Tickets data source; project docs go under the project's row; nothing else is created. The one exception is the Control room page under the Engineering page ([D22](docs/decisions.md#d22-the-control-room-page-is-the-one-page-created-without-a-parent)).
 - **The Workpad is the only scratch space in Notion.** Plans, progress, evidence and handoff notes go in the ticket's Workpad section. Never create a page per plan, diff or run.
 - **This repository is public.** No Notion page, data source or view IDs, no personal page names, no email addresses, no tokens in any committed file. IDs live in `config/notion.local.json`.
 - **The gate belongs to the owner.** Never tick `Authorized`, never set `Runner` or `Route`, never assign a ticket to a person.

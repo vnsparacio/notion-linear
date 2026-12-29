@@ -181,4 +181,4 @@ Post a comment on the project's row page. One comment per session, using the tem
 
 ## Never
 
-Tick `Authorized`. Set `Runner` or `Route`. Set `Status` to Ready for Agent, Done, Canceled or Duplicate; the only exception is the dispatcher's, for Done, in `AGENTS.md`, Workflow rules. Clear or replace another run's `Writer` without the owner's word. Create a page without a parent. Create a page outside the two databases, other than a doc under your project's row. Assign a ticket to a person.
+Tick `Authorized`. Set `Runner` or `Route`. Set `Status` to Ready for Agent, Done, Canceled or Duplicate; the only exception is the dispatcher's, for Done, in `AGENTS.md`, Workflow rules. Clear or replace another run's `Writer` without the owner's word. Create a page without a parent. Create a page outside the two databases, other than a doc under your project's row. Assign a ticket to a person. The one exception to the two rules on creating pages is the Control room page under the Engineering page ([D22](../decisions.md#d22-the-control-room-page-is-the-one-page-created-without-a-parent)).

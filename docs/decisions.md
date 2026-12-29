@@ -175,6 +175,18 @@ Why: the owner asked for sessions to be able to merge. The limits were proposed 
 
 What would change it: a merge the owner did not ask for, or of a commit that was not checked, would end it. Risk classes for ordinary code would widen what it covers.
 
+### D22. The Control room page is the one page created without a parent
+
+Decided by the owner on 2026-12-29, on the pull request of ENG-11 ([#40](https://github.com/vnsparacio/notion-linear/pull/40#issuecomment-8175323627)). The deploy step in [control-room/README.md](../control-room/README.md#deploy) creates the Control room page at the top level of the owner's private section, and the page is moved under the Engineering page straight away. It is the one exception to the rule that every page is created with a parent and that nothing is created outside the two databases. It covers no other page, and the procedure is not to be copied for one.
+
+The owner's comment, in full. R2 is the review finding that this step creates a page without a parent:
+
+> R1: approved. R2: approved as an exception for this page. R3: settled by ENG-11. R4: accepted for a spike; I saw the block read the live Tickets database.
+
+Why: the CLI's `ntn workers customblocks make` takes no parent.
+
+What would change it: `customblocks make`, or another way to deploy the block, taking a parent. The page would then be created under the Engineering page and the exception would end. Removing the Control room would end it too.
+
 ## Proposed, not yet confirmed
 
 - **GitHub sync:** use Notion's GitHub pull requests property with status auto-update. Notion's help pages disagree on whether a merged PR marks the task done. Confirmed for a merge ([D20](#d20-the-notion-pilot-passed)): the property set the ticket to Done two seconds after its pull request was merged. Opening a pull request linked it to the ticket and left the status as it was. Not yet confirmed: what the property does when a pull request is closed without a merge. The dispatcher still sets Done for a merged PR that is not Done ([D18](#d18-the-dispatcher-may-set-done-only-for-a-merged-pull-request)), as the fallback.
