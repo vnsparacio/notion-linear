@@ -1,0 +1,30 @@
+{
+  "type": "changes",
+  "start_time": "2026-12-29T16:43:00.000Z",
+  "end_time": "2026-12-29T16:49:00.000Z",
+  "authors": [{ "url": "user://someone", "name": "Someone" }],
+  "changes": [
+    {
+      "contributors": [{ "author": "user://someone", "source": "mcp", "source_name": "Claude" }],
+      "first_edit_time": "2026-12-29T16:44:37.516Z",
+      "last_edit_time": "2026-12-29T16:48:53.653Z",
+      "type": "block",
+      "action": "edited",
+      "before": "Workpad",
+      "after": "Workpad, filled in"
+    },
+    {
+      "contributors": [
+        { "author": "user://someone", "source": "mcp", "source_name": "Claude" },
+        { "source_name": "GitHub (Workspace)" }
+      ],
+      "first_edit_time": "2026-12-29T16:43:24.542Z",
+      "last_edit_time": "2026-12-29T16:48:53.653Z",
+      "type": "properties",
+      "action": "edited",
+      "title": "A ticket",
+      "before": { "Updated": "2026-12-29T16:42:31.010Z", "Status": "In Progress" },
+      "after": { "Updated": "2026-12-29T16:48:53.560Z", "Status": "Rework" }
+    }
+  ]
+}
