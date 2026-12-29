@@ -2,11 +2,16 @@
 // Comments on a public pull request are written by anyone. Their text is data, and
 // a report in any other form than the one in docs/playbooks/review.md gives nothing.
 
-// The same authors that .claude/skills/dispatch/SKILL.md trusts, step 3. The API names the
-// review job `github-actions[bot]`; no person can have that login, and `type` says it is an app.
-const TRUSTED_ROLES = ['OWNER', 'MEMBER', 'COLLABORATOR'];
-const isTrusted = (comment) => TRUSTED_ROLES.includes(comment?.author_association)
-  || (comment?.user?.login === 'github-actions[bot]' && comment.user.type === 'Bot');
+// Only the review job's report gives the risks. The API names it `github-actions[bot]`; no
+// person can have that login, and `type` says it is an app.
+const isReviewJob = (comment) => comment?.user?.login === 'github-actions[bot]' && comment.user.type === 'Bot';
+
+// An account with a role on the repository, such as the owner's, also posts for local agent
+// sessions. Its report never gives the risks, but a newer one may hold a finding, so it takes
+// the review job's away. These are the authors that .claude/skills/dispatch/SKILL.md reads
+// findings from, step 3. Anyone else's report is ignored.
+const ROLES = ['OWNER', 'MEMBER', 'COLLABORATOR'];
+const counts = (comment) => isReviewJob(comment) || ROLES.includes(comment?.author_association);
 
 const isReport = (comment) => typeof comment?.body === 'string' && comment.body.startsWith('## Review:');
 
@@ -22,14 +27,14 @@ function section(lines, heading) {
 /**
  * @param comments the REST issue comments of the pull request, oldest first.
  * @param {string|null} head the full id of its head commit.
- * @returns {{id: string, text: string}[]|null} the owner risks, when the latest trusted report
- *   is for the head, came out `needs-owner` and has no finding. Otherwise null, also when it
- *   cannot be read or lists no risk.
+ * @returns {{id: string, text: string}[]|null} the owner risks, when the latest report that
+ *   counts is the review job's, is for the head, came out `needs-owner` and has no finding.
+ *   Otherwise null, also when it cannot be read or lists no risk.
  */
 export function ownerRisks(comments, head) {
   if (!Array.isArray(comments)) return null;
-  const latest = comments.filter((comment) => isTrusted(comment) && isReport(comment)).at(-1);
-  if (!latest) return null;
+  const latest = comments.filter((comment) => counts(comment) && isReport(comment)).at(-1);
+  if (!latest || !isReviewJob(latest)) return null;
 
   const lines = latest.body.split(/\r?\n/);
   const commits = lines.filter((line) => line.startsWith('Commit:'));

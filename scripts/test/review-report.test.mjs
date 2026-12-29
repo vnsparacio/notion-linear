@@ -58,7 +58,7 @@ test('a newer report from an account with a role withdraws the review job\'s', (
   }
 });
 
-test('the latest trusted report decides, and only for the head', () => {
+test('the latest report decides, and only for the head', () => {
   assert.equal(ownerRisks([by(BOT, report({ commit: OLD }))], HEAD), null);
   assert.equal(ownerRisks([by(BOT), by(BOT, report({ commit: OLD }))], HEAD), null);
   assert.equal(ownerRisks([by(BOT), by(BOT, report({ outcome: 'blocked', findings: FINDING }))], HEAD), null);
