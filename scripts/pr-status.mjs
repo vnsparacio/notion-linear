@@ -5,13 +5,20 @@
 //   node scripts/pr-status.mjs [--pr <n>] [--json] [--tracker <file>]
 //
 // Tracker facts come from the file, or from piped stdin, as JSON keyed by ticket id:
-//   {"ENG-12": {"fixes": {"used": 1}, "writerActive": false, "transfer": false}}
+//   {"ENG-12": {"fixes": {"used": 1}, "writerActive": false, "transfer": false,
+//     "findings": ["F2"],
+//     "spec": {"pin": "<full commit id>", "requirements": ["F1", "F2"], "changed": false,
+//       "coverage": [{"id": "F1", "check": "<test>", "result": "passed", "commit": "<full commit id>"}]}}}
+// `changed` is whether the spec on main differs from the pin. `findings` are confirmed review
+// findings still open. A ticket that needs no spec says so: "spec": {"required": false}.
+// Without either, the spec counts as missing and the pull request is held.
 import { execFile } from 'node:child_process';
 import { fstatSync, readFileSync } from 'node:fs';
 import { text } from 'node:stream/consumers';
 import { parseArgs, promisify } from 'node:util';
 import { collect } from './lib/pr-evidence.mjs';
 import { decide } from './lib/pr-decision.mjs';
+import { applyPolicy } from './lib/review-policy.mjs';
 import { classify } from './lib/risk.mjs';
 
 const FIX_CAP = 2;
@@ -61,9 +68,21 @@ const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const optional = (value, valid) => value === undefined || valid(value);
 const isCount = (n) => Number.isInteger(n) && n >= 0;
 const isFlag = (f) => typeof f === 'boolean';
+const isString = (s) => typeof s === 'string';
+const isListOf = (valid) => (list) => Array.isArray(list) && list.every(valid);
+// Types only. A part that is left out, or a pin that is no commit id, is for the policy to report.
+const isValidSpec = (spec) => isObject(spec)
+  && optional(spec.required, isFlag)
+  && optional(spec.pin, isString)
+  && optional(spec.requirements, isListOf(isString))
+  && optional(spec.changed, isFlag)
+  && optional(spec.coverage, isListOf((entry) => isObject(entry)
+    && ['id', 'check', 'result', 'commit'].every((key) => optional(entry[key], isString))));
 const isValidFacts = (facts) => isObject(facts)
   && optional(facts.writerActive, isFlag)
   && optional(facts.transfer, isFlag)
+  && optional(facts.findings, isListOf(isString))
+  && optional(facts.spec, isValidSpec)
   && optional(facts.fixes, (fixes) => isObject(fixes)
     && optional(fixes.used, isCount)
     && optional(fixes.cap, isCount));
@@ -85,6 +104,7 @@ function withFacts(evidence, facts = {}) {
     ...evidence,
     writerActive: facts.writerActive ?? false,
     transfer: facts.transfer ?? false,
+    findings: facts.findings ?? [],
     fixes: { used: facts.fixes?.used ?? 0, cap: Math.min(facts.fixes?.cap ?? FIX_CAP, FIX_CAP) },
   };
 }
@@ -114,13 +134,18 @@ async function riskOf(number) {
 
 async function status(number, tracker) {
   const [collected, risk] = await Promise.all([collect(number), riskOf(number)]);
-  const evidence = withFacts(collected, tracker[collected.ticket]);
-  return { ...evidence, risk, ...decide(evidence) };
+  const facts = tracker[collected.ticket];
+  const evidence = withFacts(collected, facts);
+  const decision = decide(evidence);
+  const { next, policy, reasons } = applyPolicy(evidence, decision, risk, facts?.spec);
+  // The dispatcher matches on the reason of a decision that stands, so that one is printed alone.
+  const reason = next === decision.next ? decision.reason : reasons.join('; ');
+  return { ...evidence, spec: facts?.spec ?? null, risk, next, reason, policy, reasons };
 }
 
-function formatStatus({ ticket, pr, head, ci, fixes, risk, next, reason }) {
+function formatStatus({ ticket, pr, head, ci, fixes, risk, policy, next, reason }) {
   const line = `PR #${pr} head=${head?.slice(0, 7) ?? 'unknown'} ci=${ci.state} `
-    + `fixes=${fixes.used}/${fixes.cap} risk=${risk.class} next=${next} reason=${reason}`;
+    + `fixes=${fixes.used}/${fixes.cap} risk=${risk.class} policy=${policy} next=${next} reason=${reason}`;
   return ticket ? `${ticket} ${line}` : line;
 }
 
