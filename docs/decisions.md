@@ -24,7 +24,7 @@ Why: single-selects enforce "exactly one" by type. One formula means the Claude 
 
 ### D4. One status set for every project
 
-Triage, Watch, Backlog, Ready for Agent, In Progress, Rework, In Review, Merging, Done, Canceled, Duplicate. In Review means merge-ready, and Done means merged.
+Triage, Watch, Backlog, Ready for Agent, In Progress, Rework, In Review, Merging, Done, Canceled, Duplicate. In Review means finished and waiting for the owner ([D19](#d19-in-review-means-finished-not-cleared-to-merge); it first meant merge-ready), and Done means merged.
 
 Why: the Linear teams had drifted into slightly different sets (In Review and Human Review meant the same thing).
 
@@ -122,6 +122,14 @@ What would change it: not recorded either. Proposed, pending the owner: a new ru
 Decided by the owner on 2026-12-29, recorded on NL-21. This is the one exception to "agents never move a ticket to Done", stated in `AGENTS.md`, Workflow rules. Every other agent still never does.
 
 Why: `AGENTS.md` said that no agent sets Done, while `docs/workflow.md` and the dispatch skill had the dispatcher do it. The owner's reason for keeping the exception is not recorded.
+
+What would change it: not recorded.
+
+### D19. In Review means finished, not cleared to merge
+
+Decided by the owner on 2026-12-29, recorded on NL-46. A finished pull request whose only open reason is changed code with no risk class (`risk-unclassified:`) moves to In Review, like one that only touches files the owner inspects. This changes [D4](#d4-one-status-set-for-every-project), where In Review meant merge-ready. The owner still inspects the paths and merges.
+
+Why: most code has no risk class, so a finished and passing pull request would otherwise stay in In Progress.
 
 What would change it: not recorded.
 

@@ -104,7 +104,7 @@ The owner answers a blocked ticket by unticking `Agent blocked`, or by moving it
 Go by `next`, not by `policy`, which can say `hold` on a line that still waits for CI. A `needs-human` or `hold` line is **owner review** if every reason starts with one of these:
 
 - `ci-policy:`, `workflow:`, `review-machinery:`, `intent:` or `config-dependencies:`: the change touches files the owner inspects before merging.
-- `risk-unclassified:`: the path has no risk class, which is normal for ordinary code. The script prints this as `next=hold`.
+- `risk-unclassified:`: the path has no risk class, which is normal for ordinary code. The script prints this as `next=hold`. Exception: `risk-unclassified: empty-change-list` means that the pull request changes no files, so nothing is finished. It is not owner review.
 
 The work is then finished: CI and the review passed on this head and no thread is open. It is not cleared to merge: the owner inspects those paths first. One reason outside the list, such as `spec-missing`, `uncovered:`, `weakened-test:` or `return to spec review`, means it is not owner review. Neither is a bare `unclassified`, which is not about risk: the pull request may have a merge conflict.
 
@@ -112,7 +112,7 @@ A `needs-human` line that is not owner review is **stuck**: the owner has to unb
 
 | next | Action |
 | --- | --- |
-| `merge-ready`, or owner review (`needs-human` or `hold`) | Set In Review if it is In Progress, and add `(In Review at <head>)` to `Agent status`, with the line's 7-character `head`. Report the head, every owner-review reason with its path, and `no spec` if you passed `required: false`. For owner review, say "owner inspects before merging", never "ready to merge". If the reasons name files the owner inspects, add "other changed files may have no risk class": the script does not list those next to them |
+| `merge-ready`, or owner review (`needs-human` or `hold`) | Set In Review if it is In Progress, and add `(In Review at <head>)` to `Agent status`, with the line's 7-character `head`. Report the head, every owner-review reason with its path, and `no spec` if you passed `required: false`. For owner review, say "owner inspects before merging", never "ready to merge". If a reason has one of the first five prefixes, add "other changed files may have no risk class": the script does not list those next to them |
 | `needs-human`, stuck | Tick `Agent blocked` and set `Agent status` to `claude: PR ready, blocked: <reason and the exact owner action>`, keeping an `In Review at` mark. Leave the status alone. List under "needs owner" |
 | `hold`, not owner review | `writer-active`, `transfer` or `draft`: nothing. Any other reason comes from the review policy: list under "needs owner" with the whole reason, and change nothing |
 | `fix` | Only a **Rework** row gets a fix worker: the owner moving it there is what authorizes a fix round. For any other status, list under "needs owner" with "move to Rework to authorize a fix round" and what is wrong: the failing checks for `ci-failed`, the number of unresolved threads for `unresolved-threads` (`ci.failing` and `threads.unresolved` in `node scripts/pr-status.mjs --pr <n> --json --tracker .scratch/tracker.json`), or the finding itself for a reason with `finding:`. For `unresolved-threads`, read the report's outcome first (Threads, below): an owner risk is not a fix round. If the report's `Commit:` is not the head, the finding may be fixed already: ask for a new review of the head instead of a fix round |
