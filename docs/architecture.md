@@ -83,7 +83,7 @@ Triage / Watch ─► Backlog ─► Ready for Agent ─► In Progress ─► I
 | Watch | To-do | Owner | Worth tracking, no action planned |
 | Backlog | To-do | Planner, workers | Proposed, not authorized |
 | Ready for Agent | To-do | Owner | Queued for dispatch |
-| In Progress | In progress | Worker | Claimed, or its PR is waiting on CI or review |
+| In Progress | In progress | Worker, or the dispatcher for a PR opened outside the queue | Claimed, or its PR is waiting on CI or review |
 | Rework | In progress | Owner | Changes wanted; next dispatch picks it up |
 | In Review | In progress | Dispatcher, or the worker where the repo has no CI | Finished: checks green, review passed, and no open thread except those that wait for an owner decision. The owner may still have paths to inspect |
 | Merging | In progress | Owner | Merge under way. An agent that merges for the owner does not set it |

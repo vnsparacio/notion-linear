@@ -225,6 +225,26 @@ Why: for closed tickets, the owner's reason is in the quote above. The owner gav
 
 What would change it: the trial on throwaway rows. The dry run waits for it, and it can show that the script does not hold for long bodies, or that `PR` cannot be set (Q9).
 
+### D24. A ticket's status follows its pull request, whoever opened it
+
+Decided by the owner on 2026-12-29, in a session, and recorded in the spec [ENG-65](../specs/ENG-65/spec.md#decisions), which holds the options and what each costs. ENG-71 put it in the rules. The moves are in [tracker.md](playbooks/tracker.md#a-pull-request-opened-outside-the-queue).
+
+| Id | Question | Decision |
+|---|---|---|
+| D1 | Who makes the moves before the merge | The dispatcher, on its next run |
+| D2 | What opening a pull request does | In Progress, draft or not, from Triage, Watch, Backlog and Ready for Agent |
+| D3 | Which tickets | Those of this repository that are not authorized, and those with `Runner` Claude |
+| D3b | Which tickets that are not authorized, when `Runner` is filled | Only those whose `Runner` is empty or Claude. The owner still moves the tickets of another runner |
+| D4 | May a ticket that is not authorized reach In Review | Yes, by the same rule. With no `Spec` it counts as needing none, and the report says "no spec, not authorized" |
+| D5 | A pull request closed without a merge | The status stays, and the owner is told |
+| D6 | May the dispatcher fill an empty `PR` | Yes, only when it is empty, in the call that makes the opening move |
+
+These ids are the spec's own, not entries of this log. D4 widens [D19](#d19-in-review-means-finished-not-cleared-to-merge) to tickets that are not authorized; In Review still means finished. [D18](#d18-the-dispatcher-may-set-done-only-for-a-merged-pull-request) is unchanged.
+
+Why: the owner gave no reasons. The planner's are in the spec.
+
+What would change it: the owner finding, after about a week, that the board is not current enough when moves wait for a dispatcher run. D1 is then asked again.
+
 ## Proposed, not yet confirmed
 
 - **GitHub sync:** use Notion's GitHub pull requests property with status auto-update. Notion's help pages disagree on whether a merged PR marks the task done. Confirmed for a merge ([D20](#d20-the-notion-pilot-passed)): the property set the ticket to Done two seconds after its pull request was merged. Opening a pull request linked it to the ticket and left the status as it was. Not yet confirmed: what the property does when a pull request is closed without a merge. The dispatcher still sets Done for a merged PR that is not Done ([D18](#d18-the-dispatcher-may-set-done-only-for-a-merged-pull-request)), as the fallback.
