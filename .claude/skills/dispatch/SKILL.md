@@ -69,7 +69,7 @@ Write the tracker facts to `.scratch/tracker.json`, one entry per row, keyed by 
 - `findings`: the text of each `#### F<n>:` heading. A finding stays open until a newer report leaves it out, even after a push.
 - `spec`: depends on the row's `spec` and `spec_revision`.
   - **Both empty**: `{"required": false}`. An authorized ticket with no pin is taken as one that needs no spec.
-  - **Either filled**: never `required`. Pass the parts that are there and leave out the rest, so that a half-filled pin holds; `{}` if there is only a link. `spec_revision` reads `<pin>: <requirements>`. If the link names another commit, leave out `pin`.
+  - **Either filled**: do not write a `required` key, so that the script checks the spec. Pass the parts that are there and leave out the rest, so that a half-filled pin holds; `{}` if there is only a link. `spec_revision` reads `<pin>: <requirements>`. If the link names another commit, leave out `pin`.
   - `changed`: run the [pin check](../../../docs/playbooks/work-ticket.md#pin-check). `PIN OK` is false, and `STOP: the spec changed after approval` is true. On any other `STOP`, or if you cannot run it, leave `changed` out and report the line it printed.
   - `coverage`: one entry per requirement line in the pull request, copied, not judged. `result` is `passed` only if the line says so. Never fill in a commit that is not there.
 

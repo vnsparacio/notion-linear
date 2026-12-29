@@ -63,7 +63,7 @@ WHERE p."Repo" = ?
   AND t."Authorized" = '__YES__'
   AND NOT ((COALESCE(t."Runner",'') IN ('Claude','Codex') AND COALESCE(t."Route",'') IN ('standard','deep'))
     OR (COALESCE(t."Runner",'') = 'Local' AND COALESCE(t."Route",'') IN ('pi','swift')))
-  AND t."Status" IN ('Ready for Agent','Rework','In Progress')
+  AND t."Status" IN ('Ready for Agent','Rework','In Progress','In Review')
 ```
 
 The parameter is the repo. Keep the `COALESCE`: without it a ticket with an empty `Runner` or `Route` is missed, because SQL does not count a comparison with an empty value as false. If the allowed pairs change, change both queries.
