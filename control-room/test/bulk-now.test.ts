@@ -4,7 +4,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { createElement, useState, type ReactElement, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { recommendedPair } from "../blocks/control-room/src/bulk.ts"
+import { oneRun, recommendedPair } from "../blocks/control-room/src/bulk.ts"
 import { ControlRoom } from "../blocks/control-room/src/ControlRoom.tsx"
 import type { Ticket } from "../blocks/control-room/src/model.ts"
 import { NowSelected, TabbedView, TicketsSelected, type Tab } from "../blocks/control-room/src/Tabs.tsx"
@@ -178,7 +178,19 @@ const pick =
   (now) =>
     now.radios[index].props.onChange?.()
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+/**
+ * Waits until the run that a step started has ended, however slow the machine.
+ * The fixed wait before that is for the tests that expect no write: it gives a
+ * wrong one time to show.
+ */
+async function settle() {
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  const end = Date.now() + 10_000
+  while (oneRun.held) {
+    assert.ok(Date.now() < end, "the run has not ended")
+    await new Promise((resolve) => setTimeout(resolve, 1))
+  }
+}
 
 test("F45: each Authorize row has one checkbox labelled Select ENG-n, and no other row", () => {
   const view = run(
