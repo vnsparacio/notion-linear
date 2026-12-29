@@ -79,6 +79,8 @@ If the PR was reviewed before, collect the findings from each earlier `## Review
 - **Not fixed**: it is a finding again in this report, with what you observed now.
 - **Not re-checked**: it stays open. Unless you know that its thread is still open, report it as an owner risk, so that a newer report does not drop it silently.
 
+The CI review job can do only part of this. It reads the earlier reports, and re-checks a finding by reading files, not by running anything. **It cannot read inline threads** or see which are open, so it does not check a comment that is only in a thread, such as one from the owner. It writes "inline threads: not read" under Excluded and not checked, which is neither an owner risk nor a missing input. A finding from an earlier report that it cannot settle by reading is an owner risk.
+
 ## 3. Reproduce before reporting
 
 A finding needs a concrete triggering input and a result you observed. Run it on the base commit too when you claim a regression.
@@ -112,7 +114,7 @@ Fill in the template and post it as one comment: `gh pr comment <n> --body-file 
 - You re-ran its reproduction on the commit you reviewed, and the wrong result is gone.
 - Your report lists it as fixed under Earlier findings.
 
-Leave every other thread open: one that raises an owner risk, a comment from the owner that you did not check, one answered with a follow-up or a refusal, and any that belongs to a finding in this report. The CI review job resolves none, because it has no tool for it. For the others, with the id of the thread whose first comment has the link in your report:
+Leave every other thread open: one that raises an owner risk, a comment from the owner that you did not check, one answered with a follow-up or a refusal, and any that belongs to a finding in this report. The CI review job resolves none: it has no tool to read or resolve a thread. For the others, with the id of the thread whose first comment has the link in your report:
 
 ```bash
 gh api graphql --paginate -F owner='{owner}' -F name='{repo}' -F number=<n> -f query='
