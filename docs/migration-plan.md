@@ -3,6 +3,7 @@
 What a migration of open work would move, how each value maps, and what has no home. Nothing has been created or changed in either tracker.
 
 - **Queried:** 2026-12-28, from Linear, read-only. The Notion side is [schema](schema.md) and the mapping in [architecture](architecture.md#mapping-from-linear); the live Notion databases were not queried.
+- **Counts are a baseline.** Every count here is from that date. Issues will open, close and move before the run, so the [dry run](#dry-run) counts again and shows the differences, and the owner approves the dry run's numbers, not these.
 - **Open** means status type triage, backlog, unstarted or started. Archived, completed, canceled and duplicate issues are not moved.
 - **Teams** are Team A, B and C. The legend is a comment on the ticket for this plan, not in this repository. The tracker of this project is not part of the migration.
 - **Schema additions:** the `Linear ID` text property on Tickets, the `Local` runner and the `pi` and `swift` routes are live in Notion and pending in [schema](schema.md) (pull request #10). No open issue maps to `Local`, `pi` or `swift`.
@@ -130,7 +131,7 @@ Every label on an open issue. Lane and execution-system label names are generali
 | Replies inside the threads above | 2 | 0 | Keep with their thread |
 | Documents (issue, project or other) | 0 | 0 | Nothing to move |
 | Issue attachments | 0 | 1 (a repository link) | Link in the body. Use `PR` only for a pull request |
-| Related relations, both ends open | 30 | 0 | No relation property: keep as a "Related" line in both bodies |
+| Related relations, both ends open | 30 | 0 | No relation property: keep as a ["Related" line](#related-lines) in both bodies |
 | Related relations to a closed issue | 22 | 5 | Dropped |
 | Blocked-by relations on a closed issue | 10 | 0 | Dropped: already satisfied |
 | Duplicate relations from closed issues | 2 | 0 | Dropped |
@@ -142,11 +143,11 @@ Reactions and subscribers were not checked and are proposed dropped.
 
 The set is the open issues of the source teams. These rules decide every relation of an issue in it.
 
-| Other end | Relation | Rule | Count today (A / B) |
+| Other end | Relation | Rule | Baseline count (A / B) |
 |---|---|---|---|
 | In the set | Blocked-by | Set `Blocked by` | 16 / 0 |
 | In the set | Parent and sub-issue | Set `Parent` | 8 / 0 |
-| In the set | Related | "Related" line in both bodies | 30 / 0 |
+| In the set | Related | ["Related" line](#related-lines) in both bodies, written with the body in [step 4 of the run](#order-of-operations-for-the-real-run) | 30 / 0 |
 | Closed issue | Blocked-by | Dropped: the blocker is resolved | 10 / 0 |
 | Closed issue | Related | Dropped and counted | 22 / 5 |
 | Closed issue | Duplicate | Dropped and counted | 2 / 0 |
@@ -155,39 +156,59 @@ The set is the open issues of the source teams. These rules decide every relatio
 
 Closed means completed, canceled or duplicate.
 
+### Related lines
+
+A ticket with at least one kept Related relation has one line in its body, directly above the Workpad section:
+
+`Related: ABC-12, ABC-34`
+
+It names the other tickets by their Linear identifier, the value in their `Linear ID` property, as plain text: each identifier once, sorted by team key and then number. It never names an `ENG-n` or links a Notion page, because the other row may not exist yet when the body is written. To follow a line, filter Tickets on `Linear ID`.
+
+The dry run builds the line as part of the body in the record. [Step 4 of the run](#order-of-operations-for-the-real-run) writes it when it creates the row, and no step adds or edits it afterwards.
+
 ## Re-authorization list
 
 A ticket that was authorized or queued in Linear (it carries the owner-only execution label, or its status is Ready for Agent) is not authorized or queued by the run. The one in Ready for Agent lands in Backlog; the others take the status in the table above. All are left with `Authorized`, `Runner` and `Route` unset.
 
-The run writes a list of these tickets to `.scratch/`, by `Linear ID`, with the Linear status and the suggested `Route` and `Runner`, and gives it to the owner to re-authorize in Notion. Today it has 10 tickets, all in Team A: the 10 with the owner-only execution label, which include the 1 in Ready for Agent.
+The run writes a list of these tickets to `.scratch/`, by `Linear ID`, with the Linear status and the suggested `Route` and `Runner`, and gives it to the owner to re-authorize in Notion. At the baseline it has 10 tickets, all in Team A: the 10 with the owner-only execution label, which include the 1 in Ready for Agent.
 
 ## Order of operations for the real run
 
+Steps 3 to 5 work from the dry-run record the owner approved in step 2. The numbers in brackets are the baseline; the approved record decides. A stopped run restarts at step 3 with the same record: it does not repeat the dry run or build the bodies again.
+
 1. **Prepare.** Confirm `Linear ID` is on Tickets. The owner adds the `Repo` and `Workstream` options and gives the run each project's `owner/name`, kept in `.scratch/`. Dispatchers for both trackers are stopped and nobody edits the source issues until step 6 is done.
-2. **Dry run** (below). The owner approves its output.
-3. **Projects.** Before each create, look up the Linear project id in the run record (`.scratch/`) and skip it if present. If it is not recorded but a rows-mode query of Projects filtered on `Name` finds a row, stop and ask the owner: a stopped run may have created it. Otherwise create the row, with `Repo`, and record its page against the id at once. 7 rows in all.
-4. **Tickets.** Create the 62 rows with properties and body, `Route` and `Runner` empty, `Authorized` unticked, related to their project. So that a stopped run can be restarted, before each create query the Tickets data source in rows mode, filtered on the `Linear ID` property equal to that issue's identifier (as [the tracker reference](playbooks/tracker.md#find-a-ticket) looks rows up, not with Notion search):
+2. **Dry run** (below). The owner approves its output, including every difference from the baseline. Nothing is created before that.
+3. **Projects.** Before each create, look up the Linear project id in the run record (`.scratch/`) and skip it if present. If it is not recorded but a rows-mode query of Projects filtered on `Name` finds a row, stop and ask the owner: a stopped run may have created it. Otherwise create the row, with `Repo`, and record its page against the id at once. One row per project in the record (7).
+4. **Tickets.** Create one row per ticket in the record (62) with properties and the complete body, including its ["Related" line](#related-lines), in the same create. `Route` and `Runner` stay empty, `Authorized` unticked, and the row is related to its project. So that a stopped run can be restarted, before each create query the Tickets data source in rows mode, filtered on the `Linear ID` property equal to that issue's identifier (as [the tracker reference](playbooks/tracker.md#find-a-ticket) looks rows up, not with Notion search):
    - **No match:** create the row.
-   - **One match:** fetch it and compare its properties, body and project with the dry-run record. If they agree, skip it. If anything is missing or differs, stop and report it to the owner.
+   - **One match:** fetch it and compare its properties, body and project with the dry-run record. The recorded body already has the "Related" line, so a complete row agrees. Leave out `Parent`, `Blocked by` and their reverse properties, which step 5 may already have set. If the rest agrees, skip the row. If anything is missing or differs, stop and report it to the owner. The run never appends to or repairs an existing body; the owner corrects the row, or trashes it so that the restart creates it whole.
    - **More than one match:** stop and report it to the owner. The run does not pick one or delete any.
-5. **Relations.** Only now that every row exists: set `Parent` (8) and `Blocked by` (16). Setting them again after a restart changes nothing.
-6. **Verify.** Compare counts per project, status and label with the dry run. Fetch a sample of rows and compare them with their source. Give the owner the [re-authorization list](#re-authorization-list).
+5. **Relations.** Only now that every row exists: set `Parent` (8) and `Blocked by` (16) from the record. "Related" lines are already in the bodies. Setting them again after a restart changes nothing.
+6. **Verify.** Compare counts per project, status and label with the approved dry run, not the baseline. Fetch a sample of rows, including some with a "Related" line, and compare them with their source. Give the owner the [re-authorization list](#re-authorization-list).
 
 ## Dry run
 
 The dry run makes no write call to either tracker.
 
-1. Query Linear again for open issues and their projects, with the same filters as this plan.
-2. Apply the mappings and [relation rules](#relation-rules) above and build one record per row that would be created, plus the lists of kept and dropped relations.
-3. Print the records, one line each. A project line has the Linear project id, `Status`, `Priority` and `Repo`. A ticket line has `Linear ID`, the Linear project id, `Status`, `Priority`, `Type`, `Workstream`, `Source`, and the suggested `Route` and `Runner`, marked as for the owner to set and not written by the run. Then print the re-authorization list, and the totals, including kept and dropped relations by rule, next to the counts in this plan.
-4. Stop and report, without creating anything, if any status or label has no rule, any project has no `owner/name`, any relation points at an open issue outside the set, or a total differs from the plan. A relation to a closed issue never stops the run.
+1. Query Linear again for open issues and their projects, with the same filters as this plan. These are the fresh counts.
+2. Apply the mappings and [relation rules](#relation-rules) above and build one record per row that would be created, with its properties and full body, "Related" line included, plus the lists of kept and dropped relations. Save them in `.scratch/` as the dry-run record.
+3. Print the records, one line each. A project line has the Linear project id, `Status`, `Priority` and `Repo`. A ticket line has `Linear ID`, the Linear project id, `Status`, `Priority`, `Type`, `Workstream`, `Source`, the identifiers in its "Related" line, and the suggested `Route` and `Runner`, marked as for the owner to set and not written by the run. Then print the re-authorization list, and the totals, including kept and dropped relations by rule. Each total shows the baseline, the fresh count and the difference, with the changed ones listed first.
+4. Stop and report, without creating anything, if:
+   - a status, priority, label, relation or other field in use has no rule in this plan. That includes anything the plan lists as "Nothing to move" because its count was 0, such as an estimate, a due date, a document or a file uploaded to Linear;
+   - a project has no `owner/name`;
+   - a relation points at an open issue outside the set; or
+   - the records do not add up to the fresh counts: one record per open issue and per project, and every relation either kept or dropped. This catches a mistake in building the records, not a wrong filter in the query: that shows only as a difference from the baseline, for the owner to notice in step 5.
 
-The output and the run record hold issue identifiers, project ids and repository names, so they stay in a git-ignored path (`.scratch/`), never in a commit or pull request. Keep them until the run is verified: the owner uses the suggested values, and undo uses the record.
+   The owner settles the cause, by adding the rule or value or by changing the issue in Linear, and the dry run starts again. A relation to a closed issue never stops the run.
+5. A total that differs from the baseline is not a stop. The owner reads the differences and either approves the output, which makes the fresh counts the ones the run is checked against, or asks for a change and a new dry run. This plan's counts do not have to be edited first.
+
+The output, the dry-run record and the run record hold issue identifiers, project ids and repository names, so they stay in a git-ignored path (`.scratch/`), never in a commit or pull request. Keep them until the run is verified: the owner uses the suggested values, a restart uses the dry-run record, and undo uses the run record.
 
 ## Undo
 
-- **Tickets:** every migrated ticket carries `Linear ID`. Filter Tickets to rows where `Linear ID` is not empty and move them to the trash. Their relations go with them.
+- **Tickets:** every migrated ticket carries `Linear ID`. Filter Tickets to rows where `Linear ID` is not empty and move them to the trash. Their relations and "Related" lines go with them.
 - **Projects:** `Linear ID` is on Tickets only, so it does not find project rows. Trash the rows recorded in step 3, after checking that no other ticket is related to them (open decision 4).
+- **Run record:** once those rows are in the trash, rename the run record in `.scratch/` so that no later run reads it. Otherwise step 3 of a new run would skip every project still recorded there, and step 4 would relate tickets to trashed rows. A new run starts at step 1 with an empty run record.
 - **Options** added to `Repo` and `Workstream` can stay, or be removed by hand.
 - **Linear** needs no undo: the run does not write to it.
 
@@ -197,5 +218,5 @@ The output and the run record hold issue identifiers, project ids and repository
 2. **Gate properties.** The run writes none of `Route`, `Runner` or `Authorized`. 11 tickets have labels that suggest `Route` and `Runner`, and 10 of them carry the owner-only execution label. Recommended: set the properties and tick `Authorized` yourself from the dry-run output.
 3. **Category labels** (8 labels in the table above). Recommended: keep them as a "Linear labels" line in the body. The alternative is a new multi-select property.
 4. **Project rows.** Keep a local record of created rows (recommended), or add `Linear ID` to Projects too.
-5. **Work in flight.** 13 issues are In Progress, In Review or Human Review. Finish them in Linear before the run (recommended), or move them and set `PR` and `Branch` by hand.
-6. **Old backlog.** Move all 62, or close stale issues in Linear first.
+5. **Work in flight.** 13 issues are In Progress, In Review or Human Review. Finish them in Linear before the run (recommended), or move them and set `PR` and `Branch` by hand. Finishing them lowers the totals; the dry run shows by how much.
+6. **Old backlog.** Move all 62, or close stale issues in Linear first. Closing them lowers the totals in the same way.
