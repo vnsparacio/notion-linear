@@ -114,7 +114,8 @@ jobs:
             the playbook's table, first match wins: `blocked`, `incomplete`, `needs-owner`, `clean`.
 
             Inline comments are the one exception to the playbook's report step. The
-            pull request status script does not read the report. It counts a finished run
+            pull request status script reads the report only to tell an owner risk from a
+            finding. It counts a finished run
             with no unresolved thread as a pass, so an outcome other than `clean` must leave at least one
             inline comment. Post them before the report with
             mcp__github_inline_comment__create_inline_comment (with `confirmed: true`), on
