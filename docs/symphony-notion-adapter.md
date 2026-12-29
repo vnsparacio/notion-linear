@@ -36,7 +36,7 @@ tracker:
     runner: "Codex"             # only tickets with this Runner
     api_key: $NOTION_API_KEY    # host-side secret reference
   required_labels: ["route:standard"]
-  active_states: ["Ready for Agent", "In Progress", "Rework", "Merging"]
+  active_states: ["Ready for Agent", "In Progress", "Rework"]
   terminal_states: ["Done", "Canceled", "Duplicate"]
 ```
 
@@ -50,7 +50,7 @@ tracker:
 | `notion_version` | no | pinned in code | The Notion-Version header |
 | `properties` | no | this schema | Map of normalized field to property name, for a differently named database |
 
-In Review is deliberately neither active nor terminal. Per the spec, a worker whose ticket leaves the active set is stopped and its workspace is kept, which is the hand-off behaviour wanted at review.
+In Review and Merging are deliberately neither active nor terminal. Per the spec, a worker whose ticket leaves the active set is stopped and its workspace is kept, which is the hand-off behaviour wanted at review.
 
 A deep route is a second workflow file with `required_labels: ["route:deep"]`.
 

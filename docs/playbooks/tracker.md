@@ -44,7 +44,7 @@ WHERE p."Repo" = ?
 
 Parameters: the repo, then the runner (`Claude`, `Codex` or `Local`).
 
-A row is startable when its status is Rework or In Progress, or when it is Ready for Agent with `open_blockers` = 0. Together with the `Authorized` check and the allowed `Runner` and `Route` pairs in the query, this mirrors the `Dispatchable` formula in [schema.md](../schema.md#dispatch-gate), which the connector cannot read: it returns formula values as references. If the formula changes, change the query with it. The repo, runner and status filters are the queue's own; the formula does not have them.
+A row is startable when its status is Rework or In Progress, or when it is Ready for Agent with `open_blockers` = 0. Together with the `Authorized` check, the allowed `Runner` and `Route` pairs and the three statuses in the query, this mirrors the `Dispatchable` formula in [schema.md](../schema.md#dispatch-gate), which the connector cannot read: it returns formula values as references. If the formula changes, change the query with it. The repo and runner filters are the queue's own; the formula does not have them. Nor does it read `Writer`, which the queue's reader checks as below.
 
 A row with a `writer` is held by a run. Startable or not, leave it alone unless the run is yours (see Claim).
 

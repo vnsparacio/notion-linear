@@ -59,7 +59,7 @@ Statuses, properties and views are defined in `docs/schema.md`.
 
 ## The gate, as the agents see it
 
-A ticket may be worked when `Authorized` is ticked, `Runner` and `Route` are an [allowed pair](schema.md#dispatch-gate), and every `Blocked by` ticket is Done, Canceled or Duplicate while it waits in Ready for Agent. The `Dispatchable` formula encodes this in Notion. Agents using the connector cannot read formula values, so the queue query in `docs/playbooks/tracker.md` computes the same rule from the underlying properties.
+A ticket may be worked when `Authorized` is ticked, `Runner` and `Route` are an [allowed pair](schema.md#dispatch-gate), and its status is Ready for Agent, In Progress or Rework. While it waits in Ready for Agent, every `Blocked by` ticket must also be Done, Canceled or Duplicate. The `Dispatchable` formula encodes this in Notion. Agents using the connector cannot read formula values, so the queue query in `docs/playbooks/tracker.md` computes the same rule from the underlying properties.
 
 ## Claude and Codex handoff
 

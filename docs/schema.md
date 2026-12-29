@@ -51,7 +51,9 @@ Dispatchable =
     (prop("Route") == "standard" or prop("Route") == "deep")) or
    (prop("Runner") == "Local" and
     (prop("Route") == "pi" or prop("Route") == "swift"))) and
-  (prop("Open blockers") == 0 or prop("Status") != "Ready for Agent")
+  ((prop("Status") == "Ready for Agent" and prop("Open blockers") == 0) or
+   prop("Status") == "In Progress" or
+   prop("Status") == "Rework")
 ```
 
 `Runner` and `Route` must be an allowed pair. An empty value or any other combination is not dispatchable.
@@ -61,7 +63,9 @@ Dispatchable =
 | Claude, Codex | standard, deep |
 | Local | pi, swift |
 
-Blockers only gate a ticket that is waiting to start. A ticket already in progress stays dispatchable, so a running worker is not stopped when an unrelated blocker is reopened.
+Only a ticket in Ready for Agent, In Progress or Rework is dispatchable. Every other status, including In Review, Merging and the complete ones, is not, whether or not `Authorized` is still ticked.
+
+Blockers only gate a ticket that is waiting to start, which is one in Ready for Agent. A ticket in In Progress or Rework stays dispatchable, so a running worker is not stopped when an unrelated blocker is reopened.
 
 ### Agent bookkeeping
 
