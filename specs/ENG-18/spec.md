@@ -28,7 +28,7 @@ Three tabs: **Now** (the screen as it is), **Tickets** (a dense, grouped, filter
 - Building either tab in this pull request.
 - The project header, any new property on Tickets, and the ticket header.
 - Changing the Now view. ENG-15, ENG-16 and ENG-17 specify it.
-- Grouping or filtering by Project. The block reads only the Tickets database.
+- Grouping by Project. Filtering by Project was also left out here; the [ENG-58 amendment](#the-eng-58-amendment-choosing-a-project) adds it.
 - Saved views, a text search, a per-viewer choice of columns, and new keyboard shortcuts.
 
 ## Terms
@@ -83,3 +83,61 @@ All are **decided**. The owner answered each one in the session on 2026-12-29.
 | **D6.** Where do started tickets go on Waves? | (a) A separate Started row above the three columns. Columns hold only work not yet started. (b) In the columns, with their status. "Can start now" then holds tickets already running. (c) Left out. A dependent's blocker is then invisible | (a) | (a) | the owner, in the session, 2026-12-29 | F13 |
 | **D7.** How are width and depth counted? | Width: (a) Backlog and Ready for Agent tickets in Can start now that are not blocked (`Agent blocked`); (b) every ticket in the column, so Triage and Watch inflate it; (c) only tickets a worker could take now (authorized, allowed pair), which hides what authorizing would add. Depth: (i) tickets in the longest chain of open tickets, started ones included; (ii) merges before the last ticket can start, one less | (a) and (i) | (a) for width, (i) for depth | the owner, in the session, 2026-12-29 | F14 |
 | **D8.** What is compared for the Workstream warning? | (a) Only the tickets counted in width, with each other. (b) Also against started tickets in the same workstream. Catches more clashes, and warns for as long as anything in the lane is running | (a): it is what ENG-18 asks | (a) | the owner, in the session, 2026-12-29 | F15 |
+
+## The ENG-58 amendment: choosing a project
+
+Adds one project picker that narrows Now, Tickets and Waves. It reverses the filtering half of a non-goal above. **Nothing below is decided.** D9 to D17 are open, and the text, the examples and the checks state the recommended option of each until the owner answers. It changes the meaning of F4, F5, F8 and F12 to F15 here, adds F24 to F35, and adds F51 to F53 to [ENG-15](../ENG-15/spec.md).
+
+- **Problem**: every view mixes the tickets of all projects. It becomes hard to read once several projects' tickets are in the database.
+- **Current behavior**, read on `main` at `77ed7b2`, not observed in a live workspace:
+  - The block binds one data source, Tickets, with read and update grants on it and `github.com` for links (`control-room/src/index.ts`). It does not read `Project` or `Repo`.
+  - One query loads every ticket, at most 999, and all three tabs use it. The Tickets tab has Show, Workstream, Priority and Runner filters. Now and Waves have none. A reload resets the tab, the filters and the ticks.
+  - The Waves workstream warning compares workstream names only, although `docs/schema.md` says options are added per project.
+- **What the SDK allows** (`@notionhq/custom-blocks` 0.10.3, its documentation; none of this was tried live):
+  - A `relation` value is a list of page ids, with no titles.
+  - Reading a related page needs a `page.read` grant that covers it: here, a second data source bound to Projects.
+  - A `rollup` reads as "stored plain text" and is not evaluated, so it may read as empty.
+  - There is no settings store for a block. Browser `localStorage` may be blocked in an embedded frame.
+- **Desired outcome**: the owner picks a project once, and Now, Tickets and Waves show its tickets only, without losing sight of work that waits for them elsewhere.
+- **Non-goals**: grouping by project, a project header, saved views, a filtered server query, any change to the ticket header, the migration, and building this.
+
+### Examples
+
+The picker is labelled "Project" and sits above the tab bar. Its first entry is "All projects". Fixture P, with two projects, Alpha and Beta:
+
+| Ticket | Project | Status | Workstream | Blocked by |
+| --- | --- | --- | --- | --- |
+| ENG-101 | Alpha | Backlog | core | none |
+| ENG-102 | Beta | Backlog | core | none |
+| ENG-103 | Alpha | Backlog | docs | ENG-104 |
+| ENG-104 | Beta | In Review | none | none |
+| ENG-105 | Beta | In Progress, `Agent blocked` | none | none |
+| ENG-106 | none | Triage | none | none |
+
+- **All projects.** Now lists six rows under Needs you. Waves reads "Width 2 · Depth 2", and ENG-101 and ENG-102 carry no warning, being in different projects.
+- **Alpha.** Now lists ENG-101 and ENG-103 under Authorize, and says "4 more need you outside this project." Tickets shows "Backlog 2". Waves puts ENG-101 in Can start now and ENG-103 in After one merge, "after ENG-104", and reads "Width 1 · Depth 2".
+
+### Failure states
+
+| State | What the owner sees | What is left unchanged |
+| --- | --- | --- |
+| Projects not connected, `Name` not mapped, unreadable, still loading or failed | No picker; every ticket, as today; one line, "Connect Projects in Data access to choose a project." (while loading, nothing) | Nothing is written; everything else works |
+| `Project` not mapped on Tickets | No picker; every ticket; "Map Project in Data access to choose a project." | The same |
+| A ticket's project cannot be read | Its picker entry is "Unknown project" | The ticket is still listed |
+| The remembered project has no loaded ticket, or storage is blocked | "All projects" | Nothing is written |
+
+### Decisions
+
+All are **open**.
+
+| Disputed case | Options and what each costs | Recommendation | Decision | Decided by | Blocks |
+| --- | --- | --- | --- | --- | --- |
+| **D9.** How does the block learn a ticket's project? | (a) The `Project` relation, with Projects as a second data source, read only. Real project names, nothing to keep by hand. After deploying, the owner connects Projects, maps `Name` and approves the wider access; the block can then read every project row's properties. (b) The `Repo` rollup on Tickets. No new access. The SDK may return nothing for it, which only a deployed trial can tell; it names repositories, and merges projects that share one. (c) A new select on Tickets naming the project. No new access; a second copy of the relation that every ticket writer must keep | (a) | open | | F24, F25, F33, F34 |
+| **D10.** One project at a time, or several? | (a) One, or All projects: an ordinary select. Two projects cannot be seen together without the rest. (b) Several. A custom control, more to build and to check on a phone | (a) | open | | F24, F26 |
+| **D11.** One picker, or one per tab? | (a) One above the tab bar, for all three tabs. (b) Each tab has its own. Now can stay wide while Waves is narrow; three choices to keep track of | (a) | open | | F24, F26, F27, F51 |
+| **D12.** Is the choice remembered? | (a) No. Every load starts at All projects, as the other filters do. Chosen again each time. (b) Yes, in this browser's `localStorage`. Each device has its own, it may not work where the browser blocks storage, and the block can open already narrowed. (c) Yes, in Notion, so every device agrees. Needs a new property and more write access | (b), with D14 (a) so that a narrowed view says what it hides | open | | F31 |
+| **D13.** A ticket with no project | (a) Listed under All projects, and under a "No project" entry that appears only when there is such a ticket. (b) Listed under every project. Cannot be missed, and adds noise to each. (c) Listed under All projects only | (a) | open | | F32 |
+| **D14.** What does a narrowed Now show? | (a) Everything on Now follows the picker, strip included, plus "N more need you outside this project." when N is above zero. (b) The same without that line. A blocked agent elsewhere is invisible. (c) Needs you ignores the picker; the strip, Running and Up next follow it. Nothing is missed, and the longest list is not narrowed | (a) | open | | F51, F52 |
+| **D15.** Ticked tickets that the picker then hides | (a) They are unticked, as F8 does for any filter. Ticking again after switching back. (b) The ticks are kept, but hidden tickets are not authorized and the count says so. A tick can come back unnoticed. (c) Kept and authorized while hidden. Breaks the binding rule that only listed tickets are written | (a) | open | | F30, F53 |
+| **D16.** Depth, with a project chosen and a blocker in another | (a) The longest chain that ends at a shown ticket, counting open blockers from any project: the real wait. (b) Shown tickets only. Smaller, and can read 1 while a ticket waits | (a) | open | | F28 |
+| **D17.** Do tickets of different projects with the same workstream name warn each other? | (a) No. Compare within one project; a lane is a set of files in one repository. (b) Yes, as built. Right only if two projects share files | (a) | open | | F29 |

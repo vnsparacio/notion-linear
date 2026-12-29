@@ -50,3 +50,29 @@ Waves shows how far a ticket is from starting, not which chain it is on. Beyond 
 ## Rollback
 
 Revert the implementation pull requests and deploy again. The block stores no data. Tickets authorized in bulk stay authorized; the owner unticks them by hand.
+
+## Added by the ENG-58 amendment: choosing a project
+
+States the recommended options of D9 to D17 in [spec.md](spec.md#decisions-1), none of them decided.
+
+- **State owner**: the `Project` relation on each ticket, and the name on the project's row. The block holds the chosen project's id, in memory and in `localStorage` (D12).
+- **Interfaces**: `control-room/src/index.ts` gains an optional `project` column (relation) on Tickets, a data source `projects` with the one property `name` (title), and the grant `page.read` on `data_source:projects`. **After deploying, the owner connects Projects, maps `Name` and `Project`, and approves the access.** The ticket header's declaration does not change. No Notion property is added.
+- **Data flow**: a second query reads the project rows. Tickets are joined to them by id in the browser. Every join of blockers uses all loaded tickets; the picker narrows what is drawn and counted afterwards.
+
+| Item | Binding or preference | Why |
+| --- | --- | --- |
+| The ticket query is not filtered by project | Binding | A blocker left out counts as open |
+| The new grant is read only, on the bound Projects data source. No `workspace` or `containing_page` grant, and no change to the ticket header's grants | Binding | The narrowest access that gives names |
+| Neither Projects nor `Project` is required for the block to work | Binding | An unconnected source must not take the queue down |
+| The picker's rules are pure functions with no Notion or React import | Binding | F24 to F35 need it |
+| No Notion id in the repository; the remembered id stays in the browser | Binding | The repository is public |
+| The rules go in their own file, such as `projects.ts` | Preference | Keeps shared files' changes small |
+
+New dependencies: none.
+
+**Alternatives**: a relation alone, with no second source, has no names to show. A project filter on the server query would reach past 999 tickets, and loses blockers in other projects.
+
+**Trade-offs**: the block can read more than it did. The picker narrows only what was loaded: past 999 tickets a project's list is partial, under the same notice as today.
+
+**Rollback**: revert and deploy again. The only stored data is the id in the browser, which nothing else reads. The owner can disconnect Projects in Data access.
+
