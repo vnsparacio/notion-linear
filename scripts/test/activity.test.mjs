@@ -115,6 +115,34 @@ test('F12: a gate change gives a gate line before the status line', () => {
   assert.throws(() => historyEvents(history), /Runner/);
 });
 
+test('F12: a recorded gate change reads as a ticked box, with its Runner and Route', () => {
+  assert.deepEqual(lines(compose('', historyEvents(fixture('history-gate')))), [
+    '2026-12-29T19:42Z | connector | gate | Authorized: yes, Claude / deep',
+    '2026-12-29T19:42Z | connector | status | Backlog > Ready for Agent',
+  ]);
+  const both = fixture('history-gate-two-actors');
+  assert.deepEqual(lines(compose('', historyEvents(both))), [
+    '2026-12-29T20:21Z | unknown | gate | Authorized: yes, Claude / standard',
+    '2026-12-29T20:21Z | unknown | status | Backlog > Ready for Agent',
+  ]);
+  // A plain edit in Notion is recorded with an author and no source.
+  both.changes[0].contributors.pop();
+  assert.equal(historyEvents(both)[0].actor, 'owner account');
+});
+
+test('F12: history records are read in the order of their edit times', () => {
+  const history = fixture('history-merge');
+  const [later] = history.changes;
+  const earlier = { ...later, last_edit_time: '2026-12-29T17:00:30.000Z' };
+  earlier.before = { Status: 'Rework' };
+  earlier.after = { Status: 'In Progress' };
+  history.changes = [later, earlier];
+  assert.deepEqual(lines(compose('', historyEvents(history))), [
+    '2026-12-29T17:00Z | GitHub | status | Rework > In Progress',
+    '2026-12-29T17:01Z | GitHub | status | In Progress > Done',
+  ]);
+});
+
 test('F12: no line when neither Status nor the gate changed', () => {
   const history = fixture('history-merge');
   history.changes[0].after = { Status: 'In Progress' };
@@ -135,6 +163,16 @@ test('F17: outside text cannot add a line or a field', () => {
     assert.equal(fields[2], 'run');
     assert.equal(lines(compose(value, [event])).length, 2);
   }
+});
+
+// Seen through the connector: `&lt;`, in any case, reads back as `<`, so it
+// could end a line. `>`, `&`, `&gt;` and `&amp;` read back as written.
+test('F17: a written-out less-than sign cannot add a line', () => {
+  const text = 'x&lt;br />y &LT; &Lt;br> z';
+  assert.equal(
+    compose('', [{ ...event, text }]),
+    '`2026-12-29T21:00Z | claude | run | x‹br />y ‹ ‹br> z`',
+  );
 });
 
 test('a line has at most 200 characters', () => {
