@@ -2,10 +2,13 @@
 /** @jsxImportSource react */
 // The tab bar and its panels (specs/ENG-18, F6). The pragmas above let the
 // plain-node tests render this file.
-import type { ReactNode } from "react"
+import { createContext, type ReactNode } from "react"
 
 export const TABS = ["Now", "Tickets", "Waves"] as const
 export type Tab = (typeof TABS)[number]
+
+/** Whether Now is the chosen tab. Its view does nothing while it is not. */
+export const NowSelected = createContext(false)
 
 export function TabBar({ tab, onSelect }: { tab: Tab; onSelect: (tab: Tab) => void }) {
   return (
@@ -29,8 +32,8 @@ export function TabBar({ tab, onSelect }: { tab: Tab; onSelect: (tab: Tab) => vo
 
 /**
  * Every panel stays mounted and only the chosen one shows, so the Now view
- * keeps its selection and open gate. Its keys are handled inside its own
- * panel, so no key pressed on another tab reaches it.
+ * keeps its selection and open gate. Focus can stay inside a hidden panel, so
+ * Now reads NowSelected and ignores its keys behind another tab.
  */
 export function TabbedView({
   tab,
@@ -54,7 +57,7 @@ export function TabbedView({
   return (
     <>
       <TabBar tab={tab} onSelect={onSelect} />
-      {panel("Now", now)}
+      {panel("Now", <NowSelected.Provider value={tab === "Now"}>{now}</NowSelected.Provider>)}
       {panel("Tickets", ready && <p className="note">The Tickets list is not built yet.</p>)}
       {panel(
         "Waves",

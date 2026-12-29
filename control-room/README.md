@@ -33,7 +33,8 @@ query in `docs/playbooks/tracker.md` does.
 
 ## Keys
 
-Click the block first; keys reach it only while it has focus.
+Click the block first; keys reach it only while it has focus. They do nothing
+unless the Now tab is chosen.
 
 | Key | Action |
 | --- | --- |
