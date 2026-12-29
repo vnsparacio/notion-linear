@@ -168,8 +168,8 @@ Decided by the owner by merging the pull request that adds this entry. The ticke
 
 - **The owner still decides every merge.** There is no standing permission, and workers, the dispatcher, reviewers, CI jobs and scheduled runs still never merge.
 - **What stays with the owner:** every `needs-human` or `hold` line, and every pull request that changes `specs/` or this log. The risk rules class this log as ordinary documentation, so the line alone would not stop one.
-- **How much it covers:** little, on purpose. Of the 41 pull requests merged by 2026-12-29, before this entry, 5 changed only files that pass both the risk rules and the exclusion above (#10, #14, #19, #29 and #39). Ordinary code has no risk class, so its line reads `hold`.
-- **What enforces it:** nothing on GitHub. Agents use the owner's account, so GitHub cannot tell the two apart. In Claude Code, `.claude/settings.json` no longer refuses `gh pr merge`, only its `--admin` flag, and it now refuses `gh api` calls to the pull request merge endpoint and the `mergePullRequest` mutation. The other conditions are for the agent to follow. The merge commit's body says when an agent merged, by convention only.
+- **How much it covers:** little, on purpose. Of the 42 pull requests merged by 2026-12-29, before this entry, 5 changed only files that pass both the risk rules and the exclusion above (#10, #14, #19, #29 and #39). Ordinary code has no risk class, so its line reads `hold`.
+- **What enforces it:** nothing on GitHub. Agents use the owner's account, so GitHub cannot tell the two apart. In Claude Code, `.claude/settings.json` no longer refuses `gh pr merge`, only its `--admin` and `--auto` flags, and it now refuses `gh api` calls to the pull request merge endpoint and the `mergePullRequest` mutation. The other conditions are for the agent to follow. The merge commit's body says when an agent merged, by convention only.
 
 Why: the owner asked for sessions to be able to merge. The limits were proposed by the agent that drafted this entry.
 
