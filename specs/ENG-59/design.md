@@ -50,7 +50,7 @@ The history call has no filter for properties, and also returns every changed bl
 | `Activity` is an optional column in the header | Binding | An unmapped required column reduces the header to its strip |
 | The actor comes from the run itself or from page history, never from a guess | Binding | A guess would put words in the owner's mouth |
 | A script composes the value | Preference | A composed value drifts. Another way is fine if F2 and F3 hold |
-| Each line is its own inline code, as `PR status` is | Preference | Notion changes bare `_`, `*` and file names |
+| Each line is its own inline code, as `PR status` is | Preference | Notion changes bare `_` and `*` |
 | The latest 100 lines are kept (D9) | Binding | The owner's answer |
 | 200 characters in a line | Preference | The number may change with what the first step finds |
 | Look of the part | Preference | The owner judges it |

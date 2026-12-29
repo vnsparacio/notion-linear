@@ -73,6 +73,7 @@ Not in it: edits of the ticket's text or Workpad, the agent's progress lines, an
 - **Actor** is one of `owner account`, `connector`, `claude`, `codex`, `dispatcher`, `GitHub` or `unknown`. A run names itself. The others come from page history: `owner account` is an edit in Notion or in the control room, `connector` is a session through the connector that did not log its own change.
 - **An actor is not a decision.** `connector | gate` says how the box was ticked, not who decided it.
 - **Time** is when it happened, if known. For a `pr` line it is when the dispatcher read GitHub.
+- **No outside text.** No text from a comment, a pull request title, a branch or a file name is copied into a line. A pull request appears by its number and commit. A reason that concerns a file does not name it; the Workpad does.
 - New lines go at the end. Nobody edits an old line.
 
 ### How changes by others get in

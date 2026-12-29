@@ -9,7 +9,7 @@ No ticket is created before the owner has merged this spec.
 | Step | Ticket to create | Requirements | Can run alongside | How to reverse it |
 | --- | --- | --- | --- | --- |
 | 1 | The `Activity` property, its form and the script that composes it | F1, F2, F3, F12, F17, F19 | Anything outside `scripts/` and `docs/schema.md` | Revert the PR. Delete the property |
-| 2 | Playbooks and the dispatch skill write `Activity` | F4, F5, F6, F7, F8, F13, F16, F18 | 3 | Revert the PR. The values left do no harm |
+| 2 | Playbooks and the dispatch skill write `Activity` | F4, F5, F6, F7, F8, F13, F16, F18, F20 | 3 | Revert the PR. The values left do no harm |
 | 3 | The Activity part of the ticket header | F9, F10, F11, F14, F15 | 2, but no other ticket in `control-room/` | Revert the PR and deploy again |
 
 **F1 is a gate.** It is the first thing step 1 does, on its own ticket. If the connector does not keep the lines, steps 2 and 3 do not start, and D2 goes back to the owner. What the block receives is only known in Notion, at F11.
