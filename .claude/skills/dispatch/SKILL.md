@@ -13,7 +13,16 @@ Cap: `$ARGUMENTS` if given, else **3**. **Until the Notion pilot has passed, the
 gh api -H 'Accept: application/vnd.github.raw' repos/vnsparacio/notion-linear/contents/docs/decisions.md
 ```
 
-This prints the log on `main`. The pilot has passed only if an entry there records that it was run and passed; that entry lifts the cap. D10 and D13 say "until the pilot passes", which is not such an entry. If there is none, if it is unclear, or if the command fails, the pilot has not passed. Do not infer a pass from anything else, such as a ticket that is Done. Say in the report when this cap holds back a ready ticket.
+This prints the log on `main`. The pilot has passed only if the log has a heading in exactly this form, with any number:
+
+```markdown
+### D<n>. The Notion pilot passed
+```
+
+Do not infer a pass from anything else, such as other wording in the log or a ticket that is Done. When the cap is 1 because of this check, say which in the report:
+
+- `pilot cap: not passed`: the log was read and has no such heading. Adding it to `docs/decisions.md` on `main` lifts the cap.
+- `pilot cap: check failed: <error>`: the command was refused or failed, so whether the pilot passed is unknown. The owner has to allow or fix the command; until then the cap stays at 1 even after a pass.
 
 Lifecycle is in `docs/workflow.md`; Notion operations are in `docs/playbooks/tracker.md`.
 
@@ -44,6 +53,6 @@ Lifecycle is in `docs/workflow.md`; Notion operations are in `docs/playbooks/tra
    - `model`: `"sonnet"` for Route `standard`, `"opus"` for Route `deep`
    - prompt: `Work Notion ticket ENG-<n> (<url>) following docs/playbooks/work-ticket.md.` For Rework: `... following docs/playbooks/address-review.md.`
    - description: `ENG-<n> <short title>`
-7. Report only what changed: launched, finished (PR link plus status), needs owner. One line per event.
+7. Report only what changed: launched, finished (PR link plus status), needs owner. One line per event, plus the `pilot cap` line when that cap applies.
 
 Never merge, never tick `Authorized`, never set `Runner` or `Route`, never move a ticket to Ready for Agent. When the queue is empty and no workers are running, finish with the end-of-session step in `docs/playbooks/handoff.md`.
