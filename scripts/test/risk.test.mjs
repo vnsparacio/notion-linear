@@ -116,6 +116,12 @@ const NOT_A_REPLACEMENT = {
   'block comment over several lines': ['+/*', '+assert.ok(a);', '+*/'],
   'block comment opened on a context line': [' /*', '+assert.ok(a);', ' */'],
   'doc comment opened before the hunk': ['+ * assert.ok(a);'],
+  'regular expression after a condition': ['+if (f(x)) /assert.ok(a)/.test(y);'],
+  'regular expression after a for await head': ['+for await (const x of y) /assert.ok(a)/.test(x);'],
+  'regular expression after else': ['+else /assert.ok(a)/.test(y);'],
+  'regular expression after a block': ['+if (x) {', '+}', '+/assert.ok(a)/.test(y);'],
+  'regular expression after a class body': ['+class A {}', '+/assert.ok(a)/.test(y);'],
+  'regular expression after a block opened before the hunk': [' }', '+/assert.ok(a)/.test(y);'],
   'template literal over several lines': ['+log(`', '+assert.ok(a);', '+`);'],
   'string continued on the next line': ["+log('\\", "+assert.ok(a)');"],
 };
@@ -140,6 +146,12 @@ const REPLACEMENT = {
   'after a regular expression holding quotes': ['+const r = /["\'`]/;', '+assert.match(a, r);'],
   'after a regular expression holding //': ['+const r = /[//]/; assert.match(a, r);'],
   'after a division': ['+const h = w / 2; assert.equal(a, h / 2);'],
+  'between divisions after a call': ['+const h = f(w) / 2; assert.equal(a, h / 2);'],
+  'between divisions after a group': ['+const h = (w + 1) / 2; assert.equal(a, h / 2);'],
+  'between divisions after a method named like a keyword': ['+const h = q.if(w) / 2; assert.equal(a, h / 2);'],
+  'between divisions after an object literal': ['+const h = { w } / 2; assert.equal(a, h / 2);'],
+  'between divisions after a template placeholder': ['+const h = `${w}` / 2; assert.equal(a, h / 2);'],
+  'between divisions after a group opened before the hunk': [' w)', '+/ 2; assert.equal(a, h / 2);'],
   'after an apostrophe in a comment': ["+f(); // don't", '+assert.equal(a, 1);'],
   'after a closed block comment': [' /*', '  * `note', '  */', '+assert.equal(a, 1);'],
   'after a removed line that opens a comment': ['-/*', '+assert.equal(a, 1);'],
@@ -153,6 +165,13 @@ for (const [name, lines] of Object.entries(REPLACEMENT)) {
     assert.deepEqual(result, { class: 'unclassified', reasons: [{ rule: 'unmatched', path: TEST_FILE }] });
   });
 }
+
+test('a large hunk full of slashes is classified quickly', () => {
+  const lines = Array.from({ length: 20000 }, (_, i) => `+const h${i} = w / 2 / 3 / 4;`);
+  const start = performance.now();
+  needsOwner([change(TEST_FILE, 'modified', hunk('-assert.ok(a);', ...lines))], 'weakened-test', TEST_FILE);
+  assert.ok(performance.now() - start < 5000);
+});
 
 test('an open comment in one hunk does not reach the next', () => {
   const patch = `${hunk('+/*')}\n${hunk('-assert.ok(a);', '+assert.equal(a, 1);')}`;
