@@ -1,14 +1,11 @@
 import { NotionDataSource, type DataSourceQuery } from "@notionhq/custom-blocks/data-sources"
 import type { NotionPage } from "@notionhq/custom-blocks/pages"
 import { useEffect, useMemo, useState } from "react"
-import { ControlRoom } from "./ControlRoom"
 import { connect, feedsFor, freshFeeds, isMapped, readLoad, rowsToShow } from "./load"
 import type { Ticket } from "./model"
 import { PROJECTS_REQUIRED, readProjectName, readTicket, REQUIRED } from "./notion"
-import { ProjectTrial } from "./ProjectTrial"
-import { TabbedView, TABS, type Tab } from "./Tabs"
-import { Waves } from "./WavesView"
-import { TicketsView } from "./TicketsView"
+import { TABS, type Tab } from "./Tabs"
+import { Views } from "./Views"
 
 const source = NotionDataSource.fromKey("tickets")
 // One live query for every ticket. Blockers are joined in the browser, because
@@ -39,6 +36,7 @@ export function App() {
   const [tab, setTab] = useState<Tab>(TABS[0])
   const workstreamMapped = isMapped(binding, "workstream")
   const ownerNoteMapped = isMapped(binding, "ownerNote")
+  const projectMapped = isMapped(binding, "project")
 
   const loaded = useMemo(() => {
     const tickets: Ticket[] = []
@@ -56,8 +54,9 @@ export function App() {
       hasMore: result.hasMore,
       workstreamMapped,
       ownerNoteMapped,
+      projectMapped,
     }
-  }, [result.items, result.hasMore, workstreamMapped, ownerNoteMapped])
+  }, [result.items, result.hasMore, workstreamMapped, ownerNoteMapped, projectMapped])
 
   // The last good load stays on screen while a later one fails or is retried.
   const load = readLoad(binding, result, REQUIRED, loaded)
@@ -76,7 +75,6 @@ export function App() {
   const projectLoad = readLoad(projects.binding, projects.result, PROJECTS_REQUIRED, names)
 
   const unreadable = shown ? shown.count - shown.tickets.length : 0
-  // Keep these in place: ControlRoom holds the selection and the open gate.
   // What stands above the tab bar is said on every tab.
   return (
     <>
@@ -119,39 +117,12 @@ export function App() {
           because you cannot read its title or status.
         </p>
       )}
-      {shown && (
-        <ProjectTrial
-          load={projectLoad}
-          projectMapped={isMapped(binding, "project")}
-          tickets={shown.tickets}
-        />
-      )}
-      <TabbedView
+      <Views
+        loaded={shown}
+        readOnly={load.phase !== "ready"}
+        projects={projectLoad}
         tab={tab}
         onSelect={setTab}
-        ready={shown !== null}
-        workstreamMapped={shown?.workstreamMapped ?? false}
-        now={
-          shown && (
-            <ControlRoom
-              tickets={shown.tickets}
-              pages={shown.pages}
-              readOnly={load.phase !== "ready"}
-              ownerNoteMapped={shown.ownerNoteMapped}
-            />
-          )
-        }
-        tickets={
-          shown && (
-            <TicketsView
-              tickets={shown.tickets}
-              pages={shown.pages}
-              workstreamMapped={shown.workstreamMapped}
-              readOnly={load.phase !== "ready"}
-            />
-          )
-        }
-        waves={shown && <Waves tickets={shown.tickets} pages={shown.pages} />}
       />
     </>
   )

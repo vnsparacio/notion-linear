@@ -62,12 +62,15 @@ function Wave({
 
 export function WavesView({
   tickets,
+  shown = tickets,
   onPeek,
 }: {
   tickets: Ticket[]
+  /** Those of the chosen project. Each is placed by all the tickets. */
+  shown?: Ticket[]
   onPeek: (t: Ticket) => void
 }) {
-  const { started, now, next, later, width, depth } = useMemo(() => waves(tickets), [tickets])
+  const { started, now, next, later, width, depth } = useMemo(() => waves(tickets, shown), [tickets, shown])
   return (
     <div className="waves">
       <h2>
@@ -87,9 +90,11 @@ export function WavesView({
 
 export function Waves({
   tickets,
+  shown,
   pages,
 }: {
   tickets: Ticket[]
+  shown?: Ticket[]
   pages: Map<string, NotionPage>
 }) {
   const [error, setError] = useState("")
@@ -109,7 +114,7 @@ export function Waves({
           {error}
         </p>
       )}
-      <WavesView tickets={tickets} onPeek={(t) => void peek(t)} />
+      <WavesView tickets={tickets} shown={shown} onPeek={(t) => void peek(t)} />
     </>
   )
 }

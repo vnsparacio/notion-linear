@@ -3,9 +3,9 @@ import { Worker } from "@notionhq/workers"
 const worker = new Worker()
 export default worker
 
-// The owner's control room. It reads and writes rows in the Tickets database
-// and reads the names in the Projects database; every key below is bound to a real column in Notion, so no
-// Notion ID appears in this repository.
+// The owner's control room. It reads and writes rows in the Tickets database and
+// reads the names in the Projects database. Every key below is bound to a real
+// column in Notion, so no Notion ID appears in this repository.
 worker.customBlock("controlRoom", {
   path: "./blocks/control-room",
   command: "npx vite build",

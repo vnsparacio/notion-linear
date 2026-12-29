@@ -90,11 +90,18 @@ export function find(node: Node, match: (n: Node) => boolean): Node[] {
   return node.childNodes.flatMap((n) => [...(match(n) ? [n] : []), ...find(n, match)])
 }
 
-type Handlers = { disabled?: boolean; onClick?(): void; onChange?(event: unknown): void }
+type Props = {
+  type?: string
+  value?: string
+  checked?: boolean
+  disabled?: boolean
+  onClick?(): void
+  onChange?(event: unknown): void
+}
 /** The props React last gave an element. */
 export function props(node: Node) {
   const key = Object.keys(node).find((k) => k.startsWith("__reactProps$"))
-  return (node as unknown as Record<string, Handlers>)[key!]
+  return (node as unknown as Record<string, Props>)[key!]
 }
 
 /** What `window.localStorage` is, for as long as a test needs it. */

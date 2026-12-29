@@ -96,13 +96,13 @@ async function open(first: Over = {}) {
           readOnly: now.readOnly,
           projects: now.projects,
           tab,
-          onSelect: (next: Tab) => void ((tab = next), draw()),
+          onSelect: (next: Tab) => void (tab = next),
         })
       )
     })
   await draw()
 
-  const panel = (name: Tab) => find(root, (n) => n.attributes.id === `panel-${name}` || (n as { id?: string }).id === `panel-${name}`)[0]
+  const panel = (name: Tab) => find(root, (n) => n.attributes.id === `panel-${name}`)[0]
   const button = (label: RegExp, within: Node = root) =>
     find(within, (n) => n.nodeName === "BUTTON" && label.test(n.textContent))[0]
   const labelled = (label: string, within: Node = root) => {
@@ -112,11 +112,14 @@ async function open(first: Over = {}) {
   }
   const picker = () => labelled("Project")
   const entries = () => picker()?.options.map((o) => o.textContent)
-  const chosen = () => picker()?.options.find((o) => o.selected)?.textContent
+  const chosen = () => {
+    const { value } = props(picker())
+    return picker().options.find((o) => props(o).value === value)?.textContent
+  }
   const select = async (node: Node, label: string) => {
     const option = node.options.find((o) => o.textContent === label)
     assert.ok(option, `no entry ${label}`)
-    const { value } = props(option) as unknown as { value: string }
+    const { value } = props(option)
     await act(async () => props(node).onChange!({ target: { value } }))
   }
   const click = (node: Node | undefined, label: string) => {
@@ -138,9 +141,12 @@ async function open(first: Over = {}) {
     text: (name: Tab) => panel(name).textContent,
     /** The tickets a tab names as rows or cards. */
     listed: (name: Tab) =>
-      find(panel(name), (n) => (n.attributes.class ?? (n as { className?: string }).className) === "key").map((n) => n.textContent).sort(),
+      find(panel(name), (n) => n.attributes.class === "key").map((n) => n.textContent).sort(),
     choose: (label: string) => select(picker(), label),
-    toTab: (name: Tab) => click(button(new RegExp(`^${name}$`)), name),
+    toTab: async (name: Tab) => {
+      await click(button(new RegExp(`^${name}$`)), name)
+      await draw()
+    },
     update: (over: Over) => {
       now = { ...now, ...over }
       return draw()
@@ -150,11 +156,11 @@ async function open(first: Over = {}) {
       assert.ok(node, `no checkbox for ${key}`)
       return act(async () => props(node).onChange!({}))
     },
-    ticked: () => fixtureP().map((t) => t.key).filter((key) => (box(key) ? (props(box(key)) as { checked?: boolean }).checked : false)),
+    ticked: () => fixtureP().map((t) => t.key).filter((key) => box(key) && props(box(key)).checked),
     press: (label: RegExp) => click(button(label, panel("Tickets")), String(label)),
     /** Picks the first pair in the open panel. */
     pair: () => {
-      const radio = find(panel("Tickets"), (n) => n.nodeName === "INPUT" && (n as { type?: string }).type === "radio")[0]
+      const radio = find(panel("Tickets"), (n) => props(n)?.type === "radio")[0]
       return act(async () => props(radio).onChange!({}))
     },
     hold: () => {
@@ -194,7 +200,7 @@ test("F24: one picker above the tab bar, with the same choice on every tab, that
   const block = await mount()
   assert.deepEqual(block.entries(), ["All projects", "Alpha", "Beta", "No project"])
   assert.equal(block.chosen(), "All projects")
-  const order = find(block.root, (n) => n === block.picker() || n.attributes.role === "tablist" || (n as { role?: string }).role === "tablist")
+  const order = find(block.root, (n) => n === block.picker() || n.attributes.role === "tablist")
   assert.equal(order[0], block.picker())
   assert.equal(order.length, 2)
 
@@ -319,6 +325,7 @@ test("F30: during a write the picker is disabled, and enabled again after it", a
   await runEnds()
   assert.deepEqual(block.writes, ["ENG-101", "ENG-102"])
   assert.ok(!props(block.picker()).disabled)
+  assert.equal(block.chosen(), "All projects")
 })
 
 test("F30: project rows that arrive during a write do not narrow the run", async () => {
