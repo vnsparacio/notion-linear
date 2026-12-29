@@ -25,7 +25,7 @@ Write the rules and their tests first, then the views. The worker may choose fil
 
 ## Risk
 
-- **Bulk authorize writes the gate for many tickets at once.** Low likelihood with F8 to F11, wide effect. Accepted with D2 (b). Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it.
+- **Bulk authorize writes the gate for many tickets at once.** Low likelihood with F8 to F11, wide effect. Accepted with D2 (b) by the owner, in the session, 2026-12-29.
 - A stale list between selecting and confirming: covered by the re-check in F10, which a change in the same instant can still beat.
 - Past 999 tickets the tabs are partial. They say so.
 
