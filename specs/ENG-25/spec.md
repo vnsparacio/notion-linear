@@ -15,7 +15,7 @@
   - The Coverage section is a table in one report (62) and a list in others (57, 63), so it has no fixed form to read.
 - **Desired outcome**: a reviewer-owned check that the reviewer passed on the head counts as covered. One the reviewer did not pass never does, whatever the pull request body says.
 - **Non-goals**: checks only the owner can judge ("owner"), which keep today's rule; worker-only and CI checks; what a review outcome means; refreshing the body's lines after a fix round; rewriting old reports or bodies.
-- **Examples** (recommended options below; `h` is the head):
+- **Examples** (`h` is the head):
 
 | Spec owner of F8 | Body line on `h` | Trusted report on `h` | F8 |
 | --- | --- | --- | --- |
@@ -36,16 +36,14 @@
 
 | Id | Question | Options and cost | Recommendation | Decision (role) |
 | --- | --- | --- | --- | --- |
-| D1 | Who records a reviewer-owned result, and where? | (a) The reviewer, in its report, which the script reads: the check stays independent; changes the report template, the review prompt and the script. (b) A line in the pull request body: the reviewer is read-only, so someone else copies or claims the result after the review. (c) Nobody: a `clean` or `needs-owner` report on the head covers these ids: smallest change, but `needs-owner` also allows a requirement with no passing check, so an unproven one can count | (a) | `open` |
-| D2 | What does a check shared by "worker, reviewer" need? | (a) Both results: a worker cannot pass it alone; a pull request with no readable report is held. (b) Either: as today for the worker; the reviewer's part is never enforced. (c) The reviewer's only: the worker's line becomes noise | (a) | `open` |
-| D3 | Whose report counts? | (a) Only the CI review job's account, as for owner risks: without that job, or after a newer report from another account, the id stays uncovered and the owner settles it. (b) Also accounts with a role on the repository: local reviews work, but workers post from the same account, so a worker could pass its own check | (a) | `open` |
-| D4 | The body names the commit once for all lines. What does the dispatcher do? | (a) Copies only lines that carry their own commit, and lists the others for the owner: the hold is visible; the owner edits the body or spends a fix round. (b) Applies the one commit to every line: no hold, but it must guess which lines the sentence covers, and a stale sentence passes checks that never ran on the head | (a) | `open` |
+| D1 | Who records a reviewer-owned result, and where? | (a) The reviewer, in its report, which the script reads: the check stays independent; changes the report template, the review prompt and the script. (b) A line in the pull request body: the reviewer is read-only, so someone else copies or claims the result after the review. (c) Nobody: a `clean` or `needs-owner` report on the head covers these ids: smallest change, but `needs-owner` also allows a requirement with no passing check, so an unproven one can count | (a) | (a): the owner, in the session, 2026-12-29 |
+| D2 | What does a check shared by "worker, reviewer" need? | (a) Both results: a worker cannot pass it alone; a pull request with no readable report is held. (b) Either: as today for the worker; the reviewer's part is never enforced. (c) The reviewer's only: the worker's line becomes noise | (a) | (a): the owner, in the session, 2026-12-29 |
+| D3 | Whose report counts? | (a) Only the CI review job's account, as for owner risks: without that job, or after a newer report from another account, the id stays uncovered and the owner settles it. (b) Also accounts with a role on the repository: local reviews work, but workers post from the same account, so a worker could pass its own check | (a) | (a): the owner, in the session, 2026-12-29 |
+| D4 | The body names the commit once for all lines. What does the dispatcher do? | (a) Copies only lines that carry their own commit, and lists the others for the owner: the hold is visible; the owner edits the body or spends a fix round. (b) Applies the one commit to every line: no hold, but it must guess which lines the sentence covers, and a stale sentence passes checks that never ran on the head | (a) | (a): the owner, in the session, 2026-12-29 |
 
 ## Design
 
 > Owner's test: which component owns this? What breaks for old clients? What new dependency is accepted?
-
-Written for the recommended options. Another answer changes this section and the checks before approval.
 
 - **State owner**: the pinned spec's Owner column says who owns a check. The worker's result lives on the body line, the reviewer's in its report. `pr-status.mjs` only reads them.
 - **Interfaces**:
@@ -112,7 +110,7 @@ Negative cases:
 
 - **Work order**: one implementation ticket. Failing tests first (F1 to F8, F12). Then `review-report.mjs` and `review-policy.mjs` (F1 to F8, F12), the dispatch skill (F9, F10), and review.md and claude.yml (F11).
 - **Write boundaries**: `scripts/`, `.claude/skills/dispatch/SKILL.md`, `docs/playbooks/review.md`, `docs/playbooks/work-ticket.md`, `.github/workflows/claude.yml`.
-- **Dependencies**: this spec merged, with D1 to D4 answered. No new package.
+- **Dependencies**: this spec merged. No new package.
 - **Preferred method**: read the reviewer lines beside `ownerRisks`, with the same author and head rules. The worker chooses names and test layout.
 - **Risk**: medium. It loosens a hold, and it edits files the owner inspects. Accepted by approving: a reviewer that writes `passed` without reading is believed; the dispatcher can copy an Owner cell wrongly.
 - **Validation commands**: `node --test $(git ls-files -- 'scripts/*.test.mjs')`, `node scripts/check-links.mjs`.
