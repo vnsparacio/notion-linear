@@ -43,7 +43,7 @@ export const STAGES = [
   "Merging",
   "Done",
 ]
-const PRIORITY_ORDER = ["Urgent", "High", "Medium", "Low"]
+export const PRIORITY_ORDER = ["Urgent", "High", "Medium", "Low"]
 /** A worker that has written nothing for this long is flagged. */
 export const SILENT_AFTER_MINUTES = 45
 
@@ -94,7 +94,7 @@ function keyNumber(t: Ticket) {
   return Number.isFinite(n) ? n : Number.MAX_SAFE_INTEGER
 }
 
-function byPriority(a: Ticket, b: Ticket) {
+export function byPriority(a: Ticket, b: Ticket) {
   const rank = (t: Ticket) => {
     const i = PRIORITY_ORDER.indexOf(t.priority)
     return i < 0 ? PRIORITY_ORDER.length : i
