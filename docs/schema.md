@@ -128,7 +128,7 @@ PR #<n> head=<commit> checked=<UTC time> ci=<state> review=<state> threads=<open
 
 ### `Activity`
 
-The ticket's history, so that the owner can read on its page what happened and in what order. The design is [ENG-59](../specs/ENG-59/spec.md); this is the only definition of the property and its lines. The playbooks and the dispatch skill do not write it yet.
+The ticket's history, so that the owner can read on its page what happened and in what order. The design is [ENG-59](../specs/ENG-59/spec.md); this is the only definition of the property and its lines. [tracker.md](playbooks/tracker.md#activity) says when a run or the dispatcher writes a line.
 
 **Writers:** the run that holds the claim, and the dispatcher while `Writer` is empty. The line goes in the same call as the change it describes. The whole value is replaced on each write, so it is read again, in rows mode, just before.
 
