@@ -1,6 +1,6 @@
 # Migration plan: Linear to Notion
 
-What a migration of open work would move, how each value maps, and what has no home. Nothing has been created or changed in either tracker.
+What a migration of open work would move, how each value maps, and what has no home. Nothing has been migrated. The only write so far is one throwaway test row in Notion, for the [body comparison](#comparing-a-body).
 
 - **Queried:** 2026-12-28, from Linear, read-only. The Notion side is [schema](schema.md) and the mapping in [architecture](architecture.md#mapping-from-linear); the live Notion databases were not queried.
 - **Counts are a baseline.** Every count here is from that date. Issues will open, close and move before the run, so the [dry run](#dry-run) counts again and shows the differences, and the owner approves the dry run's numbers, not these.
@@ -181,10 +181,54 @@ Steps 3 to 5 work from the dry-run record the owner approved in step 2. The numb
 3. **Projects.** Before each create, look up the Linear project id in the run record (`.scratch/`) and skip it if present. If it is not recorded but a rows-mode query of Projects filtered on `Name` finds a row, stop and ask the owner: a stopped run may have created it. Otherwise create the row, with `Repo`, and record its page against the id at once. One row per project in the record (7).
 4. **Tickets.** Create one row per ticket in the record (62) with properties and the complete body, including its ["Related" line](#related-lines), in the same create. `Route` and `Runner` stay empty, `Authorized` unticked, and the row is related to its project. So that a stopped run can be restarted, before each create query the Tickets data source in rows mode, filtered on the `Linear ID` property equal to that issue's identifier (as [the tracker reference](playbooks/tracker.md#find-a-ticket) looks rows up, not with Notion search):
    - **No match:** create the row.
-   - **One match:** fetch it and compare its properties, body and project with the dry-run record. The recorded body already has the "Related" line, so a complete row agrees. Leave out `Parent`, `Blocked by` and their reverse properties, which step 5 may already have set. If the rest agrees, skip the row. If anything is missing or differs, stop and report it to the owner. The run never appends to or repairs an existing body; the owner corrects the row, or trashes it so that the restart creates it whole.
+   - **One match:** fetch it and compare its properties, body and project with the dry-run record. Compare the body by the [comparison rule](#comparing-a-body), never as raw text: Notion returns the same body written differently. The recorded body already has the "Related" line, so a complete row agrees. Leave out `Parent`, `Blocked by` and their reverse properties, which step 5 may already have set. If the rest agrees, skip the row. If anything is missing or differs, stop and report it to the owner. The run never appends to or repairs an existing body; the owner corrects the row, or trashes it so that the restart creates it whole.
    - **More than one match:** stop and report it to the owner. The run does not pick one or delete any.
 5. **Relations.** Only now that every row exists: set `Parent` (8) and `Blocked by` (16) from the record. "Related" lines are already in the bodies. Setting them again after a restart changes nothing.
-6. **Verify.** Compare counts per project, status and label with the approved dry run, not the baseline. Fetch a sample of rows, including some with a "Related" line, and compare them with their source. Give the owner the [re-authorization list](#re-authorization-list).
+6. **Verify.** Compare counts per project, status and label with the approved dry run, not the baseline. Fetch a sample of rows, including some with a "Related" line, and compare each body with the dry-run record by the [comparison rule](#comparing-a-body), and the other values with their source. Give the owner the [re-authorization list](#re-authorization-list).
+
+## Comparing a body
+
+Notion does not return a body as it was written, so a raw comparison would stop a restart on every complete row. Normalize the recorded body and the fetched one in the same way, then require them to be equal. The fetched body is the text between `<content>` and `</content>`.
+
+This rule comes from one throwaway row on 2026-12-29, created and fetched through the Notion connector, then rewritten once with other content and fetched again. Notion could change its output at any time. If complete rows stop agreeing, check this section before suspecting the rows.
+
+### The rule
+
+Treat these as equal, and nothing else:
+
+| Where | Written | Returned by Notion |
+|---|---|---|
+| Between blocks | any number of blank lines, or none | one blank line |
+| Line break inside running text | a new line | `<br />` |
+| Bullets | `*`, `+` or `-` | `-` |
+| Numbered items | `1)` or `1.` | `1.` |
+| Nested items | any indent | 2 or 3 spaces: compare the nesting level |
+| Divider | `***` or `---` | `---` |
+| Table separator row | `\|---\|` | `\| --- \|` |
+| Bold, italic, struck | `**x**` or `__x__`, `*x*` or `_x_`, `~~x~~` | `<b>x</b>`, `<i>x</i>`, `<s>x</s>` |
+| Inline code | `` `x` `` | `<code>x</code>` |
+| Special characters in text | `_`, `<`, `*`, `~`, `$` and others, escaped or not | escaped with a backslash, such as `\_` |
+| Bare address or file name | `https://example.com`, `notes.md` | a link whose text is the address, with or without `http://` |
+| Language of a code block | `js`, `sh`, none | `javascript`, `bash`, `javascript` |
+
+To keep a real difference visible:
+
+- **Split into blocks before removing any backslash.** A line that starts with an unescaped marker is a heading, bullet, checkbox, numbered item, quote or table row. The same characters escaped, or after a `<br />`, are only text. `- [ ] Step` and `- \[ \] Step` are different.
+- **Never turn `<br />` into a new line.** Join the lines of a paragraph in the recorded body with `<br />` instead. Blank lines, headings, list items, table rows and code blocks always start a new block.
+- **Keep `\|` escaped inside a table row**, where it separates a character from a cell border.
+- **Compare code exactly**, inline or in a block, apart from the language name.
+- Compare everything else exactly and in order: words, checkbox state, formatting, link targets and the `<toggle>` lines of the Workpad.
+
+Any difference left is a mismatch, and the run stops as step 4 says. Do not widen the rule during a run to make a row pass.
+
+### What the test showed
+
+- **First body, 3,218 characters:** headings, lists, checkboxes, a quote, a table, code, links and special characters, with the "Linear labels" and "Related" lines and a Workpad with a "Linear history" part. The raw texts differed; normalized, they were equal. No text was lost or cut, including one line of about 1,800 characters.
+- **The rule still catches damage.** Changed copies of the returned text all compared as different: the text cut at every possible point, each line removed in turn (the "Related" line among them), the Workpad removed, a checkbox flipped, bold removed, an identifier in the "Related" line changed, and a table row, checkbox, bullet or heading turned into plain text.
+- **Second body: Notion really damaged it, and the rule caught it.** A checkbox, a paragraph and a table came back as plain text inside the bullet above them. Notion reported no error or warning about it. Everything before and after agreed. The bullet held inline code with a backtick inside it (double-backtick code), followed by a checkbox with no blank line between. Which of the two caused it was not tested.
+- **Side effects that the rule accepts:** a plain file name such as `notes.md` becomes a link to `http://notes.md`, and `__init__` becomes a bold "init". In inline code, a file name is left alone.
+- **A Linear cross-reference tag** (`<issue ... />`) is stored as literal text, with a warning.
+- **Not tested:** images on their own, quotes of several lines, column alignment in a table, and a numbered list inside a bullet. One write with an image in the second body was refused, and wrote nothing. The rule has no allowance for these, so a difference there stops the run.
 
 ## Dry run
 
