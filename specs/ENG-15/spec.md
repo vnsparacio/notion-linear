@@ -1,8 +1,8 @@
 # ENG-15: the control room's Now view, as built
 
-The control room is the Notion custom block in `control-room/`. ENG-11 built its Now view as a spike with no spec. This file describes that view as it is on `main` at `e88c633`, so that later tickets can cite requirement ids.
+The control room is the Notion custom block in `control-room/`. ENG-11 built its Now view as a spike with no spec. This file describes that view as it is on `main` at `e88c633`, with one decided change (F6, under D1) that is not built yet, so that later tickets can cite requirement ids.
 
-Two questions are open (D1, D2 under Decisions). Until they are answered, F6 and F30 describe what is built and are not ready to build from.
+D1 and D2 under Decisions are decided. F6 states the behavior to build; every other row, F30 included, is ready to build from as written.
 
 ## Spec
 
@@ -10,24 +10,24 @@ Two questions are open (D1, D2 under Decisions). Until they are answered, F6 and
 
 - **User**: the owner of the Tickets database.
 - **Problem**: the view has no requirement ids, so a ticket cannot cite it and a reviewer has nothing to check the block against.
-- **Current behavior**: the rows under Checks. Rules in `model.ts` were read there, and the less obvious ones were run with `node`. Screen behavior was read in `ControlRoom.tsx`, `App.tsx` and `notion.ts`, not observed in a live workspace.
-- **Desired outcome**: the view stays as described. The only changes are those the owner picks under D1 and D2.
+- **Current behavior**: the rows under Checks, except F6: the strip on `main` has seven stages, without Watch and Merging. Rules in `model.ts` were read there, and the less obvious ones were run with `node`. Screen behavior was read in `ControlRoom.tsx`, `App.tsx` and `notion.ts`, not observed in a live workspace.
+- **Desired outcome**: the view stays as described. The only change to what is built is F6 (D1).
 - **Non-goals**: changing the block in this pull request. The Tickets and Waves views and the ticket and project headers, which are not built. Styling and layout. When a ticket reads as Dispatchable, which is ENG-7's subject.
 - **Examples**: a Backlog ticket with no tick shows under Authorize; one click opens the gate, a second writes it. A Ready for Agent ticket behind an open blocker shows under Up next as "Starts when ENG-1 is done".
 - **Failure states**: a write that fails (F21); tickets that cannot be loaded or read (F38 to F41).
 - **Decisions**:
 
-  **D1. Does the status strip show Merging and Watch?** Role that decides: the owner. **Open.** Blocks F6.
+  **D1. Does the status strip show Merging and Watch?** **Decided: (b).** Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. Sets F6.
   - (a) Keep the seven stages. No work. Tickets in Merging or Watch are counted nowhere in the strip. A Merging ticket still shows under Running; a Watch ticket shows nowhere in the block unless it is blocked (F2).
   - (b) Add both: Watch after Triage, Merging after In Review. Every status that is not closed is counted. The strip grows to nine cells.
   - (c) Add Merging only. Eight cells; Watch stays invisible.
-  - Recommendation: (b).
+  - Why: every status that is not closed is counted.
 
-  **D2. Does Up next hide tickets that are not authorized?** Role that decides: the owner. **Open.** Blocks F30.
+  **D2. Does Up next hide tickets that are not authorized?** **Decided: (a).** Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. Sets F30.
   - (a) Keep them, labelled "Not authorized". No work. The Up next count includes tickets that will not start.
   - (b) Hide them. The list and count show only ticked tickets. An unticked Ready for Agent or Rework ticket then appears nowhere in the block, because Authorize lists only Backlog (F4).
   - (c) Hide them and list them under Authorize in Needs you. Nothing is lost, but it changes F4 and needs a decision on what the gate write does to a Rework ticket, which F18 would move to Ready for Agent.
-  - Recommendation: (a). Up next is the only place these tickets show.
+  - Why: Up next is the only place these tickets show.
 
 ## Design
 
@@ -61,7 +61,7 @@ Ids are permanent. Never renumber or reuse one.
 | F3 | In Review, not blocked | Under Merge, with its risk. The button reads "Open PR to merge" and opens `PR` after Notion confirms; with no `PR` it reads "Open ticket" and peeks. Declining the confirmation shows no error. The block does not merge | The block merging, or a dead button with no PR | Partly: "the queue is sectioned by the owner's action" (membership only) | worker |
 | F4 | Backlog, not authorized, not blocked | Under Authorize, with priority, risk, and "no blockers" or "after ENG-n" ("unknown" for one it cannot read). Open blockers do not remove it. A Backlog ticket already ticked is in no section | Hiding tickets that have blockers | Partly: "the queue is sectioned by the owner's action" (membership only, not the chips) | worker |
 | F5 | Triage, not blocked | Under Triage, with its `Source`. A Watch ticket is not listed | Listing Watch tickets | Partly: "the queue is sectioned by the owner's action" (Triage only, no Watch case) | worker |
-| F6 | Any loaded tickets (**D1 open**) | The strip counts Triage, Backlog, Ready for Agent, In Progress, Rework, In Review, Done, in that order, including zeros. Watch, Merging, Canceled and Duplicate are not counted | Merging added to the In Review count | **None** | worker |
+| F6 | Any loaded tickets (D1) | The strip has nine cells and counts Triage, Watch, Backlog, Ready for Agent, In Progress, Rework, In Review, Merging, Done, in that order, including zeros. Every status that is not closed is counted. Canceled and Duplicate are not counted | Merging added to the In Review count; Watch left out | **None** | worker |
 | F7 | Two or more rows in Agent blocked, Merge or Triage, or in Running | Longest without an edit first; a ticket with no edit time before all | Newest first | **None** | worker |
 | F8 | Rows in Authorize or Up next | Urgent, High, Medium, Low, then no priority; within one, lowest ticket number first, and a ticket with no number last | A missing number sorting as 0 | Partly: "the queue is sectioned by the owner's action" and "a ticket with no Ticket ID sorts after numbered ones of the same priority" (Authorize only; not all priorities, not numbers within one) | worker |
 | F9 | A blocker that is Done, Canceled, Duplicate, in another status, or not loaded | It is open unless closed. One that is not loaded is open | Treating In Review or an unloaded blocker as finished | Partly: "a blocker counts until it is Done, Canceled or Duplicate" (no Canceled or Duplicate case) | worker |
@@ -85,7 +85,7 @@ Ids are permanent. Never renumber or reuse one.
 | F27 | A quiet ticket whose `Agent status` contains "PR ready", any case | Not flagged | A wait on CI flagged as a dead worker | Test: "a quiet worker is flagged, a PR waiting on CI is not" (lower-case "PR ready" text only) | worker |
 | F28 | Ready for Agent and Rework tickets | Up next lists them, except an unanswered blocked one. Blockers and a bad pair do not remove a ticket. The count is shown; with none, "Nothing is waiting for a worker." | Hiding a ticket the gate refuses, with no reason given | Partly: "a blocked ticket moved to Rework is answered, and queued for a fix round" (blocked cases only) | worker |
 | F29 | Up next with both statuses | All Rework first, then F8's order | An Urgent new ticket ahead of a Low fix round | Test: "rework goes ahead of new work in the dispatch order" | worker |
-| F30 | A Ready for Agent or Rework ticket that is not authorized (**D2 open**) | It is listed, with "Not authorized" | Silently dropping it | Partly: "rework goes ahead of new work in the dispatch order" lists unticked tickets; no test asserts the label | worker |
+| F30 | A Ready for Agent or Rework ticket that is not authorized (D2) | It is listed, with "Not authorized" | Silently dropping it | Partly: "rework goes ahead of new work in the dispatch order" lists unticked tickets; no test asserts the label | worker |
 | F31 | An Up next card | Number, title (click peeks), Runner and Route, and one reason from F32 to F35, the first that applies in that order (F30 before all) | Two reasons, or "Waiting" for a ticket the gate refuses | **None** | worker |
 | F32 | Ticked, pair not allowed | "X and Y are not an allowed pair", with "No runner" or "no route" for an empty one | A bad pair shown as waiting | **None** | worker |
 | F33 | Ready for Agent, blocker list too long to read | "Has more blockers than the block can read" | "Waiting for a worker" | **None** | worker |
@@ -102,8 +102,14 @@ Negative cases:
 | F39 | More tickets than the query returns | "Showing the first N tickets. Counts and blockers cover loaded tickets only." | Counts that look complete | **None** | worker |
 | F40 | A row whose title or status the viewer cannot read | Left out, with "N tickets are left out because you cannot read its title or status." ("1 ticket is") | A row with a blank status | **None** | worker |
 | F41 | A blocker on a row that was left out or not loaded | Counted as open, as F9 | Authorize promising an immediate start | Partly: "a blocker counts until it is Done, Canceled or Duplicate" (a missing id) | worker |
+| F42 | The implementation pull request (the Notion ID constraint under Design) | The `leaks` job in CI passes | A data source ID hard-coded in the block | CI: the `leaks` job in `.github/workflows/ci.yml` | worker |
 
-- **Needs judgment**: whether the screen behavior in F13 to F16 works in a real workspace, where Notion decides which keys reach the block. The layout and the section hints are not specified.
+- **Needs judgment**:
+  - Whether the screen behavior in F13 to F16 works in a real workspace, where Notion decides which keys reach the block.
+  - That the block writes as the viewer (Design): no test can see whose access a write uses. A reviewer reads that every write goes through the custom block SDK, with no token or server of the block's own.
+  - That a change to the gate rule also changes `docs/schema.md` and the queue query in `docs/playbooks/tracker.md` (Design): no test or CI job compares them. A reviewer of any pull request that changes one reads the other two.
+
+  The layout and the section hints are not specified.
 
 Behavior that is built and that approval accepts. Each could be a later ticket:
 
@@ -118,13 +124,13 @@ Behavior that is built and that approval accepts. Each could be a later ticket:
 > Owner's test: can it be reversed? Which choices may the worker make?
 
 - **Work order**: one implementation ticket.
-  1. Apply D1 to F6.
-  2. Apply D2 to F30 (and F4 and F18 under option (c)).
+  1. Build F6 as decided under D1: add Watch and Merging to the stages in `model.ts`.
+  2. F30 is built (D2): change nothing but its tests.
   3. Add tests for the rows marked none or partly whose rule is in `model.ts`: F4 to F10, F12, F18, F23, F24, F26 to F35.
-  4. Keep the screen rows as they are, and check them by reading or in Notion: F1 to F3, F11, F13 to F17, F19 to F22, F25, F36 to F41.
+  4. Keep the screen rows as they are, and check them by reading or in Notion: F1 to F3, F11, F13 to F17, F19 to F22, F25, F36 to F41. CI checks F42.
 - **Write boundaries**: `control-room/`. A change to the gate rule also touches `docs/schema.md` and `docs/playbooks/tracker.md`, with ENG-7.
-- **Dependencies**: D1 and D2 answered. No new package.
+- **Dependencies**: none. No new package.
 - **Preferred method**: change the lists in `model.ts` and cover them there. The worker may choose test names and whether to add screen tests.
-- **Risk**: low. The block is a spike, and both changes are to what is shown.
+- **Risk**: low. The block is a spike, and the one change is to what is shown.
 - **Validation commands**: in `control-room/`, `npm ci`, `npm test`, `npm run check`; at the root, `node scripts/check-links.mjs`.
 - **Release plan**: the owner merges, then deploys the block with the steps in `control-room/README.md`.
