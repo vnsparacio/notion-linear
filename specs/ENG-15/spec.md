@@ -6,6 +6,12 @@ D1 to D12 under Decisions are decided. F6 states the behavior to build, and so d
 
 **The ENG-24 amendment** adds three things to the view: the gate opens on a recommended route, a failed load can be retried, and tickets can be authorized in bulk. It changes F15, F17, F36 and F38 and adds F43 to F50. None of it is built. Its decisions, D3 to D12, were answered by the owner, and a row marked with one of them states the option chosen. One of them, D7, departs on the Now view from F9 of the approved `specs/ENG-18/`.
 
+**The ENG-58 amendment** lets the project picker of [ENG-18](../ENG-18/spec.md#the-eng-58-amendment-choosing-a-project) narrow this view, and adds F51 to F53. Its decisions are D9 to D17 in `specs/ENG-18/`, decided there; they are not the D9 to D12 of this file. The chosen project is kept in this browser (`specs/ENG-18/` D12), so a reload does not reset it. With a project chosen, the rows above change as follows:
+
+- **Narrowed to that project's tickets:** F1, F2, F3, F4, F5, F6, F14, F23, F24, F28, F30 and F44.
+- **Not narrowed, but reached when the picker unticks a hidden ticket (F53):** F47, F49 and F50.
+- **No change:** every other row, read for the tickets shown. Blockers are still read from every loaded ticket (F9, F10, F19, F34, F41).
+
 ## Spec
 
 > Owner's test: could two reasonable engineers build different things?
@@ -58,7 +64,7 @@ D1 to D12 under Decisions are decided. F6 states the behavior to build, and so d
 - **New property**: `Recommended route` on Tickets, a select with the options of `Route` (standard, deep, pi, swift). Whoever creates a ticket sets it at creation, beside the sentence in the body that gives the reason. Agents do not change it afterwards, and it never counts towards the gate or the `Dispatchable` rule. The owner may change it at any time. It is bound in `index.ts` under the key `recommendedRoute`, optional. **After deploying, the owner maps it in Data access.**
 - **Documents that change with it**: `docs/schema.md` (the property, under Identity and planning, with its writer), `docs/playbooks/decompose.md` (Ticket rules and Create) and `docs/playbooks/tracker.md` (Follow-up ticket).
 - **Data flow**: one live query of at most 999 tickets; blockers are joined in the browser; writes go to one row at a time and the live query redraws it. Trying again releases the query or data source subscription and subscribes again. A new subscription starts with no rows, so keeping them on screen (D10) means the block holds the last loaded result itself.
-- **Bulk authorize**: F8 to F11 of `specs/ENG-18/` [checks](../ENG-18/checks.md), as they stand at the commit an implementation ticket pins for this file. One departure, on the Now view only: F9 says nothing is preselected, and F48 preselects a pair in one case (D7). On the Now view, "the Tickets tab" reads as the Authorize section, "Authorize selected" is the bar's "Authorize N" button, and no filter can hide a ticked ticket.
+- **Bulk authorize**: F8 to F11 of `specs/ENG-18/` [checks](../ENG-18/checks.md), as they stand at the commit an implementation ticket pins for this file. One departure, on the Now view only: F9 says nothing is preselected, and F48 preselects a pair in one case (D7). On the Now view, "the Tickets tab" reads as the Authorize section, "Authorize selected" is the bar's "Authorize N" button, and no filter but the project picker (F53) can hide a ticked ticket.
 - **Constraints**:
   - The block writes only the gate (F18) and the triage status (F22), as the viewer (binding).
   - The block never writes a `Runner` and `Route` pair that `docs/schema.md` does not allow (binding).
@@ -143,6 +149,14 @@ Added by the ENG-24 amendment:
 | F48 | "Authorize N" pressed (D7) | The panel of `specs/ENG-18/` F9 opens inside the block. The one exception to F9: when every ticked ticket has the same recommendation, no ticked ticket has a different `Route`, and the recommendation pairs with the Runner they share, or with Claude when none has one, that pair is preselected. Otherwise nothing is | A preselection from the first ticked ticket; a `Route` replaced without the owner choosing it | automated test | worker |
 | F49 | A single gate open, then a second row ticked; `A` and `Enter` on an Authorize row with two or more ticked; then unticked down to one (D11, D12) | The gate closes and the rows' "Authorize" buttons are hidden. `A` and `Enter` open the bulk panel and do not write. With fewer than two ticked the buttons return, and `A` and `Enter` follow F17 and F15 | Two panels open at once; `Enter` twice writing several tickets | automated test where the rule is outside React, owner in Notion | worker; owner |
 | F50 | The bulk panel open: "Cancel" or `Esc`; `J` or `K`; fewer than two rows left ticked; a write in progress | "Cancel" and `Esc` close it and keep the ticks. Moving the selection changes neither the panel nor the ticks. Below two ticked, the panel closes, unless a write is in progress or it is showing the result of one (`specs/ENG-18/` F11). During a write, "Cancel", `Esc`, "Clear", the checkboxes and `X` do nothing | A failure report closed by the tickets leaving the list; ticks changed while writing | automated test where the rule is outside React, owner in Notion | worker; owner |
+
+Added by the ENG-58 amendment. Fixture P and the decisions are in [ENG-18](../ENG-18/spec.md#the-eng-58-amendment-choosing-a-project):
+
+| Id | Input | Expected output | Wrong version it catches | Evidence type | Owner |
+| --- | --- | --- | --- | --- | --- |
+| F51 | Fixture P, Now, Alpha chosen (`specs/ENG-18/` D11, D14) | The strip, Needs you, Running and Up next cover Alpha only: ENG-101 and ENG-103 under Authorize, nothing under Agent blocked, Merge or Triage. The keys move over shown rows. ENG-103 still reads "after ENG-104" | A strip that counts every project; a blocker filtered out and shown as unknown | automated test | worker; owner for the keys |
+| F52 | Fixture P, Alpha; then All projects (`specs/ENG-18/` D14) | "4 more need you outside this project.", counting the Needs you rows the picker hides ("1 more needs you outside this project."); no line when it is zero or under All projects. With nothing for Alpha, "Nothing is waiting on you." and the line both show | A count of hidden tickets rather than of rows that need the owner | automated test, screenshot | worker |
+| F53 | ENG-101 and ENG-102 ticked and the bulk panel open, then Alpha; a gate open on ENG-102, then Alpha; a write in progress (`specs/ENG-18/` D15) | ENG-102 is unticked, and with one tick left the bar and panel go (F47, F50). The gate on a hidden ticket closes. During a write the picker is disabled, and a result on screen stays | A hidden ticket written; a gate open on a row that is not shown | automated test where the rule is outside React, owner in Notion | worker; owner |
 
 - **Needs judgment**:
   - Whether the checkboxes, the bar and the bulk panel are usable on a phone and on a desktop (F45 to F50). The owner looks, in Notion.

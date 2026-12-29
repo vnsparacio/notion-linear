@@ -36,3 +36,18 @@ In `control-room/`: `npm ci`, `npm test`, `npm run check`. At the root: `node sc
 ## Release plan
 
 The owner merges, deploys with the steps in `control-room/README.md`, maps `Workstream` in Data access, then opens Tickets and Waves and compares a few tickets with the database. With Show All, a Done ticket in the database is listed (F23).
+
+## Added by the ENG-58 amendment
+
+Create these only after the amendment is merged.
+
+| Step | Ticket to create | Requirements | Can run alongside | How to reverse it |
+| --- | --- | --- | --- | --- |
+| 5 | Control room: the project picker, on Tickets and Waves | F24 to F35 | none | Revert and deploy |
+| 6 | Control room: the project picker on Now | `specs/ENG-15/` F51 to F53 | none; after step 5 and after bulk authorize on Now is merged | Revert and deploy |
+
+- **Write boundaries**: `control-room/` only. Until step 6 merges, Now ignores the picker, so deploy the two together.
+- **Trial first**: step 5 begins by deploying the new declaration and confirming that the relation ids match the project rows (F25) and that the approval is asked once. If either fails, stop and return to D9.
+- **Risk**: accepted by merging: the block reads the Projects rows, and a narrowed view hides work, which F52 counts. Unproven until the trial: the two points above, and `localStorage` in the frame.
+- **Validation commands**: as above.
+

@@ -44,3 +44,37 @@ Fixture W: the six tickets under Examples in [spec.md](spec.md#examples). ENG-12
 ## Needs judgment
 
 Whether the rows are dense enough and the three columns readable at the width of the owner's page. The owner looks, in Notion.
+
+## Added by the ENG-58 amendment
+
+Fixture P is under [Examples](spec.md#examples-1) in the amendment. A row marked D9 to D17 states the option in [spec.md](spec.md#decisions-1).
+
+With a project chosen, the rows above change as follows:
+
+- **Narrowed to that project's tickets:** F1 (groups and counts), F5 (a ticket matches the picker and every filter), F12, F13 and F14 (F27, F28) and F23.
+- **F4:** the picker is not one of the tab's filters. Show and the other three start as before, and a remembered project (D12) is already chosen.
+- **F6:** Now is still shown first. It is no longer unchanged: the picker narrows it (`specs/ENG-15/` F51, F52).
+- **F8:** the picker is a filter, so what it hides is deselected (F30).
+- **F15:** tickets are compared within one project, under All projects too (F29).
+- **No change:** F2, F3, F7, F9 to F11 and F16 to F22, read for the tickets shown. Blockers are still read from every loaded ticket.
+
+| Id | Input | Expected output | Wrong version it catches | Evidence type | Owner |
+| --- | --- | --- | --- | --- | --- |
+| F24 | Fixture P, the block opened (D10, D11) | One "Project" picker above the tab bar: "All projects", then each project that has a loaded ticket, by name, then "No project". The same choice holds on all three tabs and changing tab keeps it. Changing it writes nothing | A picker per tab; projects with no ticket listed | automated test, screenshot | worker |
+| F25 | The deployed block with Projects connected and `Name` mapped (D9) | Each ticket falls under the name of the project its `Project` relation points to. A renamed project shows its new name without a reload. The only new grant is `page.read` on the projects data source | A relation id and a row id that never match, so every ticket is unknown; an update or workspace grant | screenshot, code review of `index.ts` | worker for the review, owner in Notion |
+| F26 | Fixture P, Alpha, Tickets tab, then Workstream `docs` | "Backlog 2" with ENG-101 and ENG-103; then ENG-103 alone. ENG-103 still reads "after ENG-104". The Workstream, Priority and Runner choices come from Alpha's tickets, and a chosen value stays offered | ENG-104 shown as "unknown" because it was filtered out before the join | automated test | worker |
+| F27 | Fixture P, Alpha, Waves tab | ENG-101 in Can start now, ENG-103 in After one merge "after ENG-104", nothing in Started. Placement is computed from every loaded ticket, then narrowed | ENG-103 under Can start now because its blocker is in another project | automated test | worker |
+| F28 | Fixture P, All projects, then Alpha (D16) | "Width 2 · Depth 2", then "Width 1 · Depth 2". Width counts shown tickets only | Depth 1 for Alpha; width counting Beta | automated test | worker |
+| F29 | Fixture P, All projects; then ENG-102 moved to Alpha (D17) | No warning; then ENG-101 and ENG-102 name each other. It holds with Projects not connected, as long as `Project` is mapped | A warning across projects | automated test | worker |
+| F30 | Tickets tab, All projects, ENG-101 and ENG-102 ticked, then Alpha; a write in progress (D15) | ENG-102 is unticked and stays unticked on return to All projects. Under All projects, tickets of several projects can be authorized together. During a write the picker is disabled. A result already on screen stays | A hidden ticket authorized; the picker changed in the middle of a run | automated test | worker |
+| F31 | Alpha chosen, then the page reloaded (D12) | Alpha is chosen again, in the same browser. Nothing is written to Notion | A choice stored in a Notion property | automated test for the fallback rules, owner in Notion | worker, owner |
+| F32 | Fixture P, "No project" chosen; then every ticket given a project (D13) | ENG-106 alone; then no "No project" entry, and the block shows All projects | A ticket with no project listed nowhere | automated test | worker |
+
+Negative cases:
+
+| Id | Input | Expected output | Wrong version it catches | Evidence type | Owner |
+| --- | --- | --- | --- | --- | --- |
+| F33 | Projects not connected, `Name` unmapped, unreadable, loading or failed (D9) | No picker, every ticket, and the line in [spec.md](spec.md#failure-states-1) (none while loading). Projects never holds back the tickets | Now left on "Loading tickets…" or an error because Projects failed | automated test for the rules, screenshot | worker |
+| F34 | `Project` not mapped on Tickets | No picker, every ticket, and its line. The column is optional | `Project` made a required column | automated test, screenshot | worker |
+| F35 | A project row the viewer cannot read; a remembered project with no loaded ticket; `localStorage` that throws | "Unknown project"; All projects; All projects and no error | A blank block; an empty view for a project that no longer exists; a restored choice discarded before the tickets have loaded | automated test | worker |
+
