@@ -12,6 +12,10 @@
 // `changed` is whether the spec on main differs from the pin. `findings` are confirmed review
 // findings still open. A ticket that needs no spec says so: "spec": {"required": false}.
 // Without either, the spec counts as missing and the pull request is held.
+//
+// `reason` is one exact word for a decision that stands. When the review policy changes `next`,
+// it is every policy reason, joined with "; ". A fix for a finding reads "finding: F2" and may
+// have no unresolved thread. --json has the same reasons as a list.
 import { execFile } from 'node:child_process';
 import { fstatSync, readFileSync } from 'node:fs';
 import { text } from 'node:stream/consumers';

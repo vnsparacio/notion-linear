@@ -29,7 +29,7 @@ In Review -- owner wants changes --> Rework -- next agent: address review --> In
 In Review -- owner merges --> Done
 ```
 
-- **In Review** means "owner, look at this". In a repository with CI and a review bot, only the dispatcher sets it, after `scripts/pr-status.mjs` reports the PR merge-ready. In a repository without that script, such as this one, the worker sets it when the PR is open.
+- **In Review** means "owner, look at this". In a repository with CI and a review bot, only the dispatcher sets it, after `scripts/pr-status.mjs` reports the PR merge-ready. In a repository without that script, the worker sets it when the PR is open.
 - **Blocked**: the agent ticks `Agent blocked`, writes the reason and the exact owner action in `Agent status` and the Workpad, and stops. It shows up in the Needs me view.
 - **Done**: set by the merge once Notion's GitHub pull requests property is connected. Until that is confirmed, the dispatcher sets Done for a merged PR.
 
