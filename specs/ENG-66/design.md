@@ -2,7 +2,7 @@
 
 > Owner's test: which component owns this? What breaks for old clients? What new dependency is accepted?
 
-This follows the recommended answers to [D1 to D6](spec.md#decisions), which are open.
+This follows the answers to [D1 to D6](spec.md#decisions).
 
 ## State owner
 

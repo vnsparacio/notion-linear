@@ -2,7 +2,7 @@
 
 > Owner's test: can each step be reversed? Which tickets may run together? Which choices may the worker make?
 
-No ticket is created before the owner has merged this spec, and no id that rests on an open [decision](spec.md#decisions) is built before it is answered.
+No ticket is created before the owner has merged this spec. All six [decisions](spec.md#decisions) are recorded.
 
 ## Work order
 
@@ -16,7 +16,6 @@ No ticket is created before the owner has merged this spec, and no id that rests
 
 ## Dependencies
 
-- D1 to D6 answered.
 - ENG-60 merged, for the form of a `gate` line (D6, option a). ENG-62 is not needed to build or test; until it is merged, authorized to merged reads "0 of m".
 - ENG-57 need not be merged. Under D5 (a) its closed rows are not authorized.
 
@@ -43,4 +42,4 @@ As in the design. The worker may choose differently on: the script's arguments, 
 
 ## Release plan
 
-Merge. The owner says `insights` once, compares one route with what they remember, and says what is missing.
+Merge. The owner says `insights` once, compares the reply with the script's output in that session, compares one route with what they remember, and says what is missing.
