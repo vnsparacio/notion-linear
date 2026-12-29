@@ -83,7 +83,9 @@ export function dispatchable(t: Ticket, byId: Map<string, Ticket>) {
 }
 
 function keyNumber(t: Ticket) {
-  const n = Number(t.key.replace(/^\D+/, ""))
+  // Number("") is 0, so a ticket with no key would sort first, not last.
+  const digits = t.key.replace(/^\D+/, "")
+  const n = digits ? Number(digits) : NaN
   return Number.isFinite(n) ? n : Number.MAX_SAFE_INTEGER
 }
 
@@ -106,11 +108,20 @@ export type Queue = {
   triage: Ticket[]
 }
 
+/**
+ * A ticked `Agent blocked` is unanswered in any status but Rework. Moving a
+ * blocked ticket to Rework is one of the owner's two ways to answer it
+ * (tracker.md, Blocked), and the dispatcher then launches a fix round.
+ */
+export function awaitsAnswer(t: Ticket) {
+  return t.agentBlocked && t.status !== "Rework"
+}
+
 /** Everything that is the owner's turn, in the order that unblocks agents. */
 export function needsYou(tickets: Ticket[]): Queue {
   const open = tickets.filter((t) => !isClosed(t))
   return {
-    blocked: open.filter((t) => t.agentBlocked).sort(oldestFirst),
+    blocked: open.filter(awaitsAnswer).sort(oldestFirst),
     merge: open
       .filter((t) => t.status === "In Review" && !t.agentBlocked)
       .sort(oldestFirst),
@@ -127,7 +138,10 @@ export function queueLength(q: Queue) {
   return q.blocked.length + q.merge.length + q.authorize.length + q.triage.length
 }
 
-/** Tickets a worker holds right now. */
+/**
+ * Tickets in progress. The block does not read `Writer`, so a ticket released
+ * at a mid-ticket stop still shows here until its status changes.
+ */
 export function running(tickets: Ticket[]) {
   return tickets
     .filter(
@@ -137,13 +151,16 @@ export function running(tickets: Ticket[]) {
     .sort(oldestFirst)
 }
 
-/** Authorized tickets waiting for a worker, in dispatch order. */
+/**
+ * Tickets waiting for a worker, in dispatch order. One that the gate would
+ * refuse is listed too, with the reason from `waitReason`.
+ */
 export function upNext(tickets: Ticket[]) {
   return tickets
     .filter(
       (t) =>
         (t.status === "Ready for Agent" || t.status === "Rework") &&
-        !t.agentBlocked
+        !awaitsAnswer(t)
     )
     .sort((a, b) => {
       // Rework first: the owner already asked for it.

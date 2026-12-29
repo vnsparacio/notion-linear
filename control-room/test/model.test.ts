@@ -106,6 +106,30 @@ test("the queue is sectioned by the owner's action", () => {
   assert.deepEqual(running(ts).map((t) => t.key), ["ENG-8"])
 })
 
+test("a blocked ticket moved to Rework is answered, and queued for a fix round", () => {
+  const answered = ticket({
+    key: "ENG-1",
+    status: "Rework",
+    agentBlocked: true,
+    authorized: true,
+    runner: "Claude",
+    route: "standard",
+  })
+  const unanswered = ticket({ key: "ENG-2", status: "Ready for Agent", agentBlocked: true })
+  const ts = [answered, unanswered]
+  assert.deepEqual(needsYou(ts).blocked.map((t) => t.key), ["ENG-2"])
+  assert.deepEqual(upNext(ts).map((t) => t.key), ["ENG-1"])
+  assert.equal(waitReason(answered, index(ts)), "Fix round, waiting for a worker")
+})
+
+test("a ticket with no Ticket ID sorts after numbered ones of the same priority", () => {
+  const ts = [
+    ticket({ id: "a", key: "", status: "Backlog", priority: "High" }),
+    ticket({ id: "b", key: "ENG-9", status: "Backlog", priority: "High" }),
+  ]
+  assert.deepEqual(needsYou(ts).authorize.map((t) => t.id), ["b", "a"])
+})
+
 test("rework goes ahead of new work in the dispatch order", () => {
   const ts = [
     ticket({ key: "ENG-1", status: "Ready for Agent", priority: "Urgent" }),

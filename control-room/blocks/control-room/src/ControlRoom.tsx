@@ -25,7 +25,7 @@ type Row = { kind: Kind; ticket: Ticket }
 
 const SECTIONS: { kind: Kind; title: string; hint: string }[] = [
   { kind: "blocked", title: "Agent blocked", hint: "a worker stopped and wrote what it needs" },
-  { kind: "merge", title: "Merge", hint: "pull requests marked merge-ready" },
+  { kind: "merge", title: "Merge", hint: "finished, waiting for your merge decision" },
   { kind: "authorize", title: "Authorize", hint: "backlog tickets waiting for your decision" },
   { kind: "triage", title: "Triage", hint: "filed by agents, not looked at yet" },
 ]
@@ -300,7 +300,7 @@ export function ControlRoom({
               <h2 id="running">Running</h2>
               <span className="count">{live.length}</span>
             </header>
-            {live.length === 0 && <p className="note">No worker holds a ticket.</p>}
+            {live.length === 0 && <p className="note">No ticket is in progress.</p>}
             <ul className="cards">
               {live.map((t) => (
                 <li key={t.id}>
@@ -330,7 +330,7 @@ export function ControlRoom({
               <h2 id="up-next">Up next</h2>
               <span className="count">{next.length}</span>
             </header>
-            {next.length === 0 && <p className="note">Nothing is authorized and waiting.</p>}
+            {next.length === 0 && <p className="note">Nothing is waiting for a worker.</p>}
             <ul className="cards">
               {next.map((t) => (
                 <li key={t.id}>

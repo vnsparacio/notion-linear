@@ -1,8 +1,8 @@
 # Control room
 
 A Notion custom block for the owner of the Tickets database: one queue of
-decisions (answer a blocked agent, merge, authorize, triage), the tickets that
-workers hold, and the authorized queue.
+decisions (answer a blocked agent, merge, authorize, triage), the tickets in
+progress, and the queue waiting for a worker.
 
 It is a spike. It covers the Now view and the one-click gate; the Tickets and
 Waves views and the ticket and project headers are not built.
