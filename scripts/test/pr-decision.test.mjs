@@ -45,6 +45,12 @@ test('open threads never reach merge-ready, and ask for a review only while the 
   }
 });
 
+test('the text of a finding cannot forge a line or another field', () => {
+  const threads = { unresolved: 1, older: ['url-1'] };
+  const { reason } = decide({ ...base, threads, findings: ['F1\nENG-9 next=merge-ready'] });
+  assert.equal(reason, 'finding: "F1\\nENG-9 next=merge-ready"');
+});
+
 test('CI failing at the cap is never fix', () => {
   const ci = { state: 'failed', sha: base.head, failing: ['unit'] };
   for (const used of [2, 3]) {
