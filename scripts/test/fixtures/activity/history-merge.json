@@ -1,0 +1,18 @@
+{
+  "type": "changes",
+  "start_time": "2026-12-29T17:00:00.000Z",
+  "end_time": "2026-12-29T17:02:00.000Z",
+  "authors": [],
+  "changes": [
+    {
+      "contributors": [{ "source_name": "GitHub (Workspace)" }],
+      "first_edit_time": "2026-12-29T17:01:25.946Z",
+      "last_edit_time": "2026-12-29T17:01:25.946Z",
+      "type": "properties",
+      "action": "edited",
+      "title": "A ticket",
+      "before": { "Status": "In Progress" },
+      "after": { "Status": "Done" }
+    }
+  ]
+}

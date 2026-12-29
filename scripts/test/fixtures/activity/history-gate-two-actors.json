@@ -1,0 +1,21 @@
+{
+  "type": "changes",
+  "start_time": "2026-12-29T20:13:30.000Z",
+  "end_time": "2026-12-29T20:22:50.000Z",
+  "authors": [{ "url": "user://someone", "name": "Someone" }],
+  "changes": [
+    {
+      "contributors": [
+        { "author": "user://someone" },
+        { "author": "user://someone", "source": "mcp", "source_name": "Claude" }
+      ],
+      "first_edit_time": "2026-12-29T20:13:41.253Z",
+      "last_edit_time": "2026-12-29T20:21:23.246Z",
+      "type": "properties",
+      "action": "edited",
+      "title": "A ticket",
+      "before": { "Authorized": "__NO__", "Updated": "2026-12-29T20:13:11.756Z", "Status": "Backlog", "Route": null, "Runner": null },
+      "after": { "Authorized": "__YES__", "Updated": "2026-12-29T20:21:23.204Z", "Status": "Ready for Agent", "Route": "standard", "Runner": "Claude" }
+    }
+  ]
+}
