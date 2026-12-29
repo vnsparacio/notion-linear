@@ -2,9 +2,10 @@ import { NotionDataSource } from "@notionhq/custom-blocks/data-sources"
 import type { NotionPage } from "@notionhq/custom-blocks/pages"
 import { useEffect, useMemo, useState } from "react"
 import { ControlRoom } from "./ControlRoom"
-import { connect, feedsFor, freshFeeds, readLoad, rowsToShow } from "./load"
+import { connect, feedsFor, freshFeeds, isMapped, readLoad, rowsToShow } from "./load"
 import type { Ticket } from "./model"
 import { readTicket, REQUIRED } from "./notion"
+import { TabbedView, TABS, type Tab } from "./Tabs"
 
 const source = NotionDataSource.fromKey("tickets")
 // One live query for every ticket. Blockers are joined in the browser, because
@@ -23,6 +24,8 @@ export function App() {
     [attempt]
   )
   const { binding, result } = feedsFor(feeds, attempt)
+  const [tab, setTab] = useState<Tab>(TABS[0])
+  const workstreamMapped = isMapped(binding, "workstream")
 
   const loaded = useMemo(() => {
     const tickets: Ticket[] = []
@@ -38,8 +41,9 @@ export function App() {
       pages,
       count: result.items.length,
       hasMore: result.hasMore,
+      workstreamMapped,
     }
-  }, [result.items, result.hasMore])
+  }, [result.items, result.hasMore, workstreamMapped])
 
   // The last good load stays on screen while a later one fails or is retried.
   const load = readLoad(binding, result, REQUIRED, loaded)
@@ -49,6 +53,7 @@ export function App() {
 
   const unreadable = shown ? shown.count - shown.tickets.length : 0
   // Keep these in place: ControlRoom holds the selection and the open gate.
+  // What stands above the tab bar is said on every tab.
   return (
     <>
       {load.phase === "loading" && <p className="note">Loading tickets…</p>}
@@ -90,13 +95,21 @@ export function App() {
           because you cannot read its title or status.
         </p>
       )}
-      {shown && (
-        <ControlRoom
-          tickets={shown.tickets}
-          pages={shown.pages}
-          readOnly={load.phase !== "ready"}
-        />
-      )}
+      <TabbedView
+        tab={tab}
+        onSelect={setTab}
+        ready={shown !== null}
+        workstreamMapped={shown?.workstreamMapped ?? false}
+        now={
+          shown && (
+            <ControlRoom
+              tickets={shown.tickets}
+              pages={shown.pages}
+              readOnly={load.phase !== "ready"}
+            />
+          )
+        }
+      />
     </>
   )
 }

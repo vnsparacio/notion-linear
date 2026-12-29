@@ -45,6 +45,15 @@ export function connect(
   }
 }
 
+/** Whether an optional column is mapped under Data access. */
+export function isMapped(binding: Binding, key: string) {
+  return (
+    binding.status === "success" &&
+    binding.type === "available" &&
+    Boolean(binding.getPropertyByKey(key))
+  )
+}
+
 export type Load<T> =
   | { phase: "loading" }
   | { phase: "error"; message: string }

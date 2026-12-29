@@ -36,6 +36,7 @@ worker.customBlock("controlRoom", {
         risk: { name: "Risk", type: "select" },
         source: { name: "Source", type: "select" },
         pr: { name: "PR", type: "url" },
+        workstream: { name: "Workstream", type: "select" },
       },
     },
   },
