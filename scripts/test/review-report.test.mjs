@@ -26,19 +26,35 @@ test('the head report that needs the owner and has no finding gives its risks', 
   assert.deepEqual(ownerRisks([by(BOT, report({ findings: 'None.' }))], HEAD), EXPECTED);
 });
 
-test('only the authors that the dispatch skill trusts count', () => {
-  for (const role of ['OWNER', 'MEMBER', 'COLLABORATOR']) {
-    assert.deepEqual(ownerRisks([by(person(role))], HEAD), EXPECTED, role);
-  }
-  for (const author of [
+test('only the report of the review job counts', () => {
+  const withRole = [
+    person('OWNER'), person('MEMBER'), person('COLLABORATOR'), person('OWNER', 'github-actions[bot]'),
+    { user: { login: 'other[bot]', type: 'Bot' }, author_association: 'COLLABORATOR' },
+  ];
+  const outsiders = [
     person('NONE'), person('CONTRIBUTOR'), person('FIRST_TIME_CONTRIBUTOR'), person(undefined),
     person('NONE', 'github-actions'), person('NONE', 'github-actions[bot]'),
     { user: { login: 'other[bot]', type: 'Bot' }, author_association: 'NONE' },
     { user: null, author_association: 'NONE' },
-  ]) {
+  ];
+  for (const author of [...withRole, ...outsiders]) {
     assert.equal(ownerRisks([by(author)], HEAD), null, JSON.stringify(author));
-    // Nor can an untrusted report replace a trusted one.
+  }
+  // An outsider's report is ignored: it cannot replace the review job's.
+  for (const author of outsiders) {
     assert.deepEqual(ownerRisks([by(BOT), by(author, report({ outcome: 'blocked' }))], HEAD), EXPECTED);
+  }
+});
+
+// The owner's account also posts for local agent sessions, so its report never gives the risks.
+// It can take them away: a newer report from an account with a role may hold a finding.
+test('a newer report from an account with a role withdraws the review job\'s', () => {
+  for (const role of ['OWNER', 'MEMBER', 'COLLABORATOR']) {
+    for (const body of [report(), report({ outcome: 'blocked', findings: FINDING }), report({ outcome: 'clean' })]) {
+      assert.equal(ownerRisks([by(BOT), by(person(role), body)], HEAD), null, role);
+    }
+    assert.deepEqual(ownerRisks([by(person(role)), by(BOT)], HEAD), EXPECTED, role);
+    assert.deepEqual(ownerRisks([by(BOT), by(person(role), 'A later comment that is no report')], HEAD), EXPECTED, role);
   }
 });
 
