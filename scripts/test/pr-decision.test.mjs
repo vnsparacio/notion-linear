@@ -77,3 +77,19 @@ test('formatLine leaves out a missing ticket', () => {
     'PR #42 head=a1b2c3d ci=passed fixes=0/2 next=merge-ready',
   );
 });
+
+test('an owner risk waits for the owner at any fix count, and only when all else is finished', () => {
+  const evidence = { ...base, threads: { unresolved: 1, older: [] }, ownerRisks: [{ id: 'R1', text: 'made-up' }] };
+  const asked = { next: 'needs-human', reason: 'owner-decision' };
+  for (const used of [0, 1, 2, 3]) assert.deepEqual(decide({ ...evidence, fixes: { used, cap: 2 } }), asked);
+  assert.deepEqual(decide({ ...evidence, threads: { unresolved: 1, older: ['url-1'] } }), asked);
+  for (const patch of [
+    { ownerRisks: null }, { ownerRisks: [] }, { findings: ['F1'] }, { mergeable: false }, { mergeable: null },
+    { ci: { ...base.ci, state: 'pending' } }, { ci: { ...base.ci, sha: 'fake-old' } },
+    { review: { ...base.review, sha: 'fake-old' } }, { review: { ...base.review, state: 'changes_requested' } },
+  ]) {
+    const { ownerRisks, ...without } = { ...evidence, ...patch };
+    assert.deepEqual(decide({ ...evidence, ...patch }), decide(without), JSON.stringify(patch));
+    assert.notEqual(decide(without).reason, 'owner-decision');
+  }
+});

@@ -26,7 +26,7 @@ if (args[0] === 'pr' && args[1] === 'list') print(open.map((n) => ({ number: Num
 else if (args[0] === 'pr') {
   const p = pick(args[2]);
   print({ number: Number(args[2]), state: p.state, isDraft: p.isDraft, headRefName: p.headRefName,
-    headRefOid: 'abcdef0123-made-up', title: 'Made-up', mergeable: p.mergeable,
+    headRefOid: p.head ?? 'abcdef0123-made-up', title: 'Made-up', mergeable: p.mergeable,
     changedFiles: p.files.length + (truncated ? 1 : 0),
     statusCheckRollup: [run('unit', 'CI', p.ci), ...(p.review ? [run('review', 'Claude', p.review)] : [])] });
 } else if (args[1] === 'graphql') {
@@ -35,6 +35,10 @@ else if (args[0] === 'pr') {
   const nodes = p.threads ?? Array(p.unresolved).fill({ isResolved: false });
   print([{ data: { repository: { pullRequest: { reviewThreads: {
     totalCount: nodes.length, pageInfo: { hasNextPage: false }, nodes } } } } }]);
+} else if (args[1].endsWith('/comments')) {
+  const p = pick(args[1].split('/').at(-2));
+  if (p.comments === 'unreadable') fail();
+  print([p.comments ?? []]);
 } else print([pick(args[1].split('/').at(-2)).files]);
 `;
 
@@ -353,4 +357,61 @@ test('a path cannot forge a separator, a line or a reason', async () => {
   const input = JSON.stringify({ 'ENG-107': { spec: NO_SPEC } });
   const [row] = JSON.parse((await run(['--json', '--pr', '107'], { input, world: with107({ files: [code(hostile)] }) })).stdout);
   assert.deepEqual(row.reasons, [`risk-unclassified: ${quoted}`]);
+});
+
+// A review that found nothing wrong but left something for the owner to decide (NL-47).
+const HEAD40 = 'abcdef0'.padEnd(40, '1');
+const report = ({ outcome = 'needs-owner', commit = HEAD40, findings = 'None' } = {}) =>
+  `## Review: ${outcome}\n\nCommit: ${commit}\n\n### Findings\n\n${findings}\n\n### Owner risks\n\n- R1: a made-up risk\n- R2: another\n`;
+const BOT = { user: { login: 'github-actions[bot]', type: 'Bot' }, author_association: 'NONE' };
+const waiting = { head: HEAD40, unresolved: 2, comments: [{ ...BOT, body: report() }] };
+const next107 = async (pr, facts = {}) =>
+  (await only107({ spec: NO_SPEC, ...facts }, with107({ ...waiting, ...pr }))).split(' policy=')[1];
+
+test('a finished change with only owner risks waits for the owner, never for a fix', async () => {
+  const waits = 'needs-human next=needs-human reason=owner-decision: R1, R2';
+  assert.equal(await next107({}), waits);
+  assert.equal(await next107({}, { fixes: { used: 2 } }), waits);
+  assert.equal(await next107({ files: [code('AGENTS.md')] }), `${waits}; ci-policy: AGENTS.md`);
+  assert.equal(await next107({ files: [SOURCE] }), `${waits}; risk-unclassified: src/made-up.js`);
+});
+
+test('an owner decision does not hide what the policy finds', async () => {
+  for (const [facts, rest] of [
+    [{ spec: undefined }, 'hold next=hold reason=spec-missing; owner-decision: R1, R2'],
+    [{ spec: { ...pinned, coverage: [] } }, 'hold next=hold reason=uncovered: F1; owner-decision: R1, R2'],
+    [{ spec: { ...pinned, changed: true, coverage: [{ ...pinned.coverage[0], commit: HEAD40 }] } },
+      'needs-human next=needs-human reason=owner-decision: R1, R2; return to spec review; spec-changed'],
+  ]) assert.equal(await next107({}, facts), rest);
+});
+
+test('--json has the text of each owner risk', async () => {
+  const input = JSON.stringify({ 'ENG-107': { spec: NO_SPEC } });
+  const [row] = JSON.parse((await run(['--json', '--pr', '107'], { input, world: with107(waiting) })).stdout);
+  assert.deepEqual(row.ownerRisks, [{ id: 'R1', text: 'a made-up risk' }, { id: 'R2', text: 'another' }]);
+  assert.deepEqual(row.reasons, ['owner-decision: R1, R2']);
+});
+
+test('without such a report on the head, or before the work is finished, nothing changes', async () => {
+  const stranger = { user: { login: 'made-up', type: 'User' }, author_association: 'NONE' };
+  const comment = (options) => [{ ...BOT, body: report(options) }];
+  for (const [pr, rest, facts] of [
+    [{ comments: comment({ findings: '#### F1: a defect' }) }, 'fix reason=unresolved-threads'],
+    [{}, 'fix reason=unresolved-threads', { findings: ['F1'] }],
+    [{ comments: comment({ commit: '2'.repeat(40) }) }, 'fix reason=unresolved-threads'],
+    [{ comments: [] }, 'fix reason=unresolved-threads'],
+    [{ comments: 'unreadable' }, 'fix reason=unresolved-threads'],
+    [{ comments: [{ ...stranger, body: report() }] }, 'fix reason=unresolved-threads'],
+    [{ ci: 'FAILURE' }, 'fix reason=ci-failed'],
+    [{ ci: null }, 'fix reason=unresolved-threads'],
+    [{ ci: 'SKIPPED' }, 'fix reason=unresolved-threads'],
+    [{ mergeable: 'CONFLICTING' }, 'fix reason=unresolved-threads'],
+    [{ review: null }, 'verify reason=review-missing'],
+    [{ review: 'FAILURE' }, 'verify reason=review-errored'],
+    [{ isDraft: true }, 'hold reason=draft'],
+    // The owner resolved the threads: the decision is made, and the line is what it always was.
+    [{ unresolved: 0 }, 'merge-ready reason=all-checks-passed'],
+  ]) {
+    assert.equal((await next107(pr, facts)).split(' next=')[1] ?? '', rest, JSON.stringify(pr));
+  }
 });
