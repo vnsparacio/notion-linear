@@ -65,4 +65,6 @@ Nothing about a ticket's state may live only in one tool's chat history.
 
 ## Commands
 
-See the table in `AGENTS.md`. Claude: `/work-ticket ENG-12`, `/decompose ...`, `/address-review ENG-12`, `/handoff`, `/dispatch`. Codex: the same words in plain text.
+See the table in `AGENTS.md`. Claude: `/work-ticket ENG-12`, `/decompose ...`, `/spec ENG-12`, `/address-review ENG-12`, `/handoff`, `/dispatch`. Codex: the same words in plain text.
+
+`spec` drafts the spec that new behavior needs before its tickets are created: `docs/playbooks/spec.md`.

@@ -61,6 +61,7 @@ In Claude Code these are slash commands; in Codex, say them in plain words and f
 | `resume`, at the start of any session | `docs/playbooks/handoff.md`, Start of session |
 | `work ticket ENG-12` | `docs/playbooks/work-ticket.md` |
 | `decompose <notes>` | `docs/playbooks/decompose.md` |
+| `spec ENG-12` | `docs/playbooks/spec.md` |
 | `address review ENG-12` | `docs/playbooks/address-review.md` |
 | `handoff`, before stopping | `docs/playbooks/handoff.md`, End of session |
 

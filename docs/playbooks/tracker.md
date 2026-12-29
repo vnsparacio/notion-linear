@@ -57,7 +57,9 @@ One run at a time writes to a ticket: its row, its Workpad and its branch. `Writ
 
 **Your run id.** Make one when you start, such as `date -u +%Y%m%dT%H%M%SZ-$RANDOM`, and never reuse another run's. Keep it with your claim generation in `.scratch/claim`. Compare against that copy, not against the Workpad, which another run may have updated.
 
-**Read the claim** without fetching the page: rows mode on the Tickets data source, filtered on `Ticket ID` as in Find a ticket, with `filter_properties` set to `["Ticket ID", "Writer", "Claim generation"]`. An empty `Claim generation` is left out of the result and counts as 0.
+**Read the claim** without fetching the page: rows mode on the Tickets data source, filtered on `Ticket ID` as in Find a ticket, with `filter_properties` set to `["Ticket ID", "Writer", "Claim generation", "Spec", "Spec revision"]`. An empty `Claim generation` is left out of the result and counts as 0.
+
+`Spec` and `Spec revision` say what to build, not who holds the ticket. If either differs from the value you started with, the owner has changed the approved revision: stop building and repeat the pin check in [work-ticket.md](work-ticket.md#pin-check).
 
 **To claim:**
 
@@ -144,6 +146,7 @@ Create a page whose parent is the Tickets data source. Never omit the parent.
 - `Status`: `Backlog`
 - `Source`: `Worker follow-up`
 - `Blocked by`: only real dependencies
+- `Spec` and `Spec revision`: the pinned spec and the ids that cover the work, as in [decompose.md](decompose.md#spec-and-requirement-ids). If the work needs a spec and none is merged, leave both empty and make the follow-up the spec ticket, not the implementation
 - Leave `Authorized`, `Runner` and `Route` unset. Put a recommended route in the body.
 
 Body: the same headings as the Ticket template (Goal, Scope and exclusions, Acceptance checks, Validation, Dependencies and routing, Workpad).
