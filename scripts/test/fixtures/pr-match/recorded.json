@@ -1,0 +1,12 @@
+{
+  "61": { "state": "MERGED", "isCrossRepository": false, "headRefName": "eng-24-now-view-amendment",
+    "title": "ENG-24: Spec: bulk authorize on the Now view, the gate opens on the recommended route, and a failed load can be retried (amends ENG-15)" },
+  "75": { "state": "MERGED", "isCrossRepository": false, "headRefName": "eng-54-ticket-header-access",
+    "title": "ENG-54: Spec: a ticket header that does not ask for access on every ticket (amends ENG-17)" },
+  "85": { "state": "MERGED", "isCrossRepository": false, "headRefName": "eng-43-bulk-authorize-now",
+    "title": "ENG-43: Now view: bulk authorize" },
+  "87": { "state": "MERGED", "isCrossRepository": false, "headRefName": "eng-65-status-follows-pr-spec",
+    "title": "ENG-65: Spec: a ticket's status follows its pull request, whoever opened it" },
+  "88": { "state": "MERGED", "isCrossRepository": false, "headRefName": "eng-60-activity-compose-script",
+    "title": "ENG-60: Activity timeline: the property and the script that composes it" }
+}
