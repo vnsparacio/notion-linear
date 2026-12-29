@@ -2,7 +2,10 @@
 // One status line per pull request, for the dispatcher. Reads GitHub through `gh`;
 // tracker facts are passed in, so it never talks to a tracker.
 //
-//   node scripts/pr-status.mjs [--pr <n>] [--json] [--tracker <file>]
+//   node scripts/pr-status.mjs [--pr <n>] [--json | --pr-status] [--tracker <file>]
+//
+// `--pr-status` adds a second line after each pull request's line: the value of the ticket's
+// `PR status` property, already in the inline code it is written as. Copy it as it is.
 //
 // Tracker facts come from the file, or from piped stdin, as JSON keyed by ticket id:
 //   {"ENG-12": {"fixes": {"used": 1}, "writerActive": false, "transfer": false,
@@ -28,6 +31,8 @@ import { ownerRisks } from './lib/review-report.mjs';
 import { classify } from './lib/risk.mjs';
 
 const FIX_CAP = 2;
+// The most characters the `PR status` value may have, its backticks included.
+const VALUE_LIMIT = 1500;
 
 const gh = async (args) =>
   (await promisify(execFile)('gh', args, { maxBuffer: 32 * 1024 * 1024 })).stdout;
@@ -165,6 +170,25 @@ function formatStatus({ ticket, pr, head, ci, fixes, risk, policy, next, reason 
   return ticket ? `${ticket} ${line}` : line;
 }
 
+// Inside inline code Notion keeps `_` and `*` and makes no link, but a backtick would end it.
+// The escape is the one `show` uses, so a quoted path still reads back as JSON.
+const code = (text) => `\`${text.replaceAll('`', '\\u0060')}\``;
+
+// The `PR status` value. Too long, it loses whole reasons from the end and says how many.
+function formatValue({ pr, head, ci, review, threads, fixes, risk, policy, next, reason, reasons }, checked) {
+  const start = `PR #${pr} head=${head?.slice(0, 7) ?? 'unknown'} checked=${checked} ci=${ci.state} `
+    + `review=${review.state} threads=${threads.unresolved} fixes=${fixes.used}/${fixes.cap} `
+    + `risk=${risk.class} policy=${policy} next=${next} reason=`;
+  const full = code(start + reason);
+  if (full.length <= VALUE_LIMIT) return full;
+  // `reason` is one reason that stands, or all of them joined. A path may hold "; " itself.
+  const parts = reason === reasons.join('; ') ? reasons : [reason];
+  const cut = (kept) => code(`${start}${parts.slice(0, kept).join('; ')}; +${parts.length - kept} more`);
+  let kept = parts.length - 1;
+  while (kept > 0 && cut(kept).length > VALUE_LIMIT) kept -= 1;
+  return cut(kept);
+}
+
 async function openPullRequests() {
   const listed = JSON.parse(await gh(['pr', 'list', '--state', 'open', '--limit', '1000', '--json', 'number']));
   return listed.map((pr) => pr.number).sort((a, b) => a - b);
@@ -172,8 +196,14 @@ async function openPullRequests() {
 
 async function main() {
   const { values } = parseArgs({
-    options: { pr: { type: 'string' }, json: { type: 'boolean' }, tracker: { type: 'string' } },
+    options: {
+      pr: { type: 'string' },
+      json: { type: 'boolean' },
+      'pr-status': { type: 'boolean' },
+      tracker: { type: 'string' },
+    },
   });
+  if (values.json && values['pr-status']) throw new Error('--json and --pr-status cannot be combined');
   if (values.pr !== undefined && !/^[1-9]\d*$/.test(values.pr)) {
     throw new Error('--pr takes a pull request number');
   }
@@ -183,10 +213,20 @@ async function main() {
 
   const numbers = values.pr === undefined ? await openPullRequests() : [Number(values.pr)];
   const rows = [];
-  for (const number of numbers) rows.push(await status(number, tracker));
+  const checked = [];
+  for (const number of numbers) {
+    // When GitHub was read, to the minute: the start of the read, so it is never too new.
+    checked.push(`${new Date().toISOString().slice(0, 16)}Z`);
+    rows.push(await status(number, tracker));
+  }
 
   if (values.json) console.log(JSON.stringify(rows, null, 2));
-  else for (const row of rows) console.log(formatStatus(row));
+  else {
+    for (const [i, row] of rows.entries()) {
+      console.log(formatStatus(row));
+      if (values['pr-status']) console.log(formatValue(row, checked[i]));
+    }
+  }
 }
 
 try {
