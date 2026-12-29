@@ -263,6 +263,19 @@ test('acceptance checks come from a spec on main, then from the pull request bod
   assert.match(flat, /weaker than what the pull request says it does is an owner risk/);
 });
 
+// The action fails the check of a run that ends over --max-turns, even after the report is
+// posted. A complete review of 5 files has used 32 turns, so it must fit before the wrap-up
+// turn, and the wrap-up needs room for the inline comments and the report.
+test('the review turn limit and the wrap-up turn in the prompt agree, with room between', () => {
+  const limit = Number(jobs.review.match(/^ +--max-turns (\d+)$/m)?.[1]);
+  const flat = prompt.replace(/\s+/g, ' ');
+  const stated = Number(flat.match(/You have (\d+) turns\./)?.[1]);
+  const postBy = Number(flat.match(/not done by turn (\d+),/)?.[1]);
+  assert.strictEqual(stated, limit, 'the prompt states the limit');
+  assert.ok(postBy > 32, `wrap-up turn ${postBy} would cut off a normal review`);
+  assert.ok(limit - postBy >= 15, `${limit - postBy} turns between the wrap-up turn and the limit`);
+});
+
 test('the limits of the job do not rule out a clean outcome', () => {
   const flat = prompt.replace(/\s+/g, ' ');
   assert.doesNotMatch(flat, /Otherwise acceptance checks are a missing input/);
