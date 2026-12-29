@@ -54,7 +54,7 @@ The worker may choose the script's language and layout, the form of the record, 
 - `node --test scripts/test/*.test.mjs` passes.
 - `node scripts/check-links.mjs` reports no broken link.
 - The ID search in `AGENTS.md`, Definition of done, finds nothing.
-- `git grep -n -i "closed history"` finds only decision log entries that say it no longer holds.
+- `git grep -n -i "closed history" -- . ':!specs/ENG-57'` finds only decision log entries that say it no longer holds.
 
 ## Release plan
 
