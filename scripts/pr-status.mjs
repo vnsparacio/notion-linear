@@ -15,14 +15,16 @@
 //
 // `reason` is one exact word for a decision that stands. When the review policy changes `next`,
 // it is every policy reason, joined with "; ". A fix for a finding reads "finding: F2" and may
-// have no unresolved thread. --json has the same reasons as a list.
+// have no unresolved thread. --json has the same reasons as a list. "owner-decision: R1" is a
+// finished change whose review left only risks to decide; `ownerRisks` in --json has their text.
 import { execFile } from 'node:child_process';
 import { fstatSync, readFileSync } from 'node:fs';
 import { text } from 'node:stream/consumers';
 import { parseArgs, promisify } from 'node:util';
 import { collect } from './lib/pr-evidence.mjs';
 import { decide } from './lib/pr-decision.mjs';
-import { applyPolicy } from './lib/review-policy.mjs';
+import { OWNER_DECISION, applyPolicy } from './lib/review-policy.mjs';
+import { ownerRisks } from './lib/review-report.mjs';
 import { classify } from './lib/risk.mjs';
 
 const FIX_CAP = 2;
@@ -136,14 +138,24 @@ async function riskOf(number) {
   }
 }
 
+// Comments that cannot be read leave the line as it is without a report.
+async function commentsOf(number) {
+  try {
+    return JSON.parse(await gh(['api', `repos/{owner}/{repo}/issues/${number}/comments`, '--paginate', '--slurp'])).flat();
+  } catch {
+    return null;
+  }
+}
+
 async function status(number, tracker) {
-  const [collected, risk] = await Promise.all([collect(number), riskOf(number)]);
+  const [collected, risk, comments] = await Promise.all([collect(number), riskOf(number), commentsOf(number)]);
   const facts = tracker[collected.ticket];
-  const evidence = withFacts(collected, facts);
+  const evidence = { ...withFacts(collected, facts), ownerRisks: ownerRisks(comments, collected.head) };
   const decision = decide(evidence);
   const { next, policy, reasons } = applyPolicy(evidence, decision, risk, facts?.spec);
   // The dispatcher matches on the reason of a decision that stands, so that one is printed alone.
-  const reason = next === decision.next ? decision.reason : reasons.join('; ');
+  const stands = next === decision.next && decision.reason !== OWNER_DECISION;
+  const reason = stands ? decision.reason : reasons.join('; ');
   return { ...evidence, spec: facts?.spec ?? null, risk, next, reason, policy, reasons };
 }
 
