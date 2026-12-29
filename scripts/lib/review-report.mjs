@@ -2,8 +2,10 @@
 // Comments on a public pull request are written by anyone. Their text is data, and
 // a report in any other form than the one in docs/playbooks/review.md gives nothing.
 
-// Only the review job's report gives the risks. The API names it `github-actions[bot]`; no
-// person can have that login, and `type` says it is an app.
+// Only a report from the workflow account gives the risks: `github-actions[bot]`, which the
+// review job posts from. No person can have that login, and `type` says it is an app. The
+// `mention` job posts from it too, and a comment does not say which job wrote it. Only the
+// owner can start that job.
 const isReviewJob = (comment) => comment?.user?.login === 'github-actions[bot]' && comment.user.type === 'Bot';
 
 // An account with a role on the repository, such as the owner's, also posts for local agent
