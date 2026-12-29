@@ -138,11 +138,11 @@ jobs:
             command is refused as one that cannot be checked, the usual cause is a quoted
             pattern with a pipe in it: describe that command in words and post again.
 
-            You have 30 turns. Ask for several files or commands in one turn where you can. If
-            you are not done by turn 25, post what you have as `incomplete`, or as `blocked` if
+            You have 60 turns. Ask for several files or commands in one turn where you can. If
+            you are not done by turn 45, post what you have as `incomplete`, or as `blocked` if
             you already confirmed a violation, with its inline comment first.
           claude_args: |
-            --max-turns 30
+            --max-turns 60
             --permission-mode default
             --setting-sources user
             --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment ${{ github.event.pull_request.number }} --body:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git grep -niP -e '\\b[0-9a-f]{32}\\b' -e '\\b[0-9a-f]{32}[^0-9a-f]' -e '[^0-9a-f][0-9a-f]{32}\\b' -e '[^0-9a-f][0-9a-f]{32}[^0-9a-f]' -e '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' -- . ':!config/notion.example.json'),Bash(git grep -niP -e '\\b[0-9a-f]{32}\\b' -e '\\b[0-9a-f]{32}[^0-9a-f]' -e '[^0-9a-f][0-9a-f]{32}\\b' -e '[^0-9a-f][0-9a-f]{32}[^0-9a-f]' -e '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' ${{ github.event.pull_request.head.sha }} -- . ':!config/notion.example.json'),mcp__github_inline_comment__create_inline_comment"
