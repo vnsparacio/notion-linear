@@ -67,7 +67,7 @@ Every ticket in Linear is an ordinary row in Tickets, under a project, with its 
 
 These follow the [Decisions](#decisions). The identifiers are invented.
 
-**A closed ticket.** `ABC-12` was finished in Linear in October, blocked `ABC-15`, and had three comments and one pull request. In Notion it is a row with `Status` Done, `Linear ID` `ABC-12`, its project, type and priority, `Linear created` and `Linear closed` dates, and `PR` set. `ABC-15` lists it under `Blocked by`. `Authorized`, `Runner` and `Route` are empty. Its body is the description, then a "Related" line, then a collapsed "Linear history" section, then an empty Workpad.
+**A closed ticket.** `ABC-12` was finished in Linear in October, blocked `ABC-15`, and had three comments and one pull request. In Notion it is a row with `Status` Done, `Linear ID` `ABC-12`, its project, type and priority, `Linear created` and `Linear closed` dates, and `PR` set. `ABC-15` lists it under `Blocked by`. `Authorized`, `Runner` and `Route` are empty. Its body is the description, then a "Linear project" line and a "Related" line, then a collapsed "Linear history" section, then an empty Workpad.
 
 **The Linear history section** opens with this line:
 
@@ -121,17 +121,23 @@ All are **decided**. On 2026-12-29 the owner was shown each question with its re
 | **Q11** | How are 459 bodies written? | (a) A script, with a Notion token that the owner creates for the two databases and revokes afterwards. Text is copied by code and compared by code. Needs a secret, and `AGENTS.md` prefers the connector. (b) An agent through the connector, as the plan assumes. No secret, but the agent has to retype about 1.74 million characters, over several sessions, and read them back. (c) As (b), with comments left out (Q2 (d)), about half the text | (a). Not yet tried: the trial proves it before anything else is written | (a) | the owner, in the session, 2026-12-29 | F10 |
 | **Q12** | What happens to NL-5 (move the open tickets) and NL-45 (find what damages a body; settle cross-reference tags; test images and other cases)? | (a) This spec replaces both, and the owner cancels them in Linear. From NL-45: tags are written as the plain identifier, the untested cases move to the trial, and the search for the cause is dropped, because Q7 (a) no longer stops on it. (b) Replace NL-5, keep NL-45 and finish it first. Finds the cause; delays the run. (c) Keep both and amend them. Two trackers then describe one job | (a) | (a) | the owner, in the session, 2026-12-29 | F9, F20 |
 
+### Answered later
+
+**Decided** too. The owner chose each option in a question dialog in the session. The owner gave no reasons; those in the table are the planner's.
+
+| Id | Question | Options and what each costs | Recommendation | Decision | Decided by | Requirements |
+| --- | --- | --- | --- | --- | --- | --- |
+| **P1** | With one Notion project for each team, what happens to a ticket's Linear project? 155 tickets have one: 128 in 7 projects of team A, 27 in 1 project of team B | (a) A line in the ticket body. Text, not a filter. (b) A new property on Tickets. Can be filtered; one more property on every ticket. (c) Drop it. Team A's 7 groups cannot be told apart in Notion | (a) | (a) | the owner, in the session, 2026-12-29 | F26 |
+| **P2** | Which Linear team does the fourth pair mean? The name the owner gave is not the name of a team in Linear | Confirm the team the planner proposed, or name another. A wrong guess would send its tickets to the wrong project | Confirm it | Confirmed. The team and the pairs are recorded on the ENG-57 ticket in Notion, not here | the owner, in the session, 2026-12-29 | F3 |
+
 ### Still open
 
 Not decided, and not to be assumed.
 
 | Id | What the owner still owes | Options and what each costs | Recommendation | Decision | Waits on it |
 | --- | --- | --- | --- | --- | --- |
-| **P1** | With one Notion project for each team, what happens to a ticket's Linear project? 155 tickets have one: 128 in 7 projects of team A, 27 in 1 project of team B. The Linear projects also hold descriptions, a milestone and 6 updates | (a) A "Linear project" line in the ticket body, and the project descriptions on the Notion project's page. Text, not a filter. (b) A `Workstream` option for each. Can be filtered; up to 8 more options for everyone. (c) Dropped. Team A's 7 groups cannot be told apart in Notion | (a) | open | F3, F9 |
-| **P2** | Confirm the pairs. One of the four team names the owner gave is not the name of a team in Linear | Linear has four teams and the owner gave four pairs, so one team is left over for that name. Taking it as meant is a guess about where its tickets go | Confirm it | open | F3 |
-| **P3** | Which Notion project rows are to be used, and the repository of each project | This repository's project has a row and a repository. The others are the owner's to name | none | open | F3 |
-
-P1 is best answered before this spec is merged, because the answer changes it. P2 and P3 are inputs to the dry run ([plan.md](plan.md#work-order), step 3).
+| **P3** | Which Notion project rows are to be used, and the repository of each project | This repository's project has a row and a repository. The other three are the owner's to name | Before the dry run | open. The owner chose to supply them later, before the dry run (in the session, 2026-12-29) | F3; the dry-run ticket, step 3 of [plan.md](plan.md#work-order), and so step 4 |
+| **P4** | What happens to what a Linear project itself holds: its descriptions and links, a milestone and 6 updates? P1 settled only the line on the ticket. The plan gives each Linear project its own row to put them in, and those rows are gone (Q5) | (a) On the page of the team's Notion project, under a heading for each Linear project; the updates are dropped, as the plan proposes. (b) The same, updates included. Longer page. (c) Dropped. They stay only in Linear | (a) | open | F9; the documentation ticket, step 1 |
 
 ### What stays open in the plan
 
