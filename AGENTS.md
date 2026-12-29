@@ -25,6 +25,7 @@ docs/decisions.md      decision log
 docs/symphony-notion-adapter.md   the Symphony adapter profile
 scripts/pr-status.mjs  one status line per open pull request: checks, risk, review policy, next step
 config/                notion.example.json; notion.local.json is git-ignored
+control-room/          the owner's Control room, a Notion custom block (spike); see its README
 .claude/               skills, the ticket-worker subagent, shared permissions
 ```
 

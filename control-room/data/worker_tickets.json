@@ -1,0 +1,411 @@
+{
+  "type": "worker",
+  "name": "Tickets (sample)",
+  "icon": "🎫",
+  "schema": {
+    "title": {
+      "name": "Title",
+      "type": "title"
+    },
+    "ticketId": {
+      "name": "Ticket ID",
+      "type": "unique_id"
+    },
+    "status": {
+      "name": "Status",
+      "type": "status",
+      "options": [
+        {
+          "id": "triage",
+          "name": "Triage"
+        },
+        {
+          "id": "watch",
+          "name": "Watch"
+        },
+        {
+          "id": "backlog",
+          "name": "Backlog"
+        },
+        {
+          "id": "ready-for-agent",
+          "name": "Ready for Agent"
+        },
+        {
+          "id": "in-progress",
+          "name": "In Progress"
+        },
+        {
+          "id": "rework",
+          "name": "Rework"
+        },
+        {
+          "id": "in-review",
+          "name": "In Review"
+        },
+        {
+          "id": "merging",
+          "name": "Merging"
+        },
+        {
+          "id": "done",
+          "name": "Done"
+        },
+        {
+          "id": "canceled",
+          "name": "Canceled"
+        },
+        {
+          "id": "duplicate",
+          "name": "Duplicate"
+        }
+      ],
+      "groups": [
+        {
+          "id": "to-do",
+          "name": "To-do",
+          "option_ids": [
+            "triage",
+            "watch",
+            "backlog",
+            "ready-for-agent"
+          ]
+        },
+        {
+          "id": "in-progress",
+          "name": "In progress",
+          "option_ids": [
+            "in-progress",
+            "rework",
+            "in-review",
+            "merging"
+          ]
+        },
+        {
+          "id": "complete",
+          "name": "Complete",
+          "option_ids": [
+            "done",
+            "canceled",
+            "duplicate"
+          ]
+        }
+      ]
+    },
+    "authorized": {
+      "name": "Authorized",
+      "type": "checkbox"
+    },
+    "runner": {
+      "name": "Runner",
+      "type": "select",
+      "options": [
+        {
+          "id": "claude",
+          "name": "Claude"
+        },
+        {
+          "id": "codex",
+          "name": "Codex"
+        },
+        {
+          "id": "local",
+          "name": "Local"
+        }
+      ]
+    },
+    "route": {
+      "name": "Route",
+      "type": "select",
+      "options": [
+        {
+          "id": "standard",
+          "name": "standard"
+        },
+        {
+          "id": "deep",
+          "name": "deep"
+        },
+        {
+          "id": "pi",
+          "name": "pi"
+        },
+        {
+          "id": "swift",
+          "name": "swift"
+        }
+      ]
+    },
+    "blockedBy": {
+      "name": "Blocked by",
+      "type": "relation",
+      "targetFile": "worker_tickets.json"
+    },
+    "agentStatus": {
+      "name": "Agent status",
+      "type": "rich_text"
+    },
+    "agentBlocked": {
+      "name": "Agent blocked",
+      "type": "checkbox"
+    },
+    "attempts": {
+      "name": "Attempts",
+      "type": "number"
+    },
+    "priority": {
+      "name": "Priority",
+      "type": "select",
+      "options": [
+        {
+          "id": "urgent",
+          "name": "Urgent"
+        },
+        {
+          "id": "high",
+          "name": "High"
+        },
+        {
+          "id": "medium",
+          "name": "Medium"
+        },
+        {
+          "id": "low",
+          "name": "Low"
+        }
+      ]
+    },
+    "risk": {
+      "name": "Risk",
+      "type": "select",
+      "options": [
+        {
+          "id": "low",
+          "name": "Low"
+        },
+        {
+          "id": "medium",
+          "name": "Medium"
+        },
+        {
+          "id": "high",
+          "name": "High"
+        }
+      ]
+    },
+    "source": {
+      "name": "Source",
+      "type": "select",
+      "options": [
+        {
+          "id": "human",
+          "name": "Human"
+        },
+        {
+          "id": "worker-follow-up",
+          "name": "Worker follow-up"
+        },
+        {
+          "id": "product-scout",
+          "name": "Product Scout"
+        },
+        {
+          "id": "repo-steward",
+          "name": "Repo Steward"
+        },
+        {
+          "id": "observability-steward",
+          "name": "Observability Steward"
+        }
+      ]
+    },
+    "pr": {
+      "name": "PR",
+      "type": "url"
+    }
+  },
+  "rows": [
+    {
+      "id": "eng-44",
+      "ticketId": "ENG-44",
+      "title": "pr-status: print the review policy verdict per pull request",
+      "status": "In Review",
+      "authorized": true,
+      "agentBlocked": false,
+      "runner": "Claude",
+      "route": "standard",
+      "attempts": 1,
+      "risk": "Low",
+      "priority": "Medium",
+      "agentStatus": "claude: PR ready",
+      "pr": "https://github.com/example/example/pull/41"
+    },
+    {
+      "id": "eng-39",
+      "ticketId": "ENG-39",
+      "title": "Ticket template: collapse the Workpad by default",
+      "status": "In Review",
+      "authorized": true,
+      "agentBlocked": false,
+      "runner": "Codex",
+      "route": "standard",
+      "attempts": 1,
+      "risk": "Low",
+      "priority": "Low",
+      "agentStatus": "codex: PR ready",
+      "pr": "https://github.com/example/example/pull/38"
+    },
+    {
+      "id": "eng-47",
+      "ticketId": "ENG-47",
+      "title": "Symphony adapter: read the gate from Notion",
+      "status": "In Progress",
+      "authorized": true,
+      "agentBlocked": true,
+      "runner": "Codex",
+      "route": "deep",
+      "attempts": 1,
+      "priority": "High",
+      "agentStatus": "codex: blocked: the REST token cannot read formula values. Add the scope, or tell me to compute the gate from properties."
+    },
+    {
+      "id": "eng-46",
+      "ticketId": "ENG-46",
+      "title": "Decompose: propose the table before creating rows",
+      "status": "In Progress",
+      "authorized": true,
+      "agentBlocked": false,
+      "runner": "Claude",
+      "route": "standard",
+      "attempts": 1,
+      "priority": "Medium",
+      "agentStatus": "claude: running acceptance checks, 3 of 5 pass"
+    },
+    {
+      "id": "eng-48",
+      "ticketId": "ENG-48",
+      "title": "Symphony adapter: map Rework to a fix round",
+      "status": "In Progress",
+      "authorized": true,
+      "agentBlocked": false,
+      "runner": "Codex",
+      "route": "deep",
+      "attempts": 2,
+      "priority": "High",
+      "agentStatus": "codex: PR ready, waiting on CI"
+    },
+    {
+      "id": "eng-50",
+      "ticketId": "ENG-50",
+      "title": "Spec playbook: run the pin check on amend",
+      "status": "In Progress",
+      "authorized": true,
+      "agentBlocked": false,
+      "runner": "Claude",
+      "route": "deep",
+      "attempts": 2,
+      "priority": "Medium",
+      "agentStatus": "claude: fix round 1 of 2, addressing 3 threads"
+    },
+    {
+      "id": "eng-43",
+      "ticketId": "ENG-43",
+      "title": "Review playbook: name the spec revision in the report",
+      "status": "Rework",
+      "authorized": true,
+      "agentBlocked": false,
+      "runner": "Claude",
+      "route": "standard",
+      "attempts": 2,
+      "priority": "Medium"
+    },
+    {
+      "id": "eng-55",
+      "ticketId": "ENG-55",
+      "title": "Tracker: fetch back after every write",
+      "status": "Ready for Agent",
+      "authorized": true,
+      "agentBlocked": false,
+      "runner": "Claude",
+      "route": "standard",
+      "priority": "Medium"
+    },
+    {
+      "id": "eng-49",
+      "ticketId": "ENG-49",
+      "title": "Claim procedure: set Writer and Claim generation on claim",
+      "status": "Backlog",
+      "authorized": false,
+      "agentBlocked": false,
+      "priority": "High",
+      "risk": "Medium",
+      "route": "deep"
+    },
+    {
+      "id": "eng-51",
+      "ticketId": "ENG-51",
+      "title": "Dispatch queue view: filter on Dispatchable",
+      "status": "Backlog",
+      "authorized": false,
+      "agentBlocked": false,
+      "priority": "Medium",
+      "risk": "Low"
+    },
+    {
+      "id": "eng-54",
+      "ticketId": "ENG-54",
+      "title": "Handoff: verify the remote sha before releasing a claim",
+      "status": "Backlog",
+      "authorized": false,
+      "agentBlocked": false,
+      "blockedBy": [
+        {
+          "id": "eng-49",
+          "table": "block"
+        }
+      ],
+      "priority": "Medium",
+      "risk": "Low"
+    },
+    {
+      "id": "eng-57",
+      "ticketId": "ENG-57",
+      "title": "Stale branch eng-12-queue-query has no pull request after 14 days",
+      "status": "Triage",
+      "authorized": false,
+      "agentBlocked": false,
+      "source": "Repo Steward"
+    },
+    {
+      "id": "eng-58",
+      "ticketId": "ENG-58",
+      "title": "Dispatcher skipped two polls on 28 December",
+      "status": "Triage",
+      "authorized": false,
+      "agentBlocked": false,
+      "source": "Observability Steward"
+    },
+    {
+      "id": "eng-31",
+      "ticketId": "ENG-31",
+      "title": "Queue query: one line per ticket",
+      "status": "Done",
+      "authorized": true,
+      "agentBlocked": false,
+      "runner": "Claude",
+      "route": "standard",
+      "attempts": 1
+    },
+    {
+      "id": "eng-33",
+      "ticketId": "ENG-33",
+      "title": "Workpad: eight fixed lines",
+      "status": "Done",
+      "authorized": true,
+      "agentBlocked": false,
+      "runner": "Codex",
+      "route": "standard",
+      "attempts": 1
+    }
+  ]
+}
