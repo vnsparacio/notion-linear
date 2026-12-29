@@ -39,12 +39,14 @@ export function TabbedView({
   tab,
   onSelect,
   now,
+  tickets,
   ready,
   workstreamMapped,
 }: {
   tab: Tab
   onSelect: (tab: Tab) => void
   now: ReactNode
+  tickets?: ReactNode
   /** There are rows to show. Without them a load message stands above. */
   ready: boolean
   workstreamMapped: boolean
@@ -58,7 +60,7 @@ export function TabbedView({
     <>
       <TabBar tab={tab} onSelect={onSelect} />
       {panel("Now", <NowSelected.Provider value={tab === "Now"}>{now}</NowSelected.Provider>)}
-      {panel("Tickets", ready && <p className="note">The Tickets list is not built yet.</p>)}
+      {panel("Tickets", ready && tickets)}
       {panel(
         "Waves",
         ready && (
