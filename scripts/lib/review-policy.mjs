@@ -16,7 +16,7 @@ const isPresent = (v) => v !== undefined && v !== null;
 
 // Paths and ids are written by whoever opened the pull request. Anything unusual is
 // quoted and escaped, so it can forge neither a second line nor another field.
-const show = (value) => (/^[\w./@+ -]+$/.test(value)
+export const show = (value) => (/^[\w./@+ -]+$/.test(value)
   ? value
   : JSON.stringify(String(value)).replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`));
 

@@ -28,7 +28,7 @@ const THREADS_QUERY = `query($owner: String!, $name: String!, $number: Int!, $en
       reviewThreads(first: 100, after: $endCursor) {
         totalCount
         pageInfo { hasNextPage endCursor }
-        nodes { isResolved }
+        nodes { isResolved comments(first: 1) { nodes { url originalCommit { oid } } } }
       }
     }
   }
@@ -102,8 +102,9 @@ function reviewEvidence(runs, head) {
   return { state: latest.conclusion === 'SUCCESS' ? 'passed' : 'errored', sha: head };
 }
 
-// Accepts one GraphQL response, or every page of a paginated one.
-function threadEvidence(json) {
+// Accepts one GraphQL response, or every page of a paginated one. `older` has the url of each
+// open thread that began on another commit than the head; one that does not say is left out.
+function threadEvidence(json, head) {
   const pages = [json].flat();
   const threads = pages.map((p) => p?.data?.repository?.pullRequest?.reviewThreads);
   const nodes = threads.flatMap((t) => t?.nodes ?? []);
@@ -113,7 +114,12 @@ function threadEvidence(json) {
     && threads.at(-1).pageInfo?.hasNextPage === false
     && threads.at(-1).totalCount === nodes.length
     && nodes.every((n) => typeof n?.isResolved === 'boolean');
-  return { complete, unresolved: nodes.filter((n) => n?.isResolved === false).length };
+  const open = nodes.filter((n) => n?.isResolved === false);
+  const older = open
+    .map((n) => n.comments?.nodes?.[0])
+    .filter((first) => isText(first?.url) && isText(first.originalCommit?.oid) && first.originalCommit.oid !== head)
+    .map((first) => first.url);
+  return { complete, unresolved: open.length, older };
 }
 
 /**
@@ -125,9 +131,9 @@ export function normalize(prJson, threadsJson, tracker = {}, config = {}) {
   const settings = { ...DEFAULTS, ...config };
   const rollup = Array.isArray(pr.statusCheckRollup) ? pr.statusCheckRollup : [];
   const reviewRuns = rollup.filter((check) => isReviewRun(check, settings));
-  const threads = threadEvidence(threadsJson);
-  const ok = isComplete(pr) && threads.complete;
   const head = isText(pr.headRefOid) ? pr.headRefOid : null;
+  const threads = threadEvidence(threadsJson, head);
+  const ok = isComplete(pr) && threads.complete;
 
   return {
     ticket: ticketId(pr),
@@ -142,7 +148,7 @@ export function normalize(prJson, threadsJson, tracker = {}, config = {}) {
       ? ciEvidence(rollup.filter((check) => !isReviewWorkflowRun(check, settings)), head)
       : { state: 'unknown', sha: null, failing: [] },
     review: ok ? reviewEvidence(reviewRuns, head) : { state: 'errored', sha: null },
-    threads: { unresolved: threads.unresolved },
+    threads: { unresolved: threads.unresolved, older: threads.older },
     fixes: { used: 0, cap: 2, ...tracker.fixes },
     access: ok ? 'ok' : 'missing',
   };

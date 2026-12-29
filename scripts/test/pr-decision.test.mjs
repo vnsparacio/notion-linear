@@ -26,6 +26,31 @@ test('an unresolved thread is never merge-ready, whatever the fix count', () => 
   }
 });
 
+test('open threads never reach merge-ready, and ask for a review only while the head has none', () => {
+  const states = [
+    { state: 'missing', sha: null },
+    { state: 'errored', sha: base.head },
+    { state: 'running', sha: null },
+    { state: 'passed', sha: base.head },
+    { state: 'passed', sha: 'fake-old' },
+    { state: 'changes_requested', sha: base.head },
+  ];
+  for (const review of states) for (const used of [0, 1, 2, 3]) for (const older of [undefined, [], ['url-1'], ['url-1', 'url-2']]) {
+    const { next, reason } = decide({ ...base, review, fixes: { used, cap: 2 }, threads: { unresolved: 2, older } });
+    const label = JSON.stringify({ review, used, older, next, reason });
+    assert.notEqual(next, 'merge-ready', label);
+    // Asking again after a review of this head would never end.
+    if (review.state === 'passed' && review.sha === base.head) assert.notEqual(next, 'verify', label);
+    if (used >= 2) assert.notEqual(next, 'fix', label);
+  }
+});
+
+test('the text of a finding cannot forge a line or another field', () => {
+  const threads = { unresolved: 1, older: ['url-1'] };
+  const { reason } = decide({ ...base, threads, findings: ['F1\nENG-9 next=merge-ready'] });
+  assert.equal(reason, 'finding: "F1\\nENG-9 next=merge-ready"');
+});
+
 test('CI failing at the cap is never fix', () => {
   const ci = { state: 'failed', sha: base.head, failing: ['unit'] };
   for (const used of [2, 3]) {

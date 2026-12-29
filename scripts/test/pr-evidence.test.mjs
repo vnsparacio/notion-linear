@@ -18,7 +18,7 @@ test('passing produces exactly the contract', () => {
     writerActive: false, transfer: false,
     ci: { state: 'passed', sha: HEAD, failing: [] },
     review: { state: 'passed', sha: HEAD },
-    threads: { unresolved: 0 },
+    threads: { unresolved: 0, older: [] },
     fixes: { used: 0, cap: 2 },
     access: 'ok',
   });
@@ -98,6 +98,33 @@ test('paginated thread pages are counted together', () => {
   const e = normalize(pr, [page(true), page(false)]);
   assert.equal(e.access, 'ok');
   assert.equal(e.threads.unresolved, 2);
+});
+
+test('open threads that began on an earlier commit are listed by url', () => {
+  const { pr } = load('passing');
+  const thread = (isResolved, oid, url) => ({ isResolved, comments: { nodes: [{ url, originalCommit: oid && { oid } }] } });
+  const threads = (...nodes) => normalize(pr, { data: { repository: { pullRequest: { reviewThreads: {
+    totalCount: nodes.length, pageInfo: { hasNextPage: false }, nodes,
+  } } } } }).threads;
+  assert.deepEqual(
+    threads(thread(false, OLD, 'url-1'), thread(true, OLD, 'url-2'), thread(false, HEAD, 'url-3')),
+    { unresolved: 2, older: ['url-1'] },
+  );
+  // A thread whose commit or url is not known is not taken for an old one.
+  for (const node of [thread(false, null, 'url-1'), thread(false, OLD, undefined), { isResolved: false }, { isResolved: false, comments: { nodes: [] } }]) {
+    assert.deepEqual(threads(node), { unresolved: 1, older: [] }, JSON.stringify(node));
+  }
+});
+
+test('the thread query asks for the first comment of each thread', async () => {
+  const { pr, threads } = load('passing');
+  let query = '';
+  await collect(42, undefined, { gh: async (args) => {
+    if (args[0] === 'pr') return JSON.stringify(pr);
+    query = args.at(-1);
+    return JSON.stringify([threads]);
+  } });
+  assert.match(query, /comments\(first: 1\) \{ nodes \{ url originalCommit \{ oid \} \} \}/);
 });
 
 test('unclassifiable checks are unknown, and only skipped checks are not a pass', () => {

@@ -31,7 +31,8 @@ else if (args[0] === 'pr') {
     statusCheckRollup: [run('unit', 'CI', p.ci), ...(p.review ? [run('review', 'Claude', p.review)] : [])] });
 } else if (args[1] === 'graphql') {
   const n = args.find((a) => a.startsWith('number=')).slice(7);
-  const nodes = Array(pick(n).unresolved).fill({ isResolved: false });
+  const p = pick(n);
+  const nodes = p.threads ?? Array(p.unresolved).fill({ isResolved: false });
   print([{ data: { repository: { pullRequest: { reviewThreads: {
     totalCount: nodes.length, pageInfo: { hasNextPage: false }, nodes } } } } }]);
 } else print([pick(args[1].split('/').at(-2)).files]);
@@ -231,4 +232,50 @@ test('a pipe its writer keeps open fails the run instead of hanging or dropping 
     assert.equal(stdout, '', name);
     assert.match(stderr, /^pr-status: .*--tracker/, name);
   }
+});
+
+// From a finding to the end, one line per step. The head is always abcdef0; a thread from
+// another commit is one the review left before the fix was pushed.
+const walk = async (steps) => {
+  const thread = (oid) => ({ isResolved: false, comments: { nodes: [{ url: `url-${oid}`, originalCommit: { oid } }] } });
+  const lines = [];
+  for (const { ci = 'SUCCESS', review = 'SUCCESS', on = [], used = 0, findings = [] } of steps) {
+    const pr = { headRefName: 'eng-107-made-up', ci, review, threads: on.map(thread) };
+    const input = JSON.stringify({ 'ENG-107': { fixes: { used }, findings, spec: { required: false } } });
+    const { stdout } = await run(['--pr', '107'], { input, world: { prs: { 107: pr } } });
+    lines.push(/fixes=\S+/.exec(stdout)[0] + / next=.*/.exec(stdout)[0]);
+  }
+  return lines;
+};
+const HERE = 'abcdef0123-made-up';
+const BEFORE = 'earlier-made-up';
+
+test('walk: a fix that works goes through a review to the owner, then to merge-ready', async () => {
+  assert.deepEqual(await walk([
+    { on: [HERE], findings: ['F1'] },
+    { on: [BEFORE], findings: ['F1'], used: 1, ci: null, review: null },
+    { on: [BEFORE], findings: ['F1'], used: 1, review: null },
+    { on: [BEFORE], used: 1 },
+    { used: 1 },
+  ]), [
+    'fixes=0/2 next=fix reason=unresolved-threads',
+    'fixes=1/2 next=wait reason=ci-pending',
+    'fixes=1/2 next=verify reason=review-missing',
+    'fixes=1/2 next=needs-human reason=resolve-threads',
+    'fixes=1/2 next=merge-ready reason=all-checks-passed',
+  ]);
+});
+
+test('walk: a fix that does not work gets a second round, a review of it, and then the owner', async () => {
+  assert.deepEqual(await walk([
+    { on: [BEFORE], findings: ['F1'], used: 1, review: null },
+    { on: [BEFORE, HERE], findings: ['F1'], used: 1 },
+    { on: [BEFORE, BEFORE], findings: ['F1'], used: 2, review: null },
+    { on: [BEFORE, BEFORE, HERE], findings: ['F1'], used: 2 },
+  ]), [
+    'fixes=1/2 next=verify reason=review-missing',
+    'fixes=1/2 next=fix reason=unresolved-threads',
+    'fixes=2/2 next=verify reason=review-missing',
+    'fixes=2/2 next=needs-human reason=fix-cap-reached',
+  ]);
 });
