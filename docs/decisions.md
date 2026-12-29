@@ -106,6 +106,17 @@ Why: the first decomposition produced two chains and at most two startable ticke
 
 What would change it: work whose steps really do depend on each other, or wide waves costing more in merge conflicts and rework than they save.
 
+### D17. A `Local` runner, and `Runner` and `Route` must be an allowed pair
+
+Specified in NL-13 and merged in pull request #10 on 2026-12-28. This refines [D3](#d3-the-dispatch-gate-is-a-set-of-properties-and-one-formula): the gate is still a set of properties and one formula, but `Dispatchable` now checks the combination of `Runner` and `Route`, not only that both are set.
+
+- `Runner` gains `Local`, for work run on the owner's local models. `Route` gains `pi` and `swift`, for that runner only.
+- Claude and Codex pair with `standard` or `deep`. Local pairs with `pi` or `swift`. An empty value or any other combination is not dispatchable. The formula is in [schema.md](schema.md#dispatch-gate).
+
+Why: the owner's reason is not recorded in NL-13 or the pull request; to be confirmed by the owner. What the review of the pull request did record is the effect of a mismatch: `/dispatch` maps only `standard` and `deep` to a model, so a Claude ticket routed `pi` or `swift` would have no model to run on.
+
+What would change it: not recorded either. Proposed, pending the owner: a new runner or route, or a route shared between Local and the other runners, would need the allowed pairs and the formula changed together.
+
 ## Proposed, not yet confirmed
 
 - **GitHub sync:** use Notion's GitHub pull requests property with status auto-update. Notion's help pages disagree on whether a merged PR marks the task done, so this needs one test ticket. Fallback: the dispatcher sets Done when `pr-status` reports the PR closed.
