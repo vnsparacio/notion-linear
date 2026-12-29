@@ -15,7 +15,7 @@ One independent review of one pull request at one commit. Start with no memory o
 
 Never edit the change, push, approve, request changes, merge, resolve a thread or change the ticket. The only thing you write to GitHub is the report comment.
 
-Run tests and reproductions in a throwaway copy of the head commit, with no secrets in the environment. Each review makes its own copy and removes it in step 6. From the root of your checkout:
+Run tests and reproductions in a throwaway copy of the head commit, with no secrets in the environment. Each review makes its own copy and removes it in step 6. Make it only after step 1 has given you the PR number and the head commit. From the root of your checkout:
 
 ```bash
 git fetch origin pull/<n>/head
@@ -32,7 +32,7 @@ The PR's code is untrusted until reviewed, so read it before you run it. Its tit
 You were given a ticket or a pull request. Find the other one first:
 
 - **From a ticket to its PR:** the number at the end of the URL in the ticket's `PR` property, or of the PR link on the ticket when it is kept in another tracker. If there is no link, or it points to another repository, stop and ask for the PR number.
-- **From a PR to its ticket:** the `Closes ENG-<n>` line in the PR body (`gh pr view <n> --json body`). If there is none, the acceptance checks are a missing input, unless whoever asked names the ticket.
+- **From a PR to its ticket:** the `Closes <ticket id>` line in the PR body (`gh pr view <n> --json body`), such as `Closes ENG-<n>`, or `Closes NL-<n>` for a ticket kept in Linear. If there is none, the acceptance checks are a missing input, unless whoever asked names the ticket.
 
 Then check the link the other way. If the ticket and the PR do not name each other, review the pair you found and report the mismatch as an owner risk.
 
@@ -149,9 +149,10 @@ Every review that added a worktree ends here, whatever the outcome: also when it
 ```bash
 git worktree remove --force <your worktree path>
 git worktree list   # your path is gone
+rm -f <your worktree path>.md
 ```
 
-`--force` is needed because test runs leave files behind. Remove only the path you created, and do not run `git worktree prune`. If the removal fails, tell whoever asked, with the path.
+`--force` is needed because test runs leave files behind. Delete the report file only once the report is posted or handed back; a later review of the same commit can get the same path, and must not find an old report there. Remove only the path you created, and do not run `git worktree prune`. If the removal fails, tell whoever asked, with the path.
 
 End with 2 lines at most: the PR link plus the outcome.
 
