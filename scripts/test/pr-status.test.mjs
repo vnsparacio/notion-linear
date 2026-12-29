@@ -415,3 +415,92 @@ test('without such a report on the head, or before the work is finished, nothing
     assert.equal((await next107(pr, facts)).split(' next=')[1] ?? '', rest, JSON.stringify(pr));
   }
 });
+
+// ENG-17 F3, F4, F20: `--pr-status` adds the value the dispatcher stores in `PR status`.
+
+const valueRun = async (args, options) => {
+  const { code, stdout, stderr } = await run(['--pr-status', ...args], options);
+  assert.equal(stderr, '');
+  assert.equal(code, 0);
+  return stdout.trimEnd().split('\n');
+};
+
+// The value is printed as Markdown inline code: one pair of backticks and none between them.
+const stored = (printed) => {
+  assert.match(printed, /^`[^`]*`$/);
+  return printed.slice(1, -1);
+};
+
+const VALUE = /^PR #(\d+) head=(\S+) checked=(\d{4}-\d\d-\d\dT\d\d:\d\dZ) ci=(\S+) review=(\S+) threads=(\d+) fixes=(\d+\/\d+) risk=(\S+) policy=(\S+) next=(\S+) reason=(.*)$/;
+const fields = (printed) => {
+  const match = VALUE.exec(stored(printed));
+  assert.ok(match, printed);
+  return match.slice(1);
+};
+
+test('--pr-status prints the unchanged line, then every field of the value in order, reason last', async () => {
+  const minute = () => `${new Date().toISOString().slice(0, 16)}Z`;
+  const before = minute();
+  const [today, value, ...rest] = await valueRun(['--pr', '108']);
+  const after = minute();
+  assert.deepEqual(rest, []);
+  assert.equal(today, line(108, 'ci=passed fixes=0/2 risk=eligible policy=hold next=fix reason=unresolved-threads'));
+  const [pr, head, checked, ...others] = fields(value);
+  assert.deepEqual([pr, head], ['108', 'abcdef0']);
+  assert.ok(checked >= before && checked <= after, checked);
+  assert.deepEqual(others, ['passed', 'passed', '1', '0/2', 'eligible', 'hold', 'fix', 'unresolved-threads']);
+});
+
+test('--pr-status prints a pair of lines per open pull request, an unreadable one included', async () => {
+  const printed = await valueRun([]);
+  const plain = (await run()).stdout.trimEnd().split('\n');
+  assert.deepEqual(printed.filter((_, i) => i % 2 === 0), plain);
+  const values = printed.filter((_, i) => i % 2 === 1).map(fields);
+  assert.deepEqual(values.map(([pr]) => pr), OPEN);
+  assert.equal(values[1][1], 'unknown');
+});
+
+const changed = (paths) => ({ prs: { ...WORLD.prs, 107: { ...WORLD.prs[107],
+  files: paths.map((filename) => ({ filename, status: 'added' })) } } });
+const reasonsOf = async (world) =>
+  JSON.parse((await run(['--json', '--pr', '107'], { input: STATED, world })).stdout)[0].reasons;
+const STATED = JSON.stringify({ 'ENG-107': { spec: { required: false } } });
+
+test('the value keeps every path as it is, and escapes a backtick so the code formatting holds', async () => {
+  const world = changed(['specs/_template/_x_.md', 'AGENTS.md', 'a*b.js', 'made`up.js']);
+  const [today, value] = await valueRun(['--pr', '107'], { input: STATED, world });
+  const reason = fields(value).at(-1);
+  for (const path of ['specs/_template/_x_.md', 'AGENTS.md', 'a*b.js']) assert.ok(reason.includes(path), path);
+  assert.ok(reason.includes('"made\\u0060up.js"'), reason);
+  // The line keeps the backtick as it prints it today.
+  assert.ok(today.includes('"made`up.js"'), today);
+  assert.equal(reason, today.split(' reason=')[1].replaceAll('`', '\\u0060'));
+});
+
+test('a long value drops whole reasons from the end and counts them', async () => {
+  // A semicolon in the name: the cut goes by reason, not by the text "; ".
+  const world = changed(Array.from({ length: 60 }, (_, i) => `scripts/made-up; number ${String(i).padStart(2, '0')}.mjs`));
+  const all = await reasonsOf(world);
+  assert.equal(all.length, 60);
+  const [, value] = await valueRun(['--pr', '107'], { input: STATED, world });
+  assert.ok(value.length <= 1500, `${value.length}`);
+  const reason = fields(value).at(-1);
+  const [, kept, dropped] = /^(.*); \+(\d+) more$/.exec(reason);
+  const count = all.length - Number(dropped);
+  assert.equal(kept, all.slice(0, count).join('; '));
+  // As many as fit: the next one would not have.
+  assert.ok(value.length + `; ${all[count]}`.length > 1500);
+});
+
+test('a single reason too long to fit is dropped whole', async () => {
+  const world = changed([`scripts/${'x'.repeat(1600)}.mjs`]);
+  const [, value] = await valueRun(['--pr', '107'], { input: STATED, world });
+  assert.equal(fields(value).at(-1), '; +1 more');
+});
+
+test('--pr-status and --json cannot be combined', async () => {
+  const { code, stdout, stderr } = await run(['--pr-status', '--json']);
+  assert.notEqual(code, 0);
+  assert.equal(stdout, '');
+  assert.match(stderr, /^pr-status: /);
+});
