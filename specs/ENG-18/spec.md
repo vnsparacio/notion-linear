@@ -40,16 +40,17 @@ Three tabs: **Now** (the screen as it is), **Tickets** (a dense, grouped, filter
 
 ## Examples
 
-Where a choice below is still open, the examples follow the recommendation.
+The examples follow the [Decisions](#decisions).
 
 **Tickets tab.** A row reads: `ENG-20 · Add the tab bar · High · control-room · after ENG-19 · 2d`. Rows sit under status headings with a count, such as "Backlog 4".
 
-**Waves tab.** Given these open tickets, all in Backlog except ENG-19:
+**Waves tab.** Given these tickets, all in Backlog except ENG-19 (In Review) and ENG-12 (Done, so closed):
 
 | Ticket | Workstream | Blocked by | Placed |
 | --- | --- | --- | --- |
+| ENG-12 (Done) | control-room | none | Nowhere |
 | ENG-19 (In Review) | control-room | none | Started |
-| ENG-20 | control-room | none | Can start now |
+| ENG-20 | control-room | ENG-12 | Can start now |
 | ENG-21 | control-room | none | Can start now |
 | ENG-22 | foundation | ENG-19, ENG-20 | After one merge |
 | ENG-23 | foundation | ENG-22 | Later |
@@ -70,15 +71,15 @@ The header reads "Width 2 · Depth 3". ENG-20 and ENG-21 each carry a warning: "
 
 ## Decisions
 
-All are **open**. The role that decides each is the owner.
+All are **decided**. The owner delegated them to the session, and may revisit any of them.
 
 | Disputed case | Options and what each costs | Recommendation | Decision | Decided by | Blocks |
 | --- | --- | --- | --- | --- | --- |
-| **D1.** Which properties does a Tickets row show by default, after number and title? | (a) Priority, Workstream, open blockers, blocked flag, age. Short rows; Runner and Route need a peek. (b) (a) plus Runner and Route, and risk. Fuller, wraps sooner on a narrow page. (c) Every bound property, including Source, Attempts, PR and `Agent status`. Nothing hidden, no longer dense | (a) | open | the owner | F3 |
-| **D2.** Is bulk authorize in the first version? | (a) No. Authorize one at a time on Now; nothing new can write. (b) Yes, one Runner and Route for all selected, as F8 to F11. One action authorizes many tickets, so a mistake is wider. (c) Yes, with Runner and Route chosen per ticket. Fewer wrong routes, a larger panel | (b): wide waves (D16 in `docs/decisions.md`) are many tickets to authorize | open | the owner | F8 to F11 |
-| **D3.** In what order are the status groups on Tickets? | (a) Closest to done first: Merging, In Review, Rework, In Progress, Ready for Agent, Backlog, Triage, Watch, Done, Canceled, Duplicate. (b) Lifecycle order, as the Now strip: Triage first. Matches the strip, but puts unsorted work on top | (a) | open | the owner | F1 |
-| **D4.** Which filters, and are closed tickets shown at first? | (a) Show (Open or All; Open at first), Workstream, Priority, Runner. (b) The same, All at first. Finished work buries open work. (c) Show only. Less to build, no way to see one workstream | (a) | open | the owner | F4, F5 |
-| **D5.** What does "After one merge" mean? | (a) One round: every open blocker is free, so one round of merges releases the ticket, even if that is several merges. (b) Literally one: exactly one open blocker, and it is free. A ticket behind two free blockers shows as Later | (a) | open | the owner | F12 |
-| **D6.** Where do started tickets go on Waves? | (a) A separate Started row above the three columns. Columns hold only work not yet started. (b) In the columns, with their status. "Can start now" then holds tickets already running. (c) Left out. A dependent's blocker is then invisible | (a) | open | the owner | F13 |
-| **D7.** How are width and depth counted? | Width: (a) Backlog and Ready for Agent tickets in Can start now that are not blocked (`Agent blocked`); (b) every ticket in the column, so Triage and Watch inflate it; (c) only tickets a worker could take now (authorized, allowed pair), which hides what authorizing would add. Depth: (i) tickets in the longest chain of open tickets, started ones included; (ii) merges before the last ticket can start, one less | (a) and (i) | open | the owner | F14 |
-| **D8.** What is compared for the Workstream warning? | (a) Only the tickets counted in width, with each other. (b) Also against started tickets in the same workstream. Catches more clashes, and warns for as long as anything in the lane is running | (a): it is what ENG-18 asks | open | the owner | F15 |
+| **D1.** Which properties does a Tickets row show by default, after number and title? | (a) Priority, Workstream, open blockers, blocked flag, age. Short rows; Runner and Route need a peek. (b) (a) plus Runner and Route, and risk. Fuller, wraps sooner on a narrow page. (c) Every bound property, including Source, Attempts, PR and `Agent status`. Nothing hidden, no longer dense | (a) | (a) | Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. | F3 |
+| **D2.** Is bulk authorize in the first version? | (a) No. Authorize one at a time on Now; nothing new can write. (b) Yes, one Runner and Route for all selected, as F8 to F11. One action authorizes many tickets, so a mistake is wider. (c) Yes, with Runner and Route chosen per ticket. Fewer wrong routes, a larger panel | (b): wide waves (D16 in `docs/decisions.md`) are many tickets to authorize | (b) | Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. | F8 to F11 |
+| **D3.** In what order are the status groups on Tickets? | (a) Closest to done first: Merging, In Review, Rework, In Progress, Ready for Agent, Backlog, Triage, Watch, Done, Canceled, Duplicate. (b) Lifecycle order, as the Now strip: Triage first. Matches the strip, but puts unsorted work on top | (a) | (a) | Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. | F1 |
+| **D4.** Which filters, and are closed tickets shown at first? | (a) Show (Open or All; Open at first), Workstream, Priority, Runner. (b) The same, All at first. Finished work buries open work. (c) Show only. Less to build, no way to see one workstream | (a) | (a) | Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. | F4, F5 |
+| **D5.** What does "After one merge" mean? | (a) One round: every open blocker is free, so one round of merges releases the ticket, even if that is several merges. (b) Literally one: exactly one open blocker, and it is free. A ticket behind two free blockers shows as Later | (a) | (a) | Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. | F12 |
+| **D6.** Where do started tickets go on Waves? | (a) A separate Started row above the three columns. Columns hold only work not yet started. (b) In the columns, with their status. "Can start now" then holds tickets already running. (c) Left out. A dependent's blocker is then invisible | (a) | (a) | Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. | F13 |
+| **D7.** How are width and depth counted? | Width: (a) Backlog and Ready for Agent tickets in Can start now that are not blocked (`Agent blocked`); (b) every ticket in the column, so Triage and Watch inflate it; (c) only tickets a worker could take now (authorized, allowed pair), which hides what authorizing would add. Depth: (i) tickets in the longest chain of open tickets, started ones included; (ii) merges before the last ticket can start, one less | (a) and (i) | (a) for width, (i) for depth | Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. | F14 |
+| **D8.** What is compared for the Workstream warning? | (a) Only the tickets counted in width, with each other. (b) Also against started tickets in the same workstream. Catches more clashes, and warns for as long as anything in the lane is running | (a): it is what ENG-18 asks | (a) | Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. | F15 |
