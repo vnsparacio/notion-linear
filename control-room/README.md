@@ -20,6 +20,9 @@ repository.
   unauthorized, unblocked Backlog tickets, one Runner and Route for all, the
   Authorize write below once per ticket. It stops at the first failure.
   `Workstream` is an optional column: map it in **Data access** after deploying.
+- **Recommended route** is an optional column, mapped the same way. The gate on
+  Now opens on it when the ticket has no `Route` that fits, and marks its button.
+  It is advice: nothing is written until the owner confirms.
 - **Waves** places each open ticket by what it waits for (started, can start
   now, after one merge, later) and writes nothing. The rules are in
   `blocks/control-room/src/waves.ts`.

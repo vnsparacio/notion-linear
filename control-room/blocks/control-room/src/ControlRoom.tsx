@@ -6,7 +6,7 @@ import type { NotionPage } from "@notionhq/custom-blocks/pages"
 import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import {
   ago,
-  allowedPair,
+  gateRoute,
   gateWrite,
   isSilent,
   needsYou,
@@ -71,7 +71,7 @@ export function ControlRoom({
   function openGate(t: Ticket) {
     if (readOnly) return
     const runner = RUNNERS.includes(t.runner) ? t.runner : RUNNERS[0]
-    const route = allowedPair(runner, t.route) ? t.route : routesFor(runner)[0]
+    const route = gateRoute(runner, t.route, t.recommendedRoute)
     setSelected(t.id)
     setGate({ id: t.id, runner, route })
   }
@@ -264,7 +264,7 @@ export function ControlRoom({
                                     setGate({
                                       id: t.id,
                                       runner,
-                                      route: allowedPair(runner, gate.route) ? gate.route : routesFor(runner)[0],
+                                      route: gateRoute(runner, gate.route, t.recommendedRoute),
                                     })
                                   }
                                 >
@@ -280,7 +280,7 @@ export function ControlRoom({
                                   aria-pressed={gate.route === route}
                                   onClick={() => setGate({ ...gate, route })}
                                 >
-                                  {route}
+                                  {route === t.recommendedRoute ? `${route} (recommended)` : route}
                                 </button>
                               ))}
                             </fieldset>

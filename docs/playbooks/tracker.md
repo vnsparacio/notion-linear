@@ -237,7 +237,8 @@ Create a page whose parent is the Tickets data source. Never omit the parent.
 - `Source`: `Worker follow-up`
 - `Blocked by`: only real dependencies
 - `Spec` and `Spec revision`: the pinned spec and the ids that cover the work, as in [decompose.md](decompose.md#spec-and-requirement-ids). If the work needs a spec and none is merged, leave both empty and make the follow-up the spec ticket, not the implementation
-- Leave `Authorized`, `Runner` and `Route` unset. Put a recommended route in the body.
+- `Recommended route`: `standard`, `deep`, `pi` or `swift`, set when you create the ticket and not changed afterwards. Put the same route and the reason for it in the body.
+- Leave `Authorized`, `Runner` and `Route` unset.
 
 Body: the same headings as the Ticket template (Goal, Scope and exclusions, Acceptance checks, Validation, Dependencies and routing, Workpad).
 
