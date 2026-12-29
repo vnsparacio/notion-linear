@@ -1,0 +1,40 @@
+# Plan: the Tickets and Waves tabs
+
+> Owner's test: can each step be reversed? Which tickets may run together? Which choices may the worker make?
+
+## Work order
+
+| Step | Ticket to create | Requirements | Can run alongside | How to reverse it |
+| --- | --- | --- | --- | --- |
+| 1 | Control room: tab bar, shared states and the `workstream` column | F6, F16, F20, F21 | none | Revert the pull request |
+| 2 | Control room: the Tickets tab | F1 to F5, F7, F22 | step 3 | Revert |
+| 3 | Control room: the Waves tab | F7, F12 to F15, F17 to F20 | step 2 | Revert |
+| 4 | Control room: bulk authorize (only if D2 is (b) or (c)) | F8 to F11, F16 | step 3 | Revert; untick by hand |
+
+If D2 is (c), F9 and F10 are amended before step 4 is created.
+
+## Write boundaries
+
+All steps: `control-room/` only. Steps 2 and 3 each add their own files and touch shared ones (`model.ts`, `ControlRoom.tsx` or the tab bar, `style.css`) only to add to them. No change to `docs/schema.md` or to any Notion property.
+
+## Dependencies
+
+D1 to D8 answered. Step 1 before the others; step 2 before step 4. ENG-16 and ENG-17 also change the block, so whichever lands second merges `main` first. No new package.
+
+## Preferred method
+
+Write the rules and their tests first, then the views. The worker may choose file names, component structure, styling, how the loop detection works, and whether to add screen tests. The worker may not change anything marked binding in [design.md](design.md).
+
+## Risk
+
+- **Bulk authorize writes the gate for many tickets at once.** Low likelihood with F8 to F11, wide effect. The owner is asked to accept it under D2.
+- A stale list between selecting and confirming: covered by the re-check in F10, which a change in the same instant can still beat.
+- Past 999 tickets the tabs are partial. They say so.
+
+## Validation commands
+
+In `control-room/`: `npm ci`, `npm test`, `npm run check`. At the root: `node scripts/check-links.mjs`. All exit 0.
+
+## Release plan
+
+The owner merges, deploys with the steps in `control-room/README.md`, maps `Workstream` in Data access, then opens Tickets and Waves and compares a few tickets with the database.
