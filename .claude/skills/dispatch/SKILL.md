@@ -1,28 +1,13 @@
 ---
 name: dispatch
 description: Claude-only. Find authorized Notion tickets for this repo (Runner Claude with Route standard or deep, Ready for Agent, Rework or In Progress, blockers closed) and launch up to N parallel background ticket-workers, each in its own worktree, on the model its Route selects. Never launches a worker for a ticket whose Runner and Route are not an allowed pair. Use when asked to dispatch or run the queue.
-argument-hint: "[max-workers, default 3; always 1 until the Notion pilot has passed]"
+argument-hint: "[max-workers, default 3]"
 disable-model-invocation: true
 ---
 
 # Dispatch ready tickets
 
-Cap: `$ARGUMENTS` if given, else **3**. **Until the Notion pilot has passed, the cap is at most 1**, even if `$ARGUMENTS` is higher (D13 in the notion-linear decision log). Check on every run, before launching anything:
-
-```bash
-gh api -H 'Accept: application/vnd.github.raw' repos/vnsparacio/notion-linear/contents/docs/decisions.md
-```
-
-This prints the log on `main`. The pilot has passed only if the log has a heading in exactly this form, with any number:
-
-```markdown
-### D<n>. The Notion pilot passed
-```
-
-Do not infer a pass from anything else, such as other wording in the log or a ticket that is Done. When the cap is 1 because of this check, say which in the report:
-
-- `pilot cap: not passed`: the log was read and has no such heading. Adding it to `docs/decisions.md` on `main` lifts the cap.
-- `pilot cap: check failed: <error>`: the command was refused or failed, so whether the pilot passed is unknown. The owner has to allow or fix the command; until then the cap stays at 1 even after a pass.
+Cap: `$ARGUMENTS` if given, else **3**.
 
 Lifecycle is in `docs/workflow.md`; Notion operations are in `docs/playbooks/tracker.md`.
 
@@ -143,7 +128,7 @@ Order: interrupted, then Rework, then Ready for Agent by priority (Urgent, High,
 
 Skip a ticket whose last worker in this session ended and whose row is the same as when you launched it: the worker stopped at a check, and would again. List it under "needs owner" with the worker's last lines.
 
-Slots = cap minus workers this session already has running, never below 0. With the pilot cap of 1, launch nothing while a worker is running. Launch up to that many in one message:
+Slots = cap minus workers this session already has running, never below 0. Launch up to that many in one message:
 
 - `subagent_type: "ticket-worker"`, `isolation: "worktree"`, `run_in_background: true`
 - `model`: `"sonnet"` for Route `standard`, `"opus"` for Route `deep`. No other `Route` has a model: do not pick one or fall back to a default
@@ -155,6 +140,6 @@ Slots = cap minus workers this session already has running, never below 0. With 
 
 ## 7. Report
 
-Only what changed: launched, finished (PR link plus status, and what step 5 says to report), needs owner. One line per event, plus the `pilot cap` line when that cap applies.
+Only what changed: launched, finished (PR link plus status, and what step 5 says to report), needs owner. One line per event.
 
 Never merge, never tick `Authorized`, never set `Runner` or `Route`, never move a ticket to Ready for Agent or Rework, never clear a `Writer`. When the queue is empty and no workers are running, finish with the end-of-session step in `docs/playbooks/handoff.md`.
