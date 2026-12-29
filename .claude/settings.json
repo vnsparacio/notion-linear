@@ -34,6 +34,12 @@
       "Bash(git push origin main*)",
       "Bash(git push --force*)",
       "Bash(git push -f*)",
+      "Bash(gh pr comment *--edit-last*)",
+      "Bash(gh pr comment *--delete-last*)",
+      "Bash(gh pr comment *-R*)",
+      "Bash(gh pr comment *--repo*)",
+      "Bash(gh pr comment *http*)",
+      "Bash(gh pr comment *..*)",
       "Read(./.env.local)",
       "Read(./.env)"
     ]
