@@ -279,3 +279,78 @@ test('walk: a fix that does not work gets a second round, a review of it, and th
     'fixes=2/2 next=needs-human reason=fix-cap-reached',
   ]);
 });
+
+// What /dispatch reads as "owner review": a finished change whose reasons are only paths.
+const NO_SPEC = { required: false };
+const code = (filename) => ({ filename, status: 'modified', patch: '@@ -1 +1 @@\n-a\n+b' });
+const SOURCE = code('src/made-up.js');
+const with107 = (pr) => ({ prs: { 107: { headRefName: 'eng-107-made-up', ...pr } } });
+
+test('a finished change with unrated paths is held for them alone, and names each', async () => {
+  assert.equal(
+    await only107({ spec: NO_SPEC }, with107({ files: [SOURCE, code('docs/made-up.md'), code('src/b.js')] })),
+    line(107, 'ci=passed fixes=0/2 risk=unclassified policy=hold next=hold '
+      + 'reason=risk-unclassified: src/made-up.js; risk-unclassified: src/b.js'),
+  );
+});
+
+test('next to an owner path, an unrated path is not named', async () => {
+  assert.equal(
+    await only107({ spec: NO_SPEC }, with107({ files: [SOURCE, code('config/made-up.json')] })),
+    line(107, 'ci=passed fixes=0/2 risk=needs-owner policy=needs-human next=needs-human '
+      + 'reason=config-dependencies: config/made-up.json'),
+  );
+});
+
+test('an unrated path never hides a blocking reason', async () => {
+  const weakened = { filename: 'src/a.test.js', status: 'modified', patch: '@@ -1 +0,0 @@\n-assert(a)' };
+  for (const [facts, files, rest] of [
+    [{}, [SOURCE], 'hold reason=spec-missing; risk-unclassified: src/made-up.js'],
+    [{ spec: { ...pinned, coverage: [] } }, [SOURCE], 'hold reason=uncovered: F1; risk-unclassified: src/made-up.js'],
+    [{ spec: { ...pinned, changed: true } }, [SOURCE],
+      'needs-human reason=return to spec review; spec-changed; risk-unclassified: src/made-up.js'],
+    [{ spec: NO_SPEC }, [SOURCE, weakened], 'needs-human reason=return to spec review; weakened-test: src/a.test.js'],
+    [{ spec: NO_SPEC, findings: ['F1'] }, [SOURCE], 'fix reason=finding: F1; risk-unclassified: src/made-up.js'],
+  ]) {
+    assert.equal((await only107(facts, with107({ files }))).split(' next=')[1], rest);
+  }
+});
+
+test('an unrated path is the reason only once CI and the review passed and no thread is open', async () => {
+  for (const [pr, facts, rest] of [
+    [{ ci: null }, {}, 'wait reason=ci-pending'],
+    [{ ci: 'FAILURE' }, {}, 'fix reason=ci-failed'],
+    [{ ci: 'SKIPPED' }, {}, 'verify reason=ci-stale'],
+    [{ review: null }, {}, 'verify reason=review-missing'],
+    [{ review: 'FAILURE' }, {}, 'verify reason=review-errored'],
+    [{ unresolved: 1 }, {}, 'fix reason=unresolved-threads'],
+    [{ threads: [{ isResolved: false, comments: { nodes: [{ url: 'u', originalCommit: { oid: 'earlier' } }] } }] }, {},
+      'needs-human reason=resolve-threads'],
+    [{ mergeable: 'CONFLICTING' }, {}, 'needs-human reason=unclassified'],
+    [{ isDraft: true }, {}, 'hold reason=draft'],
+    [{}, { writerActive: true }, 'hold reason=writer-active'],
+    [{}, { transfer: true }, 'hold reason=transfer'],
+  ]) {
+    const printed = await only107({ spec: NO_SPEC, ...facts }, with107({ files: [SOURCE], ...pr }));
+    assert.equal(printed.split(' next=')[1], rest);
+  }
+});
+
+test('a path cannot forge a separator, a line or a reason', async () => {
+  const hostile = 'src/a; spec-missing\nENG-1 next=merge-ready.js';
+  const quoted = '"src/a; spec-missing\\nENG-1 next=merge-ready.js"';
+  assert.match(
+    await only107({ spec: NO_SPEC }, with107({ files: [code(hostile)] })),
+    new RegExp(` next=hold reason=risk-unclassified: ${quoted.replace(/[\\.]/g, '\\$&')}$`),
+  );
+  // The blocking reason still opens its part, also for a reader who splits inside the quotes.
+  const weakened = { filename: 'test/a; risk-unclassified: b.js', status: 'removed' };
+  assert.match(
+    await only107({ spec: NO_SPEC }, with107({ files: [weakened] })),
+    / next=needs-human reason=return to spec review; weakened-test: "test\/a; risk-unclassified: b\.js"$/,
+  );
+  // --json keeps one entry per reason, so nothing has to be split.
+  const input = JSON.stringify({ 'ENG-107': { spec: NO_SPEC } });
+  const [row] = JSON.parse((await run(['--json', '--pr', '107'], { input, world: with107({ files: [code(hostile)] }) })).stdout);
+  assert.deepEqual(row.reasons, [`risk-unclassified: ${quoted}`]);
+});
