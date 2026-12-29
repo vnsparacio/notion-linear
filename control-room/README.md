@@ -151,9 +151,9 @@ The owner places it in Notion once, after a deploy:
 3. In the header's **Data access** settings, map its columns.
 
 After these steps, in the owner's second trial, the header no longer asked for
-access on each ticket. Not verified: where **Customize layout** and the **Data access** setting are found,
-whether the layout has to be applied to all pages or the Tickets database chosen
-by hand, and how to remove the module.
+access on each ticket. Not verified: where **Customize layout** and the **Data
+access** setting are found, whether the layout has to be applied to all pages or
+the Tickets database chosen by hand, and how to remove the module.
 
 `npm run dev` lists both blocks. Its preview page is not a ticket, so the header
 there says that the ticket cannot be read.
