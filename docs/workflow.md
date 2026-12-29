@@ -50,7 +50,7 @@ Nothing about a ticket's state may live only in one tool's chat history.
 
 ## Parallel work
 
-- **Claude**: `/dispatch` launches background `ticket-worker` subagents, one worktree each, model per `Route`, cap 3 by default. Each worker stops at hand-off.
+- **Claude**: `/dispatch` launches background `ticket-worker` subagents, one worktree each, model per `Route`, cap 3 by default. Until the decision log on `main` records that the Notion pilot passed, the cap is at most 1, even if a higher one is given ([D13](decisions.md#d13-this-project-is-dispatched-from-linear-until-the-notion-pilot-passes)). Each worker stops at hand-off.
 - **Codex**: one ticket per session, or Symphony once the Notion adapter exists.
 - **Lanes**: `Workstream` values are lanes over disjoint files. When two tickets touch the same files, link them with `Blocked by`.
 - **Notion collisions**: a worker writes only to its own ticket's row. Two workers never edit the same page.

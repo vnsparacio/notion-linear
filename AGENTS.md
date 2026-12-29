@@ -22,6 +22,7 @@ docs/schema.md         every property, formula and view
 docs/workflow.md       statuses, gates, handoff, parallel work
 docs/playbooks/        step-by-step procedures; tracker.md holds the Notion operations
 docs/decisions.md      decision log
+docs/migration-plan.md plan for moving open Linear tickets to Notion
 docs/symphony-notion-adapter.md   the Symphony adapter profile
 specs/                 spec templates (specs/_template/) and a worked example (specs/_example/)
 scripts/pr-status.mjs  one status line per open pull request: checks, risk, review policy, next step

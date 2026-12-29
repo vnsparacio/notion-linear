@@ -122,4 +122,4 @@ These were found while building and need a manual step or a different path:
 2. Manual steps in the Notion app: add the `Dispatchable` filter to the Dispatch queue view, connect GitHub and add the pull requests property.
 3. Port the Claude Code skills and run one small project end to end.
 4. Build the Symphony adapter and pass the smoke test.
-5. Move open tickets from Linear. Closed history stays in Linear as an archive.
+5. Move open tickets from Linear, following the [migration plan](migration-plan.md). Closed history stays in Linear as an archive.
