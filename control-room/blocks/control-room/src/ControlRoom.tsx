@@ -1,3 +1,6 @@
+/** @jsxRuntime automatic */
+/** @jsxImportSource react */
+// The pragmas above let the plain-node tests render this file.
 import { openExternalUrl, openPage } from "@notionhq/custom-blocks/navigation"
 import type { NotionPage } from "@notionhq/custom-blocks/pages"
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
