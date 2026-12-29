@@ -31,7 +31,7 @@ The table in [spec.md](spec.md), section 1, decides whether a change needs a spe
 A ticket with a spec pins it, so that every worker and reviewer reads the same text:
 
 - The commit is the one printed by the command in spec.md, section 6. Copy all 40 characters. Never use a branch name or the head of an open pull request.
-- `Spec`: `https://github.com/<owner>/<repo>/tree/<commit>/specs/<ticket-id>`
+- `Spec`: `https://github.com/<owner>/<repo>/tree/<commit>/specs/<spec-ticket-id>`
 - `Spec revision`: `<commit>: F1, F2`, with only the ids this ticket covers.
 - Before you create the ticket, run the pin check in [work-ticket.md](work-ticket.md#pin-check) on those values.
 

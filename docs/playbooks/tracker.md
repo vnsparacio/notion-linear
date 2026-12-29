@@ -59,7 +59,7 @@ One run at a time writes to a ticket: its row, its Workpad and its branch. `Writ
 
 **Read the claim** without fetching the page: rows mode on the Tickets data source, filtered on `Ticket ID` as in Find a ticket, with `filter_properties` set to `["Ticket ID", "Writer", "Claim generation", "Spec", "Spec revision"]`. An empty `Claim generation` is left out of the result and counts as 0.
 
-`Spec` and `Spec revision` say what to build, not who holds the ticket. If either differs from the value you started with, the owner has changed the approved revision: stop building and repeat the pin check in [work-ticket.md](work-ticket.md#pin-check).
+`Spec` and `Spec revision` say what to build, not who holds the ticket. Keep both in `.scratch/claim` with your run id. If either differs from that copy, the owner has changed the approved revision: stop building and repeat the pin check in [work-ticket.md](work-ticket.md#pin-check).
 
 **To claim:**
 

@@ -17,11 +17,11 @@ From here on, re-read `Writer` and `Claim generation` before every write to the 
 
 ### Pin check
 
-`Spec revision` holds the approved commit and the requirement ids, such as `<commit>: F1, F2`. The spec folder is the end of the `Spec` link. Fill in the first three lines and run all of it with `bash`:
+`Spec revision` holds the approved commit and the requirement ids, such as `<commit>: F1, F2`. The spec folder is the end of the `Spec` link; it is named after the ticket that wrote the spec, which may not be yours. Fill in the first three lines and run all of it with `bash`:
 
 ```bash
 pin=<full commit id>
-dir=specs/<ticket-id>
+dir=specs/<folder at the end of the Spec link>
 ids="F1 F2"
 (
   stop() { echo "STOP: $*"; exit 1; }
