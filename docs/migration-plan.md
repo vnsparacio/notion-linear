@@ -197,7 +197,7 @@ The dry run makes no write call to either tracker.
    - a status, priority, label, relation or other field in use has no rule in this plan. That includes anything the plan lists as "Nothing to move" because its count was 0, such as an estimate, a due date, a document or a file uploaded to Linear;
    - a project has no `owner/name`;
    - a relation points at an open issue outside the set; or
-   - the records do not add up to the fresh counts: one record per open issue and per project, and every relation either kept or dropped.
+   - the records do not add up to the fresh counts: one record per open issue and per project, and every relation either kept or dropped. This catches a mistake in building the records, not a wrong filter in the query: that shows only as a difference from the baseline, for the owner to notice in step 5.
 
    The owner settles the cause, by adding the rule or value or by changing the issue in Linear, and the dry run starts again. A relation to a closed issue never stops the run.
 5. A total that differs from the baseline is not a stop. The owner reads the differences and either approves the output, which makes the fresh counts the ones the run is checked against, or asks for a change and a new dry run. This plan's counts do not have to be edited first.
@@ -208,6 +208,7 @@ The output, the dry-run record and the run record hold issue identifiers, projec
 
 - **Tickets:** every migrated ticket carries `Linear ID`. Filter Tickets to rows where `Linear ID` is not empty and move them to the trash. Their relations and "Related" lines go with them.
 - **Projects:** `Linear ID` is on Tickets only, so it does not find project rows. Trash the rows recorded in step 3, after checking that no other ticket is related to them (open decision 4).
+- **Run record:** once those rows are in the trash, rename the run record in `.scratch/` so that no later run reads it. Otherwise step 3 of a new run would skip every project still recorded there, and step 4 would relate tickets to trashed rows. A new run starts at step 1 with an empty run record.
 - **Options** added to `Repo` and `Workstream` can stay, or be removed by hand.
 - **Linear** needs no undo: the run does not write to it.
 
