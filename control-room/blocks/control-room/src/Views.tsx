@@ -20,7 +20,7 @@ export type Loaded = {
   projectMapped: boolean
 }
 
-const NONE: Ticket[] = []
+const NO_TICKETS: Ticket[] = []
 
 export function Views({
   loaded,
@@ -38,7 +38,7 @@ export function Views({
   tab: Tab
   onSelect: (tab: Tab) => void
 }) {
-  const project = useProject(projects, loaded?.projectMapped ?? false, loaded?.tickets ?? NONE)
+  const project = useProject(projects, loaded?.projectMapped ?? false, loaded?.tickets ?? NO_TICKETS)
   // Keep these in place: ControlRoom holds the selection and the open gate.
   // Now shows every project until it follows the picker too (specs/ENG-15, F51).
   return (
