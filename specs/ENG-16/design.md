@@ -19,9 +19,9 @@ The release is still `Agent blocked` or `Status`, never the note. After it is re
 
 ## Interfaces
 
-**Added property:** `Owner note` on Tickets, type Text. No default. Existing rows are empty, which means "no note".
+**Added property:** `Owner note` on Tickets, type Text. No default. Existing rows are empty, which means "no note". A session adds it to the live database through the connector, on the owner's word in that session (Q4). The owner then connects the column in the block's settings.
 
-**The block** gets the key `ownerNote` (`rich_text`) in its manifest. Each action is one `updateByKey` call with exactly these properties:
+**The block** gets the key `ownerNote` (`rich_text`) in its manifest, `control-room/src/index.ts`. Each action is one `updateByKey` call with exactly these properties:
 
 ```ts
 // Answer
@@ -33,7 +33,7 @@ The release is still `Agent blocked` or `Status`, never the note. After it is re
   status: { type: "status", status: { name: "Rework" } } }
 ```
 
-An empty note is `richText: []`, still in the same call. The same writes by hand or through the connector are `{"Owner note": "<text>", "Agent blocked": "__NO__"}` and `{"Owner note": "<text>", "Status": "Rework"}`.
+An empty note is `richText: []`, still in the same call. Only Send to rework may send one (Q2, Q3). Answer is not offered on a row whose `Agent status` starts `<tool>: PR ready, blocked:` (Q5). The same writes by hand or through the connector are `{"Owner note": "<text>", "Agent blocked": "__NO__"}` and `{"Owner note": "<text>", "Status": "Rework"}`.
 
 **What an old client sees**
 
@@ -60,7 +60,7 @@ An empty note is `richText: []`, still in the same call. The same writes by hand
 | `docs/playbooks/address-review.md` | 1 | The note is one more source of feedback, next to the report, threads and comments. If there is none anywhere, no failing check and no `reason`, block and ask, leaving `Attempts` alone |
 | | 2 | "Unless the owner has said what to do" about a risk includes the note |
 | | 4 | After the claim, take the note, before anything is fixed |
-| | 5, 6 | The note is an item with a disposition. If it contradicts a comment, the note wins (Q6) |
+| | 5, 6 | The note is an item with a disposition. If it contradicts a comment, the note wins, and the Workpad names the comment it went against (Q6) |
 | | 7 | The note has no thread, so its disposition is only in the Workpad, like a failing check |
 | `docs/playbooks/work-ticket.md` | 1 | After the claim, take the note. It can be there on a first start, if the ticket was blocked while in Ready for Agent. "The owner has not answered" means that `Agent blocked` is still ticked |
 | `.claude/skills/dispatch/SKILL.md` | 2, 4 | A row with a note that is not going to a worker in this run is also listed under "needs owner": "unread note; move to Rework to have it read". This changes no other row's action |

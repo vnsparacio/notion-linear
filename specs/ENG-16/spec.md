@@ -14,7 +14,7 @@ The control room shows that an agent is waiting, but the owner cannot answer the
 
 Read in the code and playbooks at `e88c6339bdd070492eaee442e5f1bc5d5d32c8ba`, and in the documentation of the installed block SDK, version 0.10.3. The block was not run.
 
-- **In the block:** an "Agent blocked" row shows the question (`Agent status`) and one button, "Open ticket". A "Merge" row has one button, "Open PR to merge". Neither writes anything.
+- **In the block:** an "Agent blocked" row shows the question (`Agent status`) and one button, "Open ticket". A "Merge" row has one button, "Open PR to merge", or "Open ticket" when it has no pull request. Neither writes anything.
 - **By hand:** the owner unticks `Agent blocked`, or moves a ticket that has a pull request to Rework, and writes the reply in a comment ([tracker.md, Blocked](../../docs/playbooks/tracker.md#blocked)). These are separate steps, so a worker can start before the reply exists.
 - **The block cannot help with comments.** The SDK has no call to read or write one. It can write several properties of a row in one update.
 - **For agents:** only `address-review.md` says to look for the owner's comments. `handoff.md`, which a worker follows after an answer, does not say where the answer is.
@@ -24,9 +24,9 @@ Read in the code and playbooks at `e88c6339bdd070492eaee442e5f1bc5d5d32c8ba`, an
 The owner types a reply in the row and presses one button. The reply and the change that releases the agent are saved together, in a new text property, `Owner note`. The next worker reads it, acts on it and records what it did.
 
 - **Answer** saves the note and unticks `Agent blocked`.
-- **Send to rework** saves the note and sets `Status` to Rework.
+- **Send to rework** saves the note and sets `Status` to Rework. The note may be empty (Q2); an answer may not (Q3).
 
-Comments on the pull request and on the ticket still count, exactly as today. The note is one more place to look, not a replacement.
+Comments on the pull request and on the ticket still count. The note is one more place to look, not a replacement. If the two contradict each other, the note wins, and the worker says so in the Workpad (Q6).
 
 ## Non-goals
 
@@ -48,10 +48,10 @@ Exact copy:
 
 | Where | Text |
 | --- | --- |
-| Buttons on a blocked row | **Answer**, **Send to rework**, and "Open ticket" as today |
+| Buttons on a blocked row | **Answer**, except on a row the dispatcher blocked over its pull request (Q5); **Send to rework**, if the ticket has a pull request; and "Open ticket" as today |
 | Button added to a Merge row | **Send to rework** |
-| Answer form | Label "Your answer". Under it: "Saves your note and unticks Agent blocked. The next dispatch picks it up." Buttons **Cancel** and **Send answer** |
-| Rework form | Label "What should change". Under it: "Saves your note and moves the ticket to Rework." Buttons **Cancel** and **Send to rework** |
+| Answer form | Label "Your answer". Under it: "Saves your note and unticks Agent blocked. The next dispatch picks it up." Buttons **Cancel** and **Send answer**, which is disabled while the text is empty or only spaces (Q3) |
+| Rework form | Label "What should change". Under it: "Saves your note and moves the ticket to Rework." Buttons **Cancel** and **Send to rework**, which reads **Send to rework without a note** while the text is empty (Q2) |
 | Rework form, `Attempts` at 3 or more | Adds: "Both fix rounds are used, so no worker will start." The button still works |
 
 `Enter` on a blocked row opens the Answer form, or the ticket if Answer is not offered. `R` opens the Rework form where it is offered. Inside the text box, keys only type, except `Esc`, which closes the form.
@@ -67,15 +67,15 @@ Exact copy:
 
 ## Decisions
 
-All are for the owner. The option marked "recommended" is the planner's advice, not a decision. The rest of this spec is written as if each recommendation were accepted, so that it can be read whole.
+All six are decided. The owner delegated these decisions to the session and did not answer them one by one, so each may be revisited. "Recommended" marks what the planner advised; Q4 was decided against that advice. The rest of this spec states the decided behavior.
 
 | Disputed case | Options | Decision | Decided by |
 | --- | --- | --- | --- |
-| **Q1.** What happens to a note once it is read? | **A (recommended):** the worker copies it to the Workpad, then clears it. The property is always "unread", and the Workpad is the history. **B:** it stays until the owner overwrites it. Visible longer, but nobody can tell read from unread. **C:** each note is added below the last with a date. Full history on the row, but it grows and every worker must find the new part | `open` | The owner |
-| **Q2.** May the owner send to rework with no note? | **A (recommended):** yes, because the reasons may be comments on the pull request, which the block cannot see. The button then reads "Send to rework without a note". **B:** no. Always a reason on the ticket, but an owner who already commented has to repeat it | `open` | The owner |
-| **Q3.** May the owner answer with no note? | **A (recommended):** no. The agent asked something, and "Done" is enough if the answer was an action. **B:** yes, as unticking by hand allows today. Faster, but the worker may block again because it finds no reply | `open` | The owner |
-| **Q4.** Who adds `Owner note` to the live database? | **A (recommended):** the owner, by hand, before the step 1 pull request merges. **B:** a session adds it through the connector, on the owner's word. No manual step there, but an agent changes the shape of the live database. The owner connects the column in the block's settings in both cases | `open` | The owner |
-| **Q5.** A blocked row whose `Agent status` starts `<tool>: PR ready, blocked:` was blocked by the dispatcher over its pull request. Unticking it starts no worker, and the dispatcher ticks it again while the cause is there. Is Answer offered? | **A (recommended):** no, only Send to rework and Open ticket, so that no reply is left unread. **B:** yes, and the dispatcher starts a worker for it. Uniform buttons, but it starts fix work outside Rework, which is what authorizes a fix round today | `open` | The owner |
-| **Q6.** The note and a comment contradict each other | **A (recommended):** the note wins, because it was saved with the release, and the worker says so in the Workpad. **B:** the worker blocks and asks. Safer, but costs a round trip | `open` | The owner |
+| **Q1.** What happens to a note once it is read? | **A (recommended):** the worker copies it to the Workpad, then clears it. The property is always "unread", and the Workpad is the history. **B:** it stays until the owner overwrites it. Visible longer, but nobody can tell read from unread. **C:** each note is added below the last with a date. Full history on the row, but it grows and every worker must find the new part | **A.** The worker copies the note to the Workpad, then clears it | Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. |
+| **Q2.** May the owner send to rework with no note? | **A (recommended):** yes, because the reasons may be comments on the pull request, which the block cannot see. The button then reads "Send to rework without a note". **B:** no. Always a reason on the ticket, but an owner who already commented has to repeat it | **A.** Yes. The button then reads "Send to rework without a note" | Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. |
+| **Q3.** May the owner answer with no note? | **A (recommended):** no. The agent asked something, and "Done" is enough if the answer was an action. **B:** yes, as unticking by hand allows today. Faster, but the worker may block again because it finds no reply | **A.** No. An answer needs a note | Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. |
+| **Q4.** Who adds `Owner note` to the live database? | **A (recommended):** the owner, by hand, before the step 1 pull request merges. **B:** a session adds it through the connector, on the owner's word. No manual step there, but an agent changes the shape of the live database. The owner connects the column in the block's settings in both cases | **B.** A session adds it through the connector, on the owner's word in that session. Reason: the owner asked the session to handle the work and not to leave manual steps where an agent can do one, and agents have changed this schema before on the owner's word. The owner still connects the column in the block's settings | Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. |
+| **Q5.** A blocked row whose `Agent status` starts `<tool>: PR ready, blocked:` was blocked by the dispatcher over its pull request. Unticking it starts no worker, and the dispatcher ticks it again while the cause is there. Is Answer offered? | **A (recommended):** no, only Send to rework and Open ticket, so that no reply is left unread. **B:** yes, and the dispatcher starts a worker for it. Uniform buttons, but it starts fix work outside Rework, which is what authorizes a fix round today | **A.** No Answer button on such a row, only Send to rework and Open ticket | Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. |
+| **Q6.** The note and a comment contradict each other | **A (recommended):** the note wins, because it was saved with the release, and the worker says so in the Workpad. **B:** the worker blocks and asks. Safer, but costs a round trip | **A.** The note wins, and the worker says so in the Workpad | Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. |
 
 Decided by the planner, and open to change like anything else here: the wording above, the keys, that Send to rework is offered only when the ticket has a pull request (the existing rule), and that it still works when both fix rounds are used, with a warning.
