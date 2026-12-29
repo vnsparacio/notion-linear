@@ -54,6 +54,7 @@ A merge sets Done through Notion's GitHub connection within seconds, and the tic
 | The header does not decide what "owner review" is. It uses `Status` and the `In Review at` mark | Binding | The dispatch skill holds that rule; a copy would drift |
 | The gate, the allowed pairs and the triage moves are the control room's code, shared | Binding | Two gates would drift |
 | No fact is shown as passed for another commit or during a run | Binding | The header must not make a case that is not true |
+| A run is known from `Writer`; on a ticket whose `Runner` is not Claude, a status of Rework or In Progress counts as a run too | Binding | A worker that Symphony starts cannot set `Writer` (NL-49), and `PR status` is written on its tickets (D4) |
 | The header asks for no update access to Tickets as a whole | Binding | It changes only the page it is on |
 | Pure rules in one file, tested without Notion or React | Preference | As `model.ts` does now |
 | The 1,500 character limit | Preference | Short enough to read, with room for many paths. Another limit is fine if a real write passes |
@@ -73,6 +74,7 @@ New dependencies: none.
 
 - The facts are as old as the last dispatcher run. With no dispatcher running, the header shows its last reading and the age.
 - The worker reports its own checks. The review and the script's own rules remain the control on that.
+- A finished Codex or Local ticket reads "An agent may be working on this" until the owner moves it to In Review. The header cannot tell it from one with a run.
 - Tickets worked through Symphony have no `Checks` until NL-49 is settled and the follow-up is done.
 - Another two columns in a table that has many. They can be hidden in every view.
 
