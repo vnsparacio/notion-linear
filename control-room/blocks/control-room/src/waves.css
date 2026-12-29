@@ -1,0 +1,56 @@
+/* The Waves tab. It reuses the cards, lines and chips of style.css. */
+.waves {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 16px 16px 24px;
+}
+.waves section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.wave-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.started .cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 8px;
+  border: 0;
+}
+.started .cards:empty {
+  display: none;
+}
+.started .cards li {
+  border: 1px solid var(--border-primary);
+  border-radius: 8px;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-top: 6px;
+}
+.warning {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--warn);
+}
+.waves .title {
+  overflow-wrap: anywhere;
+}
+
+/* Narrow: the three columns stack in reading order. */
+@container (max-width: 700px) {
+  .waves {
+    padding: 12px 12px 112px; /* room for Notion's floating bar on a phone */
+  }
+  .wave-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -6,6 +6,7 @@ import { connect, feedsFor, freshFeeds, isMapped, readLoad, rowsToShow } from ".
 import type { Ticket } from "./model"
 import { readTicket, REQUIRED } from "./notion"
 import { TabbedView, TABS, type Tab } from "./Tabs"
+import { Waves } from "./WavesView"
 
 const source = NotionDataSource.fromKey("tickets")
 // One live query for every ticket. Blockers are joined in the browser, because
@@ -109,6 +110,7 @@ export function App() {
             />
           )
         }
+        waves={shown && <Waves tickets={shown.tickets} pages={shown.pages} />}
       />
     </>
   )

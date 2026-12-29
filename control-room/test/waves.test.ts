@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import type { Ticket } from "../blocks/control-room/src/model.ts"
 import { TabbedView } from "../blocks/control-room/src/Tabs.tsx"
 import { waves, type Waves } from "../blocks/control-room/src/waves.ts"
-import { WaveCard, WavesView } from "../blocks/control-room/src/Waves.tsx"
+import { WaveCard, WavesView } from "../blocks/control-room/src/WavesView.tsx"
 
 function ticket(n: number, over: Partial<Ticket> = {}): Ticket {
   return {

@@ -5,7 +5,7 @@ decisions (answer a blocked agent, merge, authorize, triage), the tickets in
 progress, and the queue waiting for a worker.
 
 It is a spike. It covers the Now view, the one-click gate, a tab bar for the
-Tickets and Waves views, which are not built, and a trial of the
+Tickets and Waves views, of which Waves is built, and a trial of the
 [ticket header](#ticket-header-trial). The project header is not built.
 
 ## What it reads and writes
@@ -14,8 +14,11 @@ The block is bound to the Tickets database in Notion's **Data access** settings.
 It refers to columns by the keys in `src/index.ts`, so no Notion ID is in this
 repository.
 
-- **Tabs:** Now (shown first), Tickets and Waves. Only Now is built so far.
+- **Tabs:** Now (shown first), Tickets and Waves. Tickets is not built yet.
   `Workstream` is an optional column: map it in **Data access** after deploying.
+- **Waves** places each open ticket by what it waits for (started, can start
+  now, after one merge, later) and writes nothing. The rules are in
+  `blocks/control-room/src/waves.ts`.
 - **Reads** every ticket through one live query (at most 999 rows) and joins
   `Blocked by` in the browser.
 - **Authorize** writes `Authorized`, `Runner`, `Route` and `Status` (Ready for

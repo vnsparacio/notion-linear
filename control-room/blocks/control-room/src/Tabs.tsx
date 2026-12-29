@@ -41,6 +41,7 @@ export function TabbedView({
   now,
   ready,
   workstreamMapped,
+  waves,
 }: {
   tab: Tab
   onSelect: (tab: Tab) => void
@@ -48,6 +49,7 @@ export function TabbedView({
   /** There are rows to show. Without them a load message stands above. */
   ready: boolean
   workstreamMapped: boolean
+  waves?: ReactNode
 }) {
   const panel = (name: Tab, children: ReactNode) => (
     <div role="tabpanel" id={`panel-${name}`} aria-labelledby={`tab-${name}`} hidden={tab !== name}>
@@ -63,10 +65,10 @@ export function TabbedView({
         "Waves",
         ready && (
           <>
-            <p className="note">The Waves columns are not built yet.</p>
             {!workstreamMapped && (
               <p className="note">Map Workstream in Data access to see workstream warnings.</p>
             )}
+            {waves}
           </>
         )
       )}
