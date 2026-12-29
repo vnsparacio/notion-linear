@@ -29,7 +29,7 @@ In Review -- owner wants changes --> Rework -- next agent: address review --> In
 In Review -- owner merges --> Done
 ```
 
-- **In Review** means "owner, look at this". In a repository with CI and a review bot, only the dispatcher sets it, after `scripts/pr-status.mjs` reports the PR merge-ready. In a repository without that script, such as this one, the worker sets it when the PR is open.
+- **In Review** means "owner, look at this". In a repository with CI and a review bot, only the dispatcher sets it, after `scripts/pr-status.mjs` reports the PR merge-ready, or finished except for files that the owner has to inspect. In a repository without that script, the worker sets it when the PR is open.
 - **Blocked**: the agent ticks `Agent blocked`, writes the reason and the exact owner action in `Agent status` and the Workpad, and stops. It shows up in the Needs me view.
 - **Done**: set by the merge once Notion's GitHub pull requests property is connected. Until that is confirmed, the dispatcher sets Done for a merged PR.
 
@@ -65,6 +65,10 @@ Nothing about a ticket's state may live only in one tool's chat history.
 
 ## Commands
 
-See the table in `AGENTS.md`. Claude: `/work-ticket ENG-12`, `/decompose ...`, `/spec ENG-12`, `/address-review ENG-12`, `/handoff`, `/dispatch`. Codex: the same words in plain text.
+See the table in `AGENTS.md`. Claude: `/work-ticket ENG-12`, `/decompose ...`, `/spec ENG-12`, `/review-ticket ENG-12`, `/address-review ENG-12`, `/handoff`, `/dispatch`. Codex: the same words in plain text.
 
 `spec` drafts the spec that new behavior needs before its tickets are created: `docs/playbooks/spec.md`.
+
+`review ticket` has a fresh, read-only session try to prove one pull request wrong and post one report: `docs/playbooks/review.md`.
+
+`node scripts/pr-status.mjs` prints one line per open pull request. `next` is the next step and `policy` is the review policy's verdict; `policy=recommend` is advice to the owner, who still merges. `--json` adds every reason. The tracker facts it takes are described at the top of the script.

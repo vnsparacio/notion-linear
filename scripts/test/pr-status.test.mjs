@@ -62,19 +62,19 @@ test('one line per open pull request', async () => {
   assert.equal(stderr, '');
   assert.equal(code, 0);
   assert.deepEqual(stdout.trimEnd().split('\n'), [
-    line(102, 'ci=passed fixes=0/2 risk=eligible next=hold reason=draft'),
-    'PR #103 head=unknown ci=unknown fixes=0/2 risk=unknown next=needs-human reason=access-missing',
-    line(104, 'ci=failed fixes=0/2 risk=needs-owner next=fix reason=ci-failed'),
-    line(105, 'ci=pending fixes=0/2 risk=unclassified next=wait reason=ci-pending'),
-    line(106, 'ci=passed fixes=0/2 risk=eligible next=verify reason=review-missing'),
-    line(107, 'ci=passed fixes=0/2 risk=eligible next=merge-ready reason=all-checks-passed'),
-    line(108, 'ci=passed fixes=0/2 risk=eligible next=fix reason=unresolved-threads'),
+    line(102, 'ci=passed fixes=0/2 risk=eligible policy=hold next=hold reason=draft'),
+    'PR #103 head=unknown ci=unknown fixes=0/2 risk=unknown policy=hold next=needs-human reason=access-missing',
+    line(104, 'ci=failed fixes=0/2 risk=needs-owner policy=hold next=fix reason=ci-failed'),
+    line(105, 'ci=pending fixes=0/2 risk=unclassified policy=hold next=wait reason=ci-pending'),
+    line(106, 'ci=passed fixes=0/2 risk=eligible policy=hold next=verify reason=review-missing'),
+    line(107, 'ci=passed fixes=0/2 risk=eligible policy=hold next=hold reason=spec-missing'),
+    line(108, 'ci=passed fixes=0/2 risk=eligible policy=hold next=fix reason=unresolved-threads'),
   ]);
 });
 
 test('--pr limits the run to one pull request, open or not', async () => {
   const { stdout } = await run(['--pr', '101']);
-  assert.equal(stdout, `${line(101, 'ci=passed fixes=0/2 risk=eligible next=closed reason=merged')}\n`);
+  assert.equal(stdout, `${line(101, 'ci=passed fixes=0/2 risk=eligible policy=none next=closed reason=merged')}\n`);
 });
 
 test('with no open pull requests it prints nothing and exits 0', async () => {
@@ -91,6 +91,8 @@ test('--json prints the same data', async () => {
   assert.deepEqual(row.fixes, { used: 0, cap: 2 });
   assert.equal(row.risk.class, 'needs-owner');
   assert.deepEqual([row.next, row.reason], ['fix', 'ci-failed']);
+  assert.equal(row.policy, 'hold');
+  assert.deepEqual(row.reasons, ['ci-failed', 'spec-missing', 'review-machinery: scripts/lib/made-up.mjs']);
 });
 
 const spent = JSON.stringify({ 'ENG-104': { fixes: { used: 2 } }, 'ENG-108': { fixes: { used: 2, cap: 9 } } });
@@ -101,8 +103,8 @@ test('two used repair rounds never yield fix, from stdin or a file', async () =>
   for (const [args, input] of [[[], spent], [['--tracker', file], '']]) {
     const { stdout } = await run(args, { input });
     assert.ok(!stdout.includes('next=fix'));
-    assert.ok(stdout.includes(line(104, 'ci=failed fixes=2/2 risk=needs-owner next=needs-human reason=fix-cap-reached')));
-    assert.ok(stdout.includes(line(108, 'ci=passed fixes=2/2 risk=eligible next=needs-human reason=fix-cap-reached')));
+    assert.ok(stdout.includes(line(104, 'ci=failed fixes=2/2 risk=needs-owner policy=hold next=needs-human reason=fix-cap-reached')));
+    assert.ok(stdout.includes(line(108, 'ci=passed fixes=2/2 risk=eligible policy=hold next=needs-human reason=fix-cap-reached')));
   }
 });
 
@@ -111,6 +113,39 @@ test('an active writer or a transfer holds the pull request', async () => {
   const { stdout } = await run([], { input });
   assert.match(stdout, /ENG-104 .* next=hold reason=writer-active/);
   assert.match(stdout, /ENG-107 .* next=hold reason=transfer/);
+});
+
+const pinned = {
+  pin: '1'.repeat(40),
+  requirements: ['F1'],
+  coverage: [{ id: 'F1', check: 'made-up test', result: 'passed', commit: 'abcdef0123-made-up' }],
+  changed: false,
+};
+const only107 = async (facts, world) =>
+  (await run(['--pr', '107'], { input: JSON.stringify({ 'eng-107': facts }), world })).stdout.trimEnd();
+
+test('a complete change is recommended, with a pinned spec or a stated lack of one', async () => {
+  for (const spec of [pinned, { required: false }]) {
+    assert.equal(
+      await only107({ spec }),
+      line(107, 'ci=passed fixes=0/2 risk=eligible policy=recommend next=merge-ready reason=all-checks-passed'),
+    );
+  }
+});
+
+test('the policy facts reach the line', async () => {
+  for (const [facts, rest] of [
+    [{ spec: { ...pinned, coverage: [] } }, 'policy=hold next=hold reason=uncovered: F1'],
+    [{ spec: { ...pinned, pin: 'main', coverage: [] } }, 'policy=hold next=hold reason=spec-pin-missing; uncovered: F1'],
+    [{ spec: { ...pinned, changed: true } }, 'policy=needs-human next=needs-human reason=return to spec review; spec-changed'],
+    [{ spec: pinned, findings: ['F1'] }, 'policy=fix next=fix reason=finding: F1'],
+  ]) {
+    assert.equal(await only107(facts), line(107, `ci=passed fixes=0/2 risk=eligible ${rest}`));
+  }
+});
+
+test('an incomplete file list is never recommended', async () => {
+  assert.match(await only107({ spec: pinned }, { truncated: true }), /policy=hold next=hold reason=risk-unknown$/);
 });
 
 test('an incomplete file list leaves risk unknown', async () => {
@@ -144,6 +179,18 @@ test('a fact that is present but unreadable never counts as zero or false', asyn
     { fixes: { used: 2, cap: null } },
     { writerActive: null },
     { transfer: null },
+    { findings: 'F1' },
+    { findings: [1] },
+    { spec: null },
+    { spec: 'F1' },
+    { spec: { required: 'false' } },
+    { spec: { pin: 7 } },
+    { spec: { requirements: 'F1' } },
+    { spec: { requirements: [null] } },
+    { spec: { changed: null } },
+    { spec: { coverage: {} } },
+    { spec: { coverage: ['F1'] } },
+    { spec: { coverage: [{ id: 'F1', commit: null }] } },
   ]) {
     const input = JSON.stringify({ 'ENG-104': facts });
     const { code, stdout, stderr } = await run([], { input });
@@ -156,7 +203,7 @@ test('a fact that is present but unreadable never counts as zero or false', asyn
 test('a stdin that is never closed does not hang the run, and says so', async () => {
   const { code, stdout, stderr } = await run(['--pr', '107'], { input: null });
   assert.equal(code, 0);
-  assert.match(stdout, /next=merge-ready/);
+  assert.match(stdout, /policy=hold next=hold reason=spec-missing/);
   assert.match(stderr, /^pr-status: .*without tracker facts/);
 });
 

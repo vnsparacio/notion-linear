@@ -23,6 +23,7 @@ docs/workflow.md       statuses, gates, handoff, parallel work
 docs/playbooks/        step-by-step procedures; tracker.md holds the Notion operations
 docs/decisions.md      decision log
 docs/symphony-notion-adapter.md   the Symphony adapter profile
+scripts/pr-status.mjs  one status line per open pull request: checks, risk, review policy, next step
 config/                notion.example.json; notion.local.json is git-ignored
 .claude/               skills, the ticket-worker subagent, shared permissions
 ```
@@ -62,6 +63,7 @@ In Claude Code these are slash commands; in Codex, say them in plain words and f
 | `work ticket ENG-12` | `docs/playbooks/work-ticket.md` |
 | `decompose <notes>` | `docs/playbooks/decompose.md` |
 | `spec ENG-12` | `docs/playbooks/spec.md` |
+| `review ticket ENG-12`, from a session that did not build it | `docs/playbooks/review.md` |
 | `address review ENG-12` | `docs/playbooks/address-review.md` |
 | `handoff`, before stopping | `docs/playbooks/handoff.md`, End of session |
 
