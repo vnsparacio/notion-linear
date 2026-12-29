@@ -55,10 +55,17 @@ const TEST_FILES = [
 const CODE_EXTENSIONS = ['js', 'mjs', 'cjs', 'jsx', 'ts', 'mts', 'cts', 'tsx'];
 
 // A deleted line counts if it so much as mentions an assertion; an added line
-// only replaces it if it actually calls one and is not a comment.
+// only replaces it if it actually calls one, outside comments and strings.
 const DELETED_ASSERTION = /assert|expect|should/i;
 const ADDED_ASSERTION = /\b(assert|expect)\w*(\.\w+)*\s*\(|\.should\b/;
-const COMMENT_LINE = /^\s*(\/\/|\/\*|\*)/;
+// A doc comment may have been opened above the hunk.
+const DOC_COMMENT_LINE = /^\s*\*/;
+
+// Comments and quoted strings. An unclosed block comment runs to the end.
+const COMMENT_OR_STRING = /\/\/.*|\/\*[^]*?(?:\*\/|$)|'(?:\\[^]|[^'\\\n])*'|"(?:\\[^]|[^"\\\n])*"/y;
+const REGEX_LITERAL = /\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\[\n])+\//y;
+// Code after which a slash starts a regular expression rather than a division.
+const BEFORE_REGEX = /(?:^|[(,=:[!&|?{;+\-*%~^]|=>|\b(?:return|typeof|case|await|yield|of|in))$/;
 
 const STATUSES = ['added', 'modified', 'removed', 'renamed'];
 
@@ -82,23 +89,81 @@ const isTestFile = (path) => matches(TEST_FILES, path, 'i');
 const isCanonical = (path) =>
   path !== '' && !path.includes('\\') && path.split('/').every((s) => s !== '' && s !== '.' && s !== '..');
 
+const blank = (text) => text.replace(/[^\n]/g, ' ');
+
+// Blanks comments, strings and regular expressions, keeping line breaks and the
+// code inside template placeholders. A hunk does not say whether it starts
+// inside a template literal, so it is read as starting in code.
+function codeOnly(source) {
+  const placeholders = []; // open braces inside each unfinished `${`
+  let inTemplate = false;
+  let code = '';
+  let i = 0;
+
+  const matchAt = (regex) => {
+    regex.lastIndex = i;
+    return regex.exec(source)?.[0];
+  };
+
+  while (i < source.length) {
+    let token = source[i];
+    if (inTemplate) {
+      if (token === '\\') token = source.slice(i, i + 2);
+      else if (source.startsWith('${', i)) token = '${';
+      if (token === '`' || token === '${') inTemplate = false;
+      if (token === '${') placeholders.push(0);
+      code += blank(token);
+    } else {
+      const skipped =
+        matchAt(COMMENT_OR_STRING) ??
+        (token === '/' && BEFORE_REGEX.test(code.trimEnd()) ? matchAt(REGEX_LITERAL) : undefined);
+      if (skipped) {
+        // Keep the opening quote, so a slash after a string is a division.
+        code += (token === '/' ? ' ' : token) + blank(skipped.slice(1));
+        token = skipped;
+      } else {
+        const depth = placeholders.length - 1;
+        if (token === '`') inTemplate = true;
+        else if (token === '{' && depth >= 0) placeholders[depth] += 1;
+        else if (token === '}' && depth >= 0) {
+          if (placeholders[depth] === 0) {
+            placeholders.pop();
+            inTemplate = true;
+          } else placeholders[depth] -= 1;
+        }
+        code += token;
+      }
+    }
+    i += token.length;
+  }
+  return code;
+}
+
+function hunkDeletesAssertion(lines) {
+  const deleted = lines.filter((line) => line.startsWith('-') && DELETED_ASSERTION.test(line.slice(1)));
+  // Context lines are kept: a comment or string may open or close on one.
+  const after = lines.filter((line) => !line.startsWith('-') && !line.startsWith('\\'));
+  const code = codeOnly(after.map((line) => line.slice(1)).join('\n')).split('\n');
+  const added = after.filter(
+    (line, i) => line.startsWith('+') && ADDED_ASSERTION.test(code[i]) && !DOC_COMMENT_LINE.test(line.slice(1)),
+  );
+  return deleted.length > added.length;
+}
+
 // True if any hunk of a unified diff removes more assertions than it adds.
 function deletesAssertion(patch) {
-  let balance = 0;
+  const hunks = [[]];
   let inHunk = false;
   for (const line of patch.split('\n')) {
     if (line.startsWith('@@') || line.startsWith('diff --git ')) {
-      if (balance > 0) return true;
-      balance = 0;
+      hunks.push([]);
       inHunk = line.startsWith('@@');
       continue;
     }
     if (!inHunk && (line.startsWith('--- ') || line.startsWith('+++ '))) continue;
-    const text = line.slice(1);
-    if (line.startsWith('-') && DELETED_ASSERTION.test(text)) balance += 1;
-    if (line.startsWith('+') && ADDED_ASSERTION.test(text) && !COMMENT_LINE.test(text)) balance -= 1;
+    hunks.at(-1).push(line);
   }
-  return balance > 0;
+  return hunks.some(hunkDeletesAssertion);
 }
 
 function weakensTest({ path, previousPath, status, patch }) {
@@ -127,6 +192,8 @@ function ownerReasons(change) {
 
 function eligibleCategory(path, status) {
   if (typeof path !== 'string' || !isCanonical(path)) return undefined;
+  // Wherever it lives, only a new test file can be eligible.
+  if (status !== 'added' && isTestFile(path)) return undefined;
   const found = Object.entries(ELIGIBLE).find(
     ([, category]) => (!category.status || category.status === status) && matches(category.paths, path),
   );
