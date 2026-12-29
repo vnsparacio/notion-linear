@@ -86,6 +86,54 @@ test("not dispatchable without the tick or with a bad pair", () => {
   )
 })
 
+// The results table of specs/ENG-7/spec.md: ticked and paired, per status,
+// without and with an open blocker.
+const RESULTS: [check: string, status: string, free: boolean, blocked: boolean][] = [
+  ["F1", "Ready for Agent", true, false],
+  ["F2", "In Progress", true, true],
+  ["F2", "Rework", true, true],
+  ["F3", "In Review", false, false],
+  ["F3", "Merging", false, false],
+  ["F4", "Done", false, false],
+  ["F4", "Canceled", false, false],
+  ["F4", "Duplicate", false, false],
+  ["F5", "Triage", false, false],
+  ["F5", "Watch", false, false],
+  ["F5", "Backlog", false, false],
+]
+const PAIRS = [
+  { runner: "Claude", route: "standard" },
+  { runner: "Codex", route: "deep" },
+  { runner: "Local", route: "pi" },
+]
+
+for (const [check, status, free, blocked] of RESULTS) {
+  test(`${check}: ${status}, ticked and paired`, () => {
+    const blocker = ticket({ key: "ENG-1", id: "a", status: "In Progress" })
+    const byId = index([blocker])
+    for (const pair of PAIRS) {
+      const t = ticket({ ...pair, authorized: true, status })
+      assert.equal(dispatchable(t, byId), free)
+      assert.equal(dispatchable({ ...t, blockedBy: ["a"] }, byId), blocked)
+    }
+  })
+}
+
+test("F6: false in every status without the tick or with a bad pair", () => {
+  const byId = index([])
+  const bad = [
+    { authorized: false, runner: "Claude", route: "standard" },
+    { authorized: true, runner: "Claude", route: "" },
+    { authorized: true, runner: "", route: "standard" },
+    { authorized: true, runner: "Claude", route: "pi" },
+  ]
+  for (const [, status] of RESULTS) {
+    for (const gate of bad) {
+      assert.equal(dispatchable(ticket({ ...gate, status }), byId), false, status)
+    }
+  }
+})
+
 test("the queue is sectioned by the owner's action", () => {
   const ts = [
     ticket({ key: "ENG-1", status: "In Progress", agentBlocked: true }),
