@@ -15,8 +15,8 @@
   - Body or Workpad: ``Changed paths: `src/__init__.py`, `run.sh` ``
 - **Failure states**: a name is written bare, so Notion links or restyles it; an edit's old text does not match; a call with several replacements applies some and only warns about the others.
 - **Decisions**:
-  - **Q1, names in ticket titles: `open`** (owner). (a) Code formatting, as everywhere else. The name is kept, and it shows as code wherever Notion renders the title's formatting. (b) Titles never name a file ("the README" instead). No formatting in titles, but less precise, and agents must reword. Recommendation: (a). F1 is written for (a).
-  - **Q2, a Workpad edit does not match: `open`** (owner). (a) Fetch the page, rebuild the old text from what is stored, retry once, then stop and report. One extra read and write. (b) Stop and report at once. Simpler, but a run halts over a formatting difference that it can repair. Recommendation: (a). F6 is written for (a).
+  - **Q1, names in ticket titles: (a), code formatting, as everywhere else** (the owner, in the session, 2026-12-29). The name is kept, and it shows as code wherever Notion renders the title's formatting. Not chosen: (b) titles never name a file ("the README" instead).
+  - **Q2, a Workpad edit does not match: (a), fetch the page, rebuild the old text from what is stored, retry once, then stop and report** (the owner, in the session, 2026-12-29). One extra read and write. Not chosen: (b) stop and report at once.
   - Decided in this spec: the rule covers every file name and path, not only the endings seen to be rewritten, because Notion's list is not ours and can change (planner).
   - Decided in this spec: code formatting is for Notion only and does not travel into the branch name or pull request title (planner).
 
@@ -72,6 +72,8 @@ Ids are permanent. Never renumber or reuse one. "Fetch" means a page fetch or a 
 | F3 | Create a follow-up ticket body naming `run.sh` and `__init__.py`, then fetch | Both are coded and unchanged, with no link and no bold | The rule says "`.md` files" only | Live create and fetch | worker |
 | F4 | Write a Workpad line naming `handoff.md`, then edit that line quoting the text as written | The line is stored coded and the edit applies | Names are coded on create but not on later Workpad edits | Live edit and fetch | worker |
 | F5 | With a ticket title that holds a coded name, derive the pull request title as the playbook says | The pull request title has the name with no `<code>` tag and no link markup | The stored property value is pasted into the title | Live fetch and the derived title | worker |
+| F8 | The implementation pull request's diff | The rule is written in `docs/playbooks/tracker.md` only; `docs/playbooks/decompose.md` and `docs/playbooks/work-ticket.md` each link to it and do not restate it | The full rule is copied into the other playbooks, or they do not point to it | Reading the diff | reviewer |
+| F9 | `git diff --name-only origin/main...HEAD` on the implementation branch | Only the three files under Write boundaries, so no script, hook or escaping function is added | An escaping helper or a hook is added to enforce the rule | Command output | worker |
 
 Negative cases:
 
@@ -86,10 +88,10 @@ Negative cases:
 
 > Owner's test: can it be reversed? Which choices may the worker make?
 
-- **Work order**: one implementation ticket. 1. The rule in `docs/playbooks/tracker.md` (F1, F2, F3, F4). 2. The failed-match steps under its Workpad section (F6, F7). 3. Pointers in `docs/playbooks/decompose.md` (F1, F3) and `docs/playbooks/work-ticket.md` (F4, F5).
+- **Work order**: one implementation ticket. 1. The rule in `docs/playbooks/tracker.md` (F1, F2, F3, F4). 2. The failed-match steps under its Workpad section (F6, F7). 3. Pointers in `docs/playbooks/decompose.md` (F1, F3) and `docs/playbooks/work-ticket.md` (F4, F5), linking and not restating (F8). 4. Confirm that only those three files changed (F9).
 - **Write boundaries**: `docs/playbooks/tracker.md`, `docs/playbooks/decompose.md`, `docs/playbooks/work-ticket.md`.
 - **Dependencies**: none.
 - **Preferred method**: two or three sentences for each rule with one example; the worker chooses the wording and placement.
 - **Risk**: low. The rule is a convention, so a missed backtick still links. F6 is what stops that from leaving a stale line.
-- **Validation commands**: `node scripts/check-links.mjs`, plus the live checks above, with the calls listed in the pull request.
+- **Validation commands**: `node scripts/check-links.mjs`, plus the checks above, with the live calls listed in the pull request.
 - **Release plan**: takes effect when the implementation pull request merges. Runs already started keep the playbooks they read.
