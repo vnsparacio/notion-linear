@@ -49,6 +49,7 @@ There is no app here. A change is done when:
 
 - One ticket, one branch, one PR. The branch contains the lowercase ticket id (`eng-12-short-title`), the PR title starts with it (`ENG-12: ...`), and the body ends `Closes ENG-12`.
 - Never push to `main`, never merge, never move a ticket to Done or Ready for Agent. The owner authorizes and merges.
+- One exception: the dispatcher (`/dispatch`) sets Done on a ticket whose `Writer` is empty, once GitHub shows its pull request as merged and if Notion's GitHub property has not set Done already. No other agent sets Done.
 - Stay inside the ticket's scope. Discovered work becomes a follow-up ticket in Backlog.
 - Conventional commits (`feat(skills): ...`, `docs(playbooks): ...`).
 - Start and end every session with the handoff ritual in `docs/playbooks/handoff.md`.
