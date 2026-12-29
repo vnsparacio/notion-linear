@@ -90,7 +90,7 @@ What would change it: a merge setup that reliably retargets a stacked PR to `mai
 
 ### D15. Spec-driven review is the direction for review at scale
 
-Decided by the owner on 2026-12-28, as a direction: the owner reviews the spec before work starts, implementations get automated checks and an independent review, and the owner reads code where risk, conflicting evidence or an audit calls for it. Merge authority stays with the owner until an explicit policy decision.
+Decided by the owner on 2026-12-28, as a direction: the owner reviews the spec before work starts, implementations get automated checks and an independent review, and the owner reads code where risk, conflicting evidence or an audit calls for it. Merge authority stays with the owner until an explicit policy decision. [D21](#d21-a-session-may-merge-a-pull-request-that-the-owner-names) is a narrow one: a session may carry out a merge, and the owner still decides each one.
 
 Still proposed: how this works in practice. No rule yet says which changes the owner may merge without reading the code, and no audit is defined.
 
@@ -161,6 +161,19 @@ Gaps the runs found, to be ticketed:
 Why: [D10](#d10-linear-stays-the-tracker-for-this-project-until-the-pilot-passes) set the condition, a ticket gone end to end in Notion, and ENG-4 met it. ENG-6 added the In Review step, which ENG-4 went past: with a `needs-owner` outcome its status line read `fix`, which moves nothing.
 
 What would change it: a run from Notion that loses work or acts on a ticket the owner did not authorize. Dispatch would go back to one worker until the cause is fixed.
+
+### D21. A session may merge a pull request that the owner names
+
+Decided by the owner by merging the pull request that adds this entry. The ticket is ENG-10. The session the owner is talking to may merge a pull request that the owner names there, if the status line reads `next=merge-ready` with `policy=recommend` and the head has not moved since. The rule is in [workflow.md](workflow.md#merging-for-the-owner). This is the policy decision that [D15](#d15-spec-driven-review-is-the-direction-for-review-at-scale) left open, for this case only.
+
+- **The owner still decides every merge.** There is no standing permission, and workers, the dispatcher, reviewers, CI jobs and scheduled runs still never merge.
+- **What stays with the owner:** every `needs-human` or `hold` line, and every pull request that changes `specs/` or this log. The risk rules class this log as ordinary documentation, so the line alone would not stop one.
+- **How much it covers:** little, on purpose. Of the 41 pull requests merged by 2026-12-29, before this entry, 5 changed only files that pass both the risk rules and the exclusion above (#10, #14, #19, #29 and #39). Ordinary code has no risk class, so its line reads `hold`.
+- **What enforces it:** nothing on GitHub. Agents use the owner's account, so GitHub cannot tell the two apart. The merge commit's body says when an agent merged, by convention only.
+
+Why: the owner asked for sessions to be able to merge. The limits were proposed by the agent that drafted this entry.
+
+What would change it: a merge the owner did not ask for, or of a commit that was not checked, would end it. Risk classes for ordinary code would widen what it covers.
 
 ## Proposed, not yet confirmed
 

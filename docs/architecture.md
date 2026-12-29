@@ -35,7 +35,7 @@ Known gap: ticket pages still appear in Notion search and Recents.
 1. Write only to rows in Tickets, the body of your own ticket, or pages under your project's row.
 2. Never create a page without a parent. A parentless page lands at the top level of the owner's private section.
 3. Plans, progress and evidence go in the ticket's Workpad section, never in a new page.
-4. Never set `Authorized`. Never move a ticket to Done, apart from the dispatcher's one exception in `AGENTS.md`, Workflow rules. Never merge.
+4. Never set `Authorized`. Never move a ticket to Done, apart from the dispatcher's one exception in `AGENTS.md`, Workflow rules. Never merge, apart from the one exception in [workflow.md](workflow.md#merging-for-the-owner).
 5. Out-of-scope work becomes a new Backlog ticket in the same project, unauthorized.
 
 ## Mapping from Linear
@@ -80,7 +80,7 @@ Triage / Watch ─► Backlog ─► Ready for Agent ─► In Progress ─► I
 | In Progress | In progress | Worker | Claimed, or its PR is waiting on CI or review |
 | Rework | In progress | Owner | Changes wanted; next dispatch picks it up |
 | In Review | In progress | Dispatcher, or the worker where the repo has no CI | Finished: checks green, review passed, no open thread. The owner may still have paths to inspect |
-| Merging | In progress | Owner | Merge under way |
+| Merging | In progress | Owner | Merge under way. An agent that merges for the owner does not set it |
 | Done | Complete | Dispatcher, or the merge itself through Notion's GitHub property | Merged |
 | Canceled, Duplicate | Complete | Owner | Dropped |
 
