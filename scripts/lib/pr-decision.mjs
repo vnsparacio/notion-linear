@@ -1,5 +1,6 @@
 // Decides what happens next to a pull request, from evidence alone.
 // Pure: no I/O, no clock, no state. The evidence contract is shared with the collector.
+import { show } from './review-policy.mjs';
 
 const result = (next, reason) => ({ next, reason });
 
@@ -26,13 +27,16 @@ export function decide(evidence) {
   // 4. Something on the current head needs a repair. A failure on an old commit does not count.
   // Threads count once this head has a review of its own: a fix does not close its thread, so
   // before that they may describe what the last push repaired. After it, a thread is still a
-  // finding unless the review left every one from an earlier commit and no finding is open.
+  // finding unless the review passed, every one is from an earlier commit and no finding is open.
   const ciFailed = ci.state === 'failed' && ci.sha === head;
   const reviewed = review.sha === head && !['missing', 'errored', 'running'].includes(review.state);
-  const onlyOlder = threads.older?.length === threads.unresolved && !(findings?.length > 0);
-  if (ciFailed || (reviewed && threads.unresolved > 0 && !onlyOlder)) {
+  const onlyOlder = review.state === 'passed' && threads.older?.length === threads.unresolved;
+  const openFindings = findings ?? [];
+  if (ciFailed || (reviewed && threads.unresolved > 0 && (!onlyOlder || openFindings.length > 0))) {
     if (fixes.used >= fixes.cap) return result('needs-human', 'fix-cap-reached');
-    return result('fix', ciFailed ? 'ci-failed' : 'unresolved-threads');
+    if (ciFailed) return result('fix', 'ci-failed');
+    // Older threads alone are no defect, so the finding is the reason, worded as in the policy.
+    return result('fix', onlyOlder ? `finding: ${openFindings.map(show).join(', ')}` : 'unresolved-threads');
   }
 
   // 5. Results are still coming.
@@ -48,7 +52,7 @@ export function decide(evidence) {
 
   // 7. The review of this head passed over threads from earlier commits. Another fix round or
   // another review would change nothing: someone has to resolve them.
-  if (review.state === 'passed' && threads.unresolved > 0) return result('needs-human', 'resolve-threads');
+  if (threads.unresolved > 0) return result('needs-human', 'resolve-threads');
 
   // 8. Everything is current and passing. Rule 6 has already matched both shas to the head.
   if (
