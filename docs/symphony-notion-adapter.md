@@ -1,6 +1,6 @@
 # Symphony tracker adapter for Notion
 
-Status: specified, not built. Nothing here has been run.
+Status: built and merged on the owner's fork of Symphony ([D12](decisions.md#d12-the-symphony-adapter-lives-on-the-owners-fork)). Tested against stubs only: it has not made a live call to Notion, and the smoke test has not been run.
 
 ## Why an adapter
 
@@ -124,12 +124,16 @@ This makes the authorization gate enforced in code for Codex workers. In Linear 
 
 ## Tests
 
+Only tests against stubs (item 1) have been run. There has been no live run, so items 2 to 4 are still open.
+
 1. Unit tests against a stubbed client, mirroring the existing adapters: normalization, malformed records, pagination, empty inputs, rate-limit handling, tool allowlist.
 2. The Symphony smoke test with one documentation-only ticket: one workspace, one branch, one linked PR, a stop at In Review.
 3. Negative cases: a ticket with no `Route`, one with an open blocker, one unauthorized. Each must be left alone.
 4. Two independent tickets, with one stopped and resumed from its Workpad.
 
-## To verify before coding
+## To verify against a live Notion
+
+These were open before the code was written, and stubs cannot settle them.
 
 - The current Notion API version and the exact data-source query and page-content endpoints.
 - That the REST API returns formula values, and the shape of a boolean formula result. The MCP connector returns only a reference.

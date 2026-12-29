@@ -99,16 +99,22 @@ The owner answers a blocked ticket by unticking `Agent blocked`, or by moving it
 
 ## 5. Follow the line
 
-`reason` can hold several reasons joined with `; `. Every `needs-human` line is one of two kinds:
+`reason` can hold several reasons joined with `; `. A path with unusual characters is printed in double quotes, and a `; ` inside them belongs to the path. If a reason has a quote in it, read the `reasons` list from `node scripts/pr-status.mjs --pr <n> --json --tracker .scratch/tracker.json` instead of splitting the line.
 
-- **Owner review**: every reason starts with `ci-policy:`, `workflow:`, `review-machinery:`, `intent:` or `config-dependencies:`. The work is finished and passing, and touches files the owner inspects before merging.
-- **Stuck**: any other, even if only one reason is not in that list, such as `weakened-test:`, `return to spec review` or `fix-cap-reached`. The owner has to unblock it.
+Go by `next`, not by `policy`, which can say `hold` on a line that still waits for CI. A `needs-human` or `hold` line is **owner review** if every reason starts with one of these:
+
+- `ci-policy:`, `workflow:`, `review-machinery:`, `intent:` or `config-dependencies:`: the change touches files the owner inspects before merging.
+- `risk-unclassified:`: the path has no risk class, which is normal for ordinary code. The script prints this as `next=hold`. Exception: `risk-unclassified: empty-change-list` means that the pull request changes no files, so nothing is finished. It is not owner review.
+
+The work is then finished: CI and the review passed on this head and no thread is open. It is not cleared to merge: the owner inspects those paths first. One reason outside the list, such as `spec-missing`, `uncovered:`, `weakened-test:` or `return to spec review`, means it is not owner review. Neither is a bare `unclassified`, which is not about risk: the pull request may have a merge conflict.
+
+A `needs-human` line that is not owner review is **stuck**: the owner has to unblock it.
 
 | next | Action |
 | --- | --- |
-| `merge-ready`, or `needs-human` for owner review | Set In Review if it is In Progress, and add `(In Review at <head>)` to `Agent status`, with the line's 7-character `head`. Report the head, any owner-review reasons, and `no spec` if you passed `required: false` |
+| `merge-ready`, or owner review (`needs-human` or `hold`) | Set In Review if it is In Progress, and add `(In Review at <head>)` to `Agent status`, with the line's 7-character `head`. Report the head, every owner-review reason with its path, and `no spec` if you passed `required: false`. For owner review, say "owner inspects before merging", never "ready to merge". If a reason has one of the first five prefixes, add "other changed files may have no risk class": the script does not list those next to them |
 | `needs-human`, stuck | Tick `Agent blocked` and set `Agent status` to `claude: PR ready, blocked: <reason and the exact owner action>`, keeping an `In Review at` mark. Leave the status alone. List under "needs owner" |
-| `hold` | `writer-active`, `transfer` or `draft`: nothing. Any other reason comes from the review policy: list under "needs owner" with the whole reason, and change nothing |
+| `hold`, not owner review | `writer-active`, `transfer` or `draft`: nothing. Any other reason comes from the review policy: list under "needs owner" with the whole reason, and change nothing |
 | `fix` | Only a **Rework** row gets a fix worker: the owner moving it there is what authorizes a fix round. For any other status, list under "needs owner" with "move to Rework to authorize a fix round" and what is wrong: the failing checks for `ci-failed`, the number of unresolved threads for `unresolved-threads` (`ci.failing` and `threads.unresolved` in `node scripts/pr-status.mjs --pr <n> --json --tracker .scratch/tracker.json`), or the finding itself for a reason with `finding:`. For `unresolved-threads`, read the report's outcome first (Threads, below): an owner risk is not a fix round. If the report's `Commit:` is not the head, the finding may be fixed already: ask for a new review of the head instead of a fix round |
 | `wait` | Nothing this tick |
 | `verify` | `reason=review-missing` means the head commit has no `review` check run that reviewed anything (skipped runs do not count). After a fix push this is the normal next step, with the old threads still open and even with the fix cap used up. Request one, then wait: `gh pr ready <n> --undo && gh pr ready <n>` (the review runs only when a pull request is opened or marked ready). GitHub is the only record of the request, so keep none: once a run exists for the head, the line reads `next=wait reason=review-running`, `reason=review-errored` or a later verdict, and nothing is toggled. If either command fails or is refused, list under "needs owner", and if only the first one ran, say the pull request was left in draft (its line now reads `hold reason=draft`). Any other `reason`: do not toggle, list under "needs owner" with it. A failed review run already exists (`review-errored`), and marking ready does not run CI (`ci-stale`) |
@@ -143,11 +149,11 @@ Slots = cap minus workers this session already has running, never below 0. With 
 - description: `ENG-<n> <short title>`
 - prompt:
   - Ready for Agent: `Work Notion ticket ENG-<n> (<url>) following docs/playbooks/work-ticket.md.`
-  - Rework: `Work Notion ticket ENG-<n> (<url>), which is in Rework, following docs/playbooks/address-review.md.` Add the line's `reason`. For `ci-failed`, also say that the feedback to address is the failing checks on the head commit (`gh pr checks <n>`), even with no open review comment.
+  - Rework: `Work Notion ticket ENG-<n> (<url>), which is in Rework, following docs/playbooks/address-review.md.` Add the line's `reason`, unless it is owner review, which is nothing to fix. For `ci-failed`, also say that the feedback to address is the failing checks on the head commit (`gh pr checks <n>`), even with no open review comment.
   - Interrupted: `Continue Notion ticket ENG-<n> (<url>) following "Picking up an In Progress ticket" in docs/playbooks/handoff.md. It is not a new attempt: leave Attempts as it is.`
 
 ## 7. Report
 
-Only what changed: launched, finished (PR link plus status), needs owner. One line per event, plus the `pilot cap` line when that cap applies.
+Only what changed: launched, finished (PR link plus status, and what step 5 says to report), needs owner. One line per event, plus the `pilot cap` line when that cap applies.
 
 Never merge, never tick `Authorized`, never set `Runner` or `Route`, never move a ticket to Ready for Agent or Rework, never clear a `Writer`. When the queue is empty and no workers are running, finish with the end-of-session step in `docs/playbooks/handoff.md`.

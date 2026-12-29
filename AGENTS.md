@@ -22,7 +22,9 @@ docs/schema.md         every property, formula and view
 docs/workflow.md       statuses, gates, handoff, parallel work
 docs/playbooks/        step-by-step procedures; tracker.md holds the Notion operations
 docs/decisions.md      decision log
+docs/migration-plan.md plan for moving open Linear tickets to Notion
 docs/symphony-notion-adapter.md   the Symphony adapter profile
+specs/                 spec templates (specs/_template/) and a worked example (specs/_example/)
 scripts/pr-status.mjs  one status line per open pull request: checks, risk, review policy, next step
 config/                notion.example.json; notion.local.json is git-ignored
 control-room/          the owner's Control room, a Notion custom block (spike); see its README
@@ -44,13 +46,14 @@ There is no app here. A change is done when:
 
 1. Every acceptance check on the ticket has been run or observed, and the result is in the Workpad.
 2. A playbook or skill change has been exercised against real Notion rows, with the calls that were made listed in the PR.
-3. `git grep -nE "[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-" -- . ':!config/notion.example.json'` finds no Notion ID.
+3. `git grep -niP -e '\b[0-9a-f]{32}\b' -e '\b[0-9a-f]{32}[^0-9a-f]' -e '[^0-9a-f][0-9a-f]{32}\b' -e '[^0-9a-f][0-9a-f]{32}[^0-9a-f]' -e '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' -- . ':!config/notion.example.json'` finds no Notion ID.
 
 ## Workflow rules
 
 - One ticket, one branch, one PR. The branch contains the lowercase ticket id (`eng-12-short-title`), the PR title starts with it (`ENG-12: ...`), and the body ends `Closes ENG-12`.
 - Never push to `main`, never merge, never move a ticket to Done or Ready for Agent. The owner authorizes and merges.
 - One exception: the dispatcher (`/dispatch`) sets Done on a ticket whose `Writer` is empty, once GitHub shows its pull request as merged. No other agent sets Done.
+- In Review means finished, not approved. The dispatcher also sets it when all that is left is paths for the owner to inspect, including code with no risk class (`risk-unclassified:`). For any other open reason it does not.
 - Stay inside the ticket's scope. Discovered work becomes a follow-up ticket in Backlog.
 - Conventional commits (`feat(skills): ...`, `docs(playbooks): ...`).
 - Start and end every session with the handoff ritual in `docs/playbooks/handoff.md`.
