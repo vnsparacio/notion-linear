@@ -657,7 +657,7 @@ test("F53: a note form on a hidden ticket is not drawn and cannot send; its text
   await block.now.key("Enter")
   assert.ok(block.now.gate())
   await block.choose("All projects")
-  assert.equal(block.now.textarea().textContent || props(block.now.textarea()).value, "Use the second one.")
+  assert.equal(props(block.now.textarea()).value, "Use the second one.")
   assert.deepEqual(block.writes, [])
 })
 

@@ -4,7 +4,7 @@
 import { openExternalUrl, openPage } from "@notionhq/custom-blocks/navigation"
 import type { NotionPage } from "@notionhq/custom-blocks/pages"
 import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react"
-import { BULK_MIN, keepSelected, recommendedPair } from "./bulk"
+import { BULK_MIN, keepSelected, oneWrite, recommendedPair } from "./bulk"
 import { BulkBar, useBulk } from "./BulkAuthorize"
 import {
   ago,
@@ -29,6 +29,7 @@ import {
 import { NoteDesk, type NoteForm, type NoteKind } from "./note"
 import { NoteFormView } from "./NoteForm"
 import { gateProperties, statusProperty } from "./notion"
+import { outsideNotice } from "./projects"
 import { NowSelected } from "./Tabs"
 
 type Kind = "blocked" | "merge" | "authorize" | "triage"
@@ -43,12 +44,16 @@ const SECTIONS: { kind: Kind; title: string; hint: string }[] = [
 
 export function ControlRoom({
   tickets,
+  shown = tickets,
   pages,
   readOnly,
   ownerNoteMapped,
   desk: givenDesk,
 }: {
+  /** Every loaded ticket. Blockers are joined against these. */
   tickets: Ticket[]
+  /** Those of the chosen project: all that is listed, counted or written. */
+  shown?: Ticket[]
   pages: Map<string, NotionPage>
   /** The rows are from an earlier load, so nothing may be written. */
   readOnly: boolean
@@ -65,13 +70,15 @@ export function ControlRoom({
   }, [])
 
   const byId = useMemo(() => new Map(tickets.map((t) => [t.id, t])), [tickets])
-  const queue = useMemo(() => needsYou(tickets), [tickets])
+  const shownIds = useMemo(() => new Set(shown.map((t) => t.id)), [shown])
+  const queue = useMemo(() => needsYou(shown), [shown])
+  const outside = useMemo(() => outsideNotice(tickets, shown), [tickets, shown])
   const rows = useMemo<Row[]>(
     () => SECTIONS.flatMap(({ kind }) => queue[kind].map((ticket) => ({ kind, ticket }))),
     [queue]
   )
-  const live = useMemo(() => running(tickets), [tickets])
-  const next = useMemo(() => upNext(tickets), [tickets])
+  const live = useMemo(() => running(shown), [shown])
+  const next = useMemo(() => upNext(shown), [shown])
 
   const [selected, setSelected] = useState<string | null>(null)
   const [gate, setGate] = useState<{ id: string; runner: string; route: string } | null>(null)
@@ -82,9 +89,9 @@ export function ControlRoom({
   const current = rows.find((r) => r.ticket.id === selected) ?? rows[0] ?? null
 
   // Ticked Authorize rows (specs/ENG-15, F44 to F50). A ticket that stops
-  // being eligible is unticked for good.
+  // being eligible, or that the project picker hides (F53), is unticked for good.
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
-  const kept = keepSelected(ticked, tickets)
+  const kept = keepSelected(ticked, shown)
   if (kept !== ticked) setTicked(kept)
   const bulk = useBulk({
     listed: queue.authorize,
@@ -115,7 +122,8 @@ export function ControlRoom({
   // One way to write at a time: from two ticks on, and while their writes run,
   // there is no single gate (D11).
   const several = bulk.writing || kept.size >= BULK_MIN
-  if (several && gate) setGate(null)
+  // A gate on a ticket the picker hides closes too (F53).
+  if (gate && (several || !shownIds.has(gate.id))) setGate(null)
   if (!several && bulk.isOpen) bulk.cancel()
   // A single write under way must not be joined by a bulk one.
   const tickLocked = readOnly || busy !== null || sending || bulk.writing
@@ -154,7 +162,8 @@ export function ControlRoom({
     if (!page || busy || sending || readOnly || !selectedTab) return
     setBusy(t.id)
     setError("")
-    const result = await page.updateByKey({ properties })
+    oneWrite.set(true)
+    const result = await page.updateByKey({ properties }).finally(() => oneWrite.set(false))
     setBusy(null)
     // The live query redraws the row; a failed write leaves it where it was.
     if (result.status === "error")
@@ -200,9 +209,12 @@ export function ControlRoom({
     />
   )
   const noteOf = (id: string) => notes.find((f) => f.id === id)
-  // A ticket can leave its row while its form is open. The text stays.
+  // A ticket can leave its row while its form is open. The text stays. A form
+  // for a ticket the picker hides is kept too, but not drawn, so it cannot send.
   const strayNotes = notes.filter(
-    (f) => !rows.some((r) => r.ticket.id === f.id && (r.kind === "blocked" || r.kind === "merge"))
+    (f) =>
+      !(byId.has(f.id) && !shownIds.has(f.id)) &&
+      !rows.some((r) => r.ticket.id === f.id && (r.kind === "blocked" || r.kind === "merge"))
   )
 
   async function peek(t: Ticket) {
@@ -267,7 +279,7 @@ export function ControlRoom({
   return (
     <div className="room" ref={rootRef} tabIndex={0} onKeyDown={onKeyDown}>
       <ol className="stages" aria-label="Tickets by status">
-        {stageCounts(tickets).map(({ stage, count }) => (
+        {stageCounts(shown).map(({ stage, count }) => (
           <li key={stage}>
             <span>{stage}</span>
             <strong>{count}</strong>
@@ -303,6 +315,11 @@ export function ControlRoom({
           ))}
 
           {rows.length === 0 && <p className="note">Nothing is waiting on you.</p>}
+          {outside && (
+            <p className="note" role="status">
+              {outside}
+            </p>
+          )}
 
           {SECTIONS.map(({ kind, title, hint }) => {
             // The bulk panel and its result outlast the rows they are about.

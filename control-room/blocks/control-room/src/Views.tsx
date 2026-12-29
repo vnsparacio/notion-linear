@@ -40,7 +40,6 @@ export function Views({
 }) {
   const project = useProject(projects, loaded?.projectMapped ?? false, loaded?.tickets ?? NO_TICKETS)
   // Keep these in place: ControlRoom holds the selection and the open gate.
-  // Now shows every project until it follows the picker too (specs/ENG-15, F51).
   return (
     <>
       {loaded && <ProjectPicker {...project} />}
@@ -53,6 +52,7 @@ export function Views({
           loaded && (
             <ControlRoom
               tickets={loaded.tickets}
+              shown={project.shown}
               pages={loaded.pages}
               readOnly={readOnly}
               ownerNoteMapped={loaded.ownerNoteMapped}
