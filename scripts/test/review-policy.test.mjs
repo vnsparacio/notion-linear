@@ -177,6 +177,17 @@ test('row 2: a finding with no thread follows the same budget', () => {
   );
 });
 
+test('row 2: threads that wait for a review or for the owner keep that decision', () => {
+  const threads = { unresolved: 1, older: ['url-1'] };
+  const spent = { fixes: { used: 2, cap: 2 } };
+  const unreviewed = judge({ threads, ...spent, review: { state: 'missing', sha: null } });
+  assert.deepEqual([unreviewed.next, unreviewed.reasons[0]], ['verify', 'review-missing']);
+  for (const more of [{}, spent]) {
+    const passed = judge({ threads, ...more });
+    assert.deepEqual([passed.next, passed.reasons[0]], ['needs-human', 'resolve-threads']);
+  }
+});
+
 test('row 2: a repair is not lost because the spec is missing too', () => {
   const result = judge({ threads: { unresolved: 1 } }, eligible, undefined);
   assert.deepEqual(result, { next: 'fix', policy: 'hold', reasons: ['unresolved-threads', 'spec-missing'] });
