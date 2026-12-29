@@ -115,7 +115,7 @@ Specified in NL-13 and merged in pull request #10 on 2026-12-28. This refines [D
 
 Why: the owner's reason is not recorded in NL-13 or the pull request; to be confirmed by the owner. What the review of the pull request did record is the effect of a mismatch: `/dispatch` maps only `standard` and `deep` to a model, so a Claude ticket routed `pi` or `swift` would have no model to run on.
 
-What would change it: not recorded either. A new runner or route, or a route shared between Local and the other runners, would need the allowed pairs and the formula changed together.
+What would change it: not recorded either. Proposed, pending the owner: a new runner or route, or a route shared between Local and the other runners, would need the allowed pairs and the formula changed together.
 
 ## Proposed, not yet confirmed
 
