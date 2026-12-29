@@ -6,13 +6,13 @@ The agent workbench with Notion in place of Linear. The owner authorizes tickets
 
 | System | Role | Connected via |
 | --- | --- | --- |
-| **Notion** (Engineering page) | Tickets, blockers, status, Workpads, session log | Notion connector in Claude Code and Codex. Symphony will use its own tracker adapter |
+| **Notion** (Engineering page) | Tickets, blockers, status, Workpads, session log | Notion connector in Claude Code and Codex. Symphony has its own [tracker adapter](symphony-notion-adapter.md), not yet run against a live Notion |
 | **GitHub** | Branches, PRs, checks, the owner's merge gate | `gh` |
 | **Claude Code / Codex** | Decompose, implement, verify | `AGENTS.md` (both), `CLAUDE.md` (Claude) |
 
 ## Owner gates
 
-1. **Authorize**: tick `Authorized`, set `Runner` and `Route`, and move the ticket to **Ready for Agent**.
+1. **Authorize**: tick `Authorized`, set `Runner` and `Route` to an [allowed pair](schema.md#dispatch-gate), and move the ticket to **Ready for Agent**.
 2. **Merge** the PR in GitHub.
 3. **Rework**: comment on the PR or the ticket, then move the ticket to Rework.
 
@@ -23,9 +23,9 @@ Agents never do these.
 ```
 Backlog -- owner: Authorized + Runner + Route + Ready for Agent --> Ready for Agent
 Ready for Agent -- agent claims it, plan in the Workpad --> In Progress
-In Progress -- work done and verified, PR opened --> In Review
+In Progress -- PR open and finished, as described below --> In Review
 In Progress -- agent stops mid-ticket --> In Progress, Workpad updated, WIP pushed
-In Review -- owner wants changes --> Rework -- next agent: address review --> In Review
+In Review -- owner wants changes --> Rework -- next agent claims it: address review --> In Progress
 In Review -- owner merges --> Done
 ```
 
@@ -37,21 +37,23 @@ Statuses, properties and views are defined in `docs/schema.md`.
 
 ## The gate, as the agents see it
 
-A ticket may be worked when `Authorized` is ticked, `Runner` and `Route` are set, and every `Blocked by` ticket is Done, Canceled or Duplicate while it waits in Ready for Agent. The `Dispatchable` formula encodes this in Notion. Agents using the connector cannot read formula values, so the queue query in `docs/playbooks/tracker.md` computes the same rule from the underlying properties.
+A ticket may be worked when `Authorized` is ticked, `Runner` and `Route` are an [allowed pair](schema.md#dispatch-gate), and every `Blocked by` ticket is Done, Canceled or Duplicate while it waits in Ready for Agent. The `Dispatchable` formula encodes this in Notion. Agents using the connector cannot read formula values, so the queue query in `docs/playbooks/tracker.md` computes the same rule from the underlying properties.
 
 ## Claude and Codex handoff
 
 Nothing about a ticket's state may live only in one tool's chat history.
 
 - **Start of session**: read the last session-log comment on the project row, then run the queue query.
-- **Mid-ticket stop**: commit WIP, push, update the Workpad with the next concrete step and the stop reason. The ticket stays In Progress.
+- **One writer**: a run claims the ticket before it writes, checks the claim before each later write and push, and releases it when it stops. The rules are in [tracker.md](playbooks/tracker.md#claim).
+- **Mid-ticket stop**: commit WIP, push, update the Workpad with the next concrete step and the stop reason, release the claim. The ticket stays In Progress.
+- **Moving a ticket between Claude and Codex**: after the outgoing app releases the claim, the owner changes `Runner`, then starts the other app. The steps and prompts are in [handoff.md](playbooks/handoff.md#switching-apps-the-prompts).
 - **End of session**: post one session-log comment on the project row.
 - **Low on budget?** Hand off early. A clean handoff at 80% beats an unrecoverable stop at 100%.
 
 ## Parallel work
 
 - **Claude**: `/dispatch` launches background `ticket-worker` subagents, one worktree each, model per `Route`, cap 3 by default. Until the decision log on `main` records that the Notion pilot passed, the cap is at most 1, even if a higher one is given ([D13](decisions.md#d13-this-project-is-dispatched-from-linear-until-the-notion-pilot-passes)). Each worker stops at hand-off.
-- **Codex**: one ticket per session, or Symphony once the Notion adapter exists.
+- **Codex**: one ticket per session. Symphony can take over once its Notion adapter has passed a live run.
 - **Lanes**: `Workstream` values are lanes over disjoint files. When two tickets touch the same files, link them with `Blocked by`.
 - **Notion collisions**: a worker writes only to its own ticket's row. Two workers never edit the same page.
 
