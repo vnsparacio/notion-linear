@@ -231,9 +231,11 @@ h3.authorize {
   border-color: var(--accent);
   color: #fff;
 }
-.act.primary:hover:not(:disabled) {
-  background: var(--accent);
-  filter: brightness(0.92);
+@media (hover: hover) {
+  .act.primary:hover:not(:disabled) {
+    background: var(--accent);
+    filter: brightness(0.92);
+  }
 }
 .act.good {
   border-color: var(--good);
