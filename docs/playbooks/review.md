@@ -7,13 +7,13 @@ One independent review of one pull request at one commit. Start with no memory o
 - Not the worker that wrote the change, and not a fork or continuation of its session. If you built any part of it, stop and say so.
 - The worker cannot edit the rules it is reviewed under. Take them from `origin/main`, never from the PR branch: run `git fetch origin`, then `git show origin/main:<path>` for `docs/playbooks/review.md`, `AGENTS.md` and `docs/playbooks/tracker.md`, and follow what it prints. Start the session from a checkout of `origin/main`, because the tool may load `AGENTS.md` and skills from the checkout on its own. If the PR changes any of those three files or `.claude/skills/review-ticket/SKILL.md`, say so in the report as an owner risk.
 - If `origin/main` does not have this playbook yet, as on the pull request that first adds it, there are no trusted rules. Stop, post nothing, and tell whoever asked that the owner has to review it. Do not use the PR's copy.
-- The worker cannot mark a finding resolved. It can push a fix and reply. A finding closes when a reviewer re-runs the reproduction on the new commit, or the owner decides.
+- The worker cannot mark a finding resolved, and never resolves its thread. It can push a fix and reply. A finding closes when a reviewer re-runs the reproduction on the new commit, or the owner decides.
 
 `AGENTS.md` has every session start with the handoff ritual. In a review session, that ritual stops short of taking work: do not pick up or start a ticket.
 
 ## Read-only
 
-Never edit the change, push, approve, request changes, merge, resolve a thread or change the ticket. The only thing you write to GitHub is the report comment.
+Never edit the change, push, approve, request changes, merge or change the ticket. You write two things to GitHub: the report comment, and the resolution of a thread whose finding you checked and found fixed (step 5). The CI review job also leaves inline comments (step 5).
 
 Run tests and reproductions in a throwaway copy of the head commit, with no secrets in the environment. Each review makes its own copy and removes it in step 6. Make it only after step 1 has given you the PR number and the head commit. From the root of your checkout:
 
@@ -71,6 +71,14 @@ Then for the change as a whole:
 
 For docs, playbooks and skills, the caller is an agent following the text. Walk through each changed step and check that every command, path and name exists.
 
+### Earlier findings
+
+If the PR was reviewed before, collect the findings from each earlier `## Review:` comment (`gh pr view <n> --json comments`) and from each open thread. A reply that says "fixed" is a claim to test. For each finding, re-run its reproduction on the new commit. For a finding about what a file says, reading those lines on the new commit is the reproduction. Then:
+
+- **Fixed**: the wrong result is gone.
+- **Not fixed**: it is a finding again in this report, with what you observed now.
+- **Not re-checked**: it stays open. Unless you know that its thread is still open, report it as an owner risk, so that a newer report does not drop it silently.
+
 ## 3. Reproduce before reporting
 
 A finding needs a concrete triggering input and a result you observed. Run it on the base commit too when you claim a regression.
@@ -95,7 +103,28 @@ Never report `incomplete` as `clean`, even if nothing was found. A `blocked` rev
 
 ## 5. Report
 
-Fill in the template and post it as one comment: `gh pr comment <n> --body-file <your worktree path>.md`, a file next to your worktree, not inside it. No inline comments and no second comment. If time is running out, post what you have as `incomplete`, or as `blocked` if you already confirmed a violation. If you cannot post, return the report to whoever asked.
+Fill in the template and post it as one comment: `gh pr comment <n> --body-file <your worktree path>.md`, a file next to your worktree, not inside it. No second comment, and no inline comments outside the CI review job. If time is running out, post what you have as `incomplete`, or as `blocked` if you already confirmed a violation. If you cannot post, return the report to whoever asked.
+
+**The CI review job** (`.github/workflows/claude.yml`) is the one exception on inline comments. `scripts/pr-status.mjs` does not read the report: it takes a finished `review` run with no unresolved thread as a pass. So when its outcome is not `clean`, the job also leaves a short inline comment for each finding and owner risk, or one that says what an `incomplete` review is missing. Any other reviewer has no such run, and leaves none.
+
+**Resolving threads.** After the report is posted, you may resolve a thread only if both are true:
+
+- You re-ran its reproduction on the commit you reviewed, and the wrong result is gone.
+- Your report lists it as fixed under Earlier findings.
+
+Leave every other thread open: one that raises an owner risk, a comment from the owner that you did not check, one answered with a follow-up or a refusal, and any that belongs to a finding in this report. The CI review job resolves none, because it has no tool for it. For the others, with the id of the thread whose first comment has the link in your report:
+
+```bash
+gh api graphql --paginate -F owner='{owner}' -F name='{repo}' -F number=<n> -f query='
+  query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
+    repository(owner: $owner, name: $name) { pullRequest(number: $number) {
+      reviewThreads(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor }
+        nodes { id isResolved viewerCanResolve comments(first: 1) { nodes { url body } } } } } } }'
+gh api graphql -f id=<thread id> -f query='
+  mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }'
+```
+
+If a command is refused, leave the threads open and give whoever asked their links. The owner resolves them.
 
 Keep every heading. Write "None" where a section is empty, so a skipped section is visible.
 
@@ -120,6 +149,10 @@ Tests run: <command and counts>
 ### Excluded and not checked
 
 - <file, requirement or behavior>: <why>
+
+### Earlier findings
+
+- <finding id and commit of that report, or thread link>: <fixed, not fixed (see F1), or not re-checked and why>, <command or lines that show it>
 
 ### Findings
 
