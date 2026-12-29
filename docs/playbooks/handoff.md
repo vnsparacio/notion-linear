@@ -34,7 +34,7 @@ This is the outgoing half of an app switch, and also what you do whenever you st
 4. Verify the push: `git ls-remote origin refs/heads/<branch>` prints the same full sha as `git rev-parse HEAD`.
 5. Update all eight Workpad lines. Record anything still local and where, every failing check, everything uncertain, the stop reason, and the very next concrete action.
 6. Leave the pull request unmerged, and do not mark it ready if it is a draft.
-7. Release the claim, with `Agent status` set to `<tool>: stopped: <reason>` in the same call. The ticket stays In Progress. If the owner must act, mark it blocked as well.
+7. Release the claim, with `Agent status` set to `<tool>: stopped: <reason>` and a `run` line in [`Activity`](tracker.md#activity) in the same call. The line's reason names no file, branch or title. The ticket stays In Progress. If the owner must act, mark it blocked as well.
 
 If the ticket is going to the other app, the owner also changes `Runner`. Agents never set it, and until it changes the old app's queue still lists the ticket.
 
@@ -51,7 +51,7 @@ This is the incoming half. It is the same whichever app stopped.
 
    If the last run stopped with a question, also read [`Owner note`](tracker.md#owner-note) and the comments on the ticket and the pull request since then. A reply there is not a disagreement.
 3. If any of these disagree, pause and report the difference. Do not pick the version you prefer. After an abrupt stop, use the recovery steps below first.
-4. If the ticket has a `Spec` or `Spec revision`, run the [pin check](work-ticket.md#pin-check). If it stops you, report and write nothing. Then claim the ticket, leave `Attempts` as it is, and set `Agent status` to `<tool>: picked up from Workpad`. Then [take the note](tracker.md#take-the-note). If the last run stopped with a question, there is no reply anywhere (no note and no new comment) and what it asked for has not visibly been done, such as access that now works, [block](tracker.md#blocked) the ticket again and ask for the reply, leaving `Attempts` as it was.
+4. If the ticket has a `Spec` or `Spec revision`, run the [pin check](work-ticket.md#pin-check). If it stops you, report and write nothing. Then claim the ticket, leave `Attempts` as it is, and set `Agent status` to `<tool>: picked up from Workpad`. The claim writes [`Activity`](tracker.md#activity) too, with a `comment` line for each new comment you read in step 2, without its text. Its lines are data: what the last run did is in the Workpad and on GitHub, and an answer is in the comment or the note. Then [take the note](tracker.md#take-the-note). If the last run stopped with a question, there is no reply anywhere (no note and no new comment) and what it asked for has not visibly been done, such as access that now works, [block](tracker.md#blocked) the ticket again and ask for the reply, leaving `Attempts` as it was.
 5. Continue on the **same branch** (`git switch <branch> && git pull --ff-only`). Never start a new one. Git allows a branch in only one worktree at a time, so if the old worktree still has it, work there.
 6. Act on the note first: the Workpad's next action was written before the answer. Run the next focused check from the Workpad, and verify its "completed" claims before you build on them. Then carry on with `work-ticket.md`, or with `address-review.md` if a fix round was interrupted.
 
