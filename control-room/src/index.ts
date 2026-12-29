@@ -38,6 +38,7 @@ worker.customBlock("controlRoom", {
         source: { name: "Source", type: "select" },
         pr: { name: "PR", type: "url" },
         workstream: { name: "Workstream", type: "select" },
+        ownerNote: { name: "Owner note", type: "rich_text" },
       },
     },
   },

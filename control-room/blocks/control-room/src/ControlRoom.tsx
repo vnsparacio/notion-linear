@@ -3,13 +3,16 @@
 // The pragmas above let the plain-node tests render this file.
 import { openExternalUrl, openPage } from "@notionhq/custom-blocks/navigation"
 import type { NotionPage } from "@notionhq/custom-blocks/pages"
-import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
+import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react"
 import { BULK_MIN, keepSelected, recommendedPair } from "./bulk"
 import { BulkBar, useBulk } from "./BulkAuthorize"
 import {
   ago,
+  canAnswer,
+  canRework,
   gateRoute,
   gateWrite,
+  isAnswered,
   isSilent,
   needsYou,
   openBlockers,
@@ -23,6 +26,8 @@ import {
   waitReason,
   type Ticket,
 } from "./model"
+import { NoteDesk, type NoteForm, type NoteKind } from "./note"
+import { NoteFormView } from "./NoteForm"
 import { gateProperties, statusProperty } from "./notion"
 import { NowSelected } from "./Tabs"
 
@@ -40,11 +45,17 @@ export function ControlRoom({
   tickets,
   pages,
   readOnly,
+  ownerNoteMapped,
+  desk: givenDesk,
 }: {
   tickets: Ticket[]
   pages: Map<string, NotionPage>
   /** The rows are from an earlier load, so nothing may be written. */
   readOnly: boolean
+  /** Without the column, no ticket can be answered or sent to rework. */
+  ownerNoteMapped: boolean
+  /** The open notes. Tests pass their own, to look at it between renders. */
+  desk?: NoteDesk
 }) {
   const selectedTab = useContext(NowSelected)
   const [now, setNow] = useState(() => Date.now())
@@ -87,13 +98,27 @@ export function ControlRoom({
     onLeave: () => rootRef.current?.focus(),
     onDone: (ids) => setTicked((old) => new Set([...old].filter((id) => !ids.includes(id)))),
   })
+  // Answer and Send to rework (specs/ENG-16).
+  const [ownDesk] = useState(() => new NoteDesk())
+  const desk = givenDesk ?? ownDesk
+  const notes = useSyncExternalStore(desk.subscribe, desk.snapshot, desk.snapshot)
+  const { lock } = desk
+  const writingElsewhere = useSyncExternalStore(lock.subscribe, lock.snapshot, lock.snapshot)
+  const sending = notes.some((f) => f.sending)
+  // A send outlives a render, so it reads the screen through this.
+  const latest = { byId, pages, locked: readOnly || !ownerNoteMapped || !selectedTab }
+  const screen = useRef(latest)
+  screen.current = latest
+  const offered = (kind: NoteKind, t: Ticket) =>
+    ownerNoteMapped && (kind === "answer" ? canAnswer(t) : canRework(t))
+
   // One way to write at a time: from two ticks on, and while their writes run,
   // there is no single gate (D11).
   const several = bulk.writing || kept.size >= BULK_MIN
   if (several && gate) setGate(null)
   if (!several && bulk.isOpen) bulk.cancel()
   // A single write under way must not be joined by a bulk one.
-  const tickLocked = readOnly || busy !== null || bulk.writing
+  const tickLocked = readOnly || busy !== null || sending || bulk.writing
 
   function toggle(id: string) {
     if (tickLocked || !selectedTab) return
@@ -126,7 +151,7 @@ export function ControlRoom({
 
   async function write(t: Ticket, properties: ReturnType<typeof statusProperty>) {
     const page = pages.get(t.id)
-    if (!page || busy || readOnly || !selectedTab) return
+    if (!page || busy || sending || readOnly || !selectedTab) return
     setBusy(t.id)
     setError("")
     const result = await page.updateByKey({ properties })
@@ -142,6 +167,43 @@ export function ControlRoom({
     if (!gate || gate.id !== t.id) return openGate(t)
     await write(t, gateProperties(gateWrite(gate.runner, gate.route)))
   }
+
+  function openNote(t: Ticket, kind: NoteKind) {
+    if (readOnly || !selectedTab || !offered(kind, t)) return
+    setSelected(t.id)
+    desk.open(t, kind)
+  }
+
+  async function sendNote(id: string) {
+    if (busy || !selectedTab) return
+    await desk.send(id, () => ({
+      ticket: screen.current.byId.get(id),
+      page: screen.current.pages.get(id),
+      readOnly: screen.current.locked,
+    }))
+    rootRef.current?.focus()
+  }
+
+  const noteForm = (form: NoteForm) => (
+    <NoteFormView
+      form={form}
+      ticket={byId.get(form.id)}
+      locked={latest.locked || busy !== null}
+      elsewhere={writingElsewhere && !sending}
+      onType={(text) => desk.type(form.id, text)}
+      onSend={() => void sendNote(form.id)}
+      onClose={() => {
+        if (!selectedTab) return
+        desk.close(form.id)
+        rootRef.current?.focus()
+      }}
+    />
+  )
+  const noteOf = (id: string) => notes.find((f) => f.id === id)
+  // A ticket can leave its row while its form is open. The text stays.
+  const strayNotes = notes.filter(
+    (f) => !rows.some((r) => r.ticket.id === f.id && (r.kind === "blocked" || r.kind === "merge"))
+  )
 
   async function peek(t: Ticket) {
     const page = pages.get(t.id)
@@ -160,6 +222,7 @@ export function ControlRoom({
   function primary(row: Row) {
     if (row.kind === "authorize") return several ? openBulk() : authorize(row.ticket)
     if (row.kind === "merge") return openPr(row.ticket)
+    if (row.kind === "blocked" && offered("answer", row.ticket)) return openNote(row.ticket, "answer")
     return peek(row.ticket)
   }
 
@@ -176,6 +239,7 @@ export function ControlRoom({
       if (bulk.writing) return
       bulk.cancel()
       setGate(null)
+      if (current) desk.close(current.ticket.id)
       rootRef.current?.focus()
       return
     }
@@ -192,6 +256,7 @@ export function ControlRoom({
     else if (event.key === "Enter") void primary(current)
     else if (event.key === " ") void peek(current.ticket)
     else if (key === "a" && current.kind === "authorize") openGate(current.ticket)
+    else if (key === "r" && offered("rework", current.ticket)) openNote(current.ticket, "rework")
     else if (key === "x" && current.kind === "authorize") toggle(current.ticket.id)
     else if (current.kind === "triage" && "1234".includes(event.key))
       void write(current.ticket, statusProperty(TRIAGE_MOVES[Number(event.key) - 1]))
@@ -223,9 +288,19 @@ export function ControlRoom({
             <span className="count">{queueLength(queue)}</span>
             <p className="keys" aria-hidden="true">
               <kbd>J</kbd> <kbd>K</kbd> move · <kbd>↵</kbd> act · <kbd>Space</kbd> peek ·{" "}
-              <kbd>A</kbd> authorize · <kbd>X</kbd> tick · <kbd>1</kbd>–<kbd>4</kbd> triage
+              <kbd>R</kbd> rework · <kbd>A</kbd> authorize · <kbd>X</kbd> tick · <kbd>1</kbd>–<kbd>4</kbd> triage
             </p>
           </header>
+
+          {strayNotes.map((form) => (
+            <div key={form.id}>
+              <p className="note">
+                {form.seen.key} {form.seen.title || "Untitled"} is no longer waiting on you. Your
+                text is kept until you cancel.
+              </p>
+              {noteForm(form)}
+            </div>
+          ))}
 
           {rows.length === 0 && <p className="note">Nothing is waiting on you.</p>}
 
@@ -261,6 +336,19 @@ export function ControlRoom({
                   {queue[kind].map((t) => {
                     const blockers = openBlockers(t, byId)
                     const open = gate?.id === t.id
+                    const note = kind === "blocked" || kind === "merge" ? noteOf(t.id) : undefined
+                    const noteButton = (action: NoteKind, label: string) =>
+                      offered(action, t) &&
+                      note?.kind !== action && (
+                        <button
+                          type="button"
+                          className={action === "answer" ? "act warn" : "act"}
+                          disabled={readOnly || note?.sending}
+                          onClick={() => openNote(t, action)}
+                        >
+                          {label}
+                        </button>
+                      )
                     const isTicked = kind === "authorize" && kept.has(t.id)
                     return (
                       <li
@@ -314,14 +402,21 @@ export function ControlRoom({
                           {kind === "triage" && t.source && <span className="chip">{t.source}</span>}
                           <span className="age">{ago(t.updated, now)}</span>
                           {kind === "blocked" && (
-                            <button className="act warn" onClick={() => void peek(t)}>
-                              Open ticket
-                            </button>
+                            <span className="answers">
+                              {noteButton("answer", "Answer")}
+                              {noteButton("rework", "Send to rework")}
+                              <button className="act" onClick={() => void peek(t)}>
+                                Open ticket
+                              </button>
+                            </span>
                           )}
                           {kind === "merge" && (
-                            <button className="act good" onClick={() => void openPr(t)}>
-                              {t.pr ? "Open PR to merge" : "Open ticket"}
-                            </button>
+                            <span className="answers">
+                              {noteButton("rework", "Send to rework")}
+                              <button className="act good" onClick={() => void openPr(t)}>
+                                {t.pr ? "Open PR to merge" : "Open ticket"}
+                              </button>
+                            </span>
                           )}
                           {kind === "authorize" && !open && !several && (
                             <button
@@ -348,6 +443,12 @@ export function ControlRoom({
                           )}
                         </div>
                         {kind === "blocked" && t.agentStatus && <p className="ask">{t.agentStatus}</p>}
+                        {!ownerNoteMapped &&
+                          (kind === "blocked" || kind === "merge") &&
+                          (canAnswer(t) || canRework(t)) && (
+                            <p className="hint">Map Owner note in Data access to answer here.</p>
+                          )}
+                        {note && noteForm(note)}
                         {open && gate && (
                           <div className="gate">
                             <fieldset>
@@ -424,7 +525,11 @@ export function ControlRoom({
                       {t.title || "Untitled"}
                     </button>
                   </div>
-                  {t.agentStatus && <p className="status">{t.agentStatus}</p>}
+                  {isAnswered(t) ? (
+                    <p className="status">Answered, waiting for a worker</p>
+                  ) : (
+                    t.agentStatus && <p className="status">{t.agentStatus}</p>
+                  )}
                   <p className="meta">
                     <span>{[t.runner, t.route].filter(Boolean).join(" · ")}</span>
                     {t.attempts !== null && <span>attempt {t.attempts}</span>}

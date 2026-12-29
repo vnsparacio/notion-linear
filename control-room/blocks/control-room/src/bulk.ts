@@ -68,8 +68,7 @@ export type BulkState = {
   report: BulkReport | null
 }
 
-/** One bulk authorize at a time, with the state the screen shows. */
-/** Held while a run writes. Runs that share one never write at the same time. */
+/** Held while a run or an owner's note writes. Those that share one take turns. */
 export class BulkLock {
   held = false
   private listeners = new Set<() => void>()
@@ -89,6 +88,10 @@ export class BulkLock {
   }
 }
 
+/** Both views stay mounted over the same tickets, so everything here shares this. */
+export const oneRun = new BulkLock()
+
+/** One bulk authorize at a time, with the state the screen shows. */
 export class BulkRun {
   state: BulkState = { writing: null, report: null }
   private listeners = new Set<() => void>()

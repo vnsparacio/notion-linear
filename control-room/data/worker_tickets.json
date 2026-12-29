@@ -244,6 +244,10 @@
     "pr": {
       "name": "PR",
       "type": "url"
+    },
+    "ownerNote": {
+      "name": "Owner note",
+      "type": "rich_text"
     }
   },
   "rows": [
@@ -289,6 +293,20 @@
       "attempts": 1,
       "priority": "High",
       "agentStatus": "codex: blocked: the REST token cannot read formula values. Add the scope, or tell me to compute the gate from properties."
+    },
+    {
+      "id": "eng-41",
+      "ticketId": "ENG-41",
+      "title": "Spec template: one table for every check",
+      "status": "In Progress",
+      "authorized": true,
+      "agentBlocked": true,
+      "runner": "Claude",
+      "route": "standard",
+      "attempts": 3,
+      "priority": "Low",
+      "agentStatus": "claude: PR ready, blocked: resolve the two open threads",
+      "pr": "https://github.com/example/example/pull/40"
     },
     {
       "id": "eng-46",

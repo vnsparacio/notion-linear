@@ -37,6 +37,20 @@ repository.
   other view's confirm button is disabled.
 - **Authorize** writes `Authorized`, `Runner`, `Route` and `Status` (Ready for
   Agent) in one update, and offers only the pairs in `docs/schema.md`.
+- **Answer**, on a blocked row, writes `Owner note` and unticks `Agent blocked`
+  in one update. **Send to rework**, on a blocked or Merge row with a pull
+  request, writes `Owner note` and sets `Status` to Rework in one update; its
+  note may be empty. The next worker reads the note, copies it to the Workpad and
+  clears it (`docs/playbooks/tracker.md`, Owner note).
+  - Answer is not offered on a row the dispatcher blocked over its pull request:
+    no worker would read it.
+  - The ticket is read again before the write. If it changed since the form
+    opened, nothing is written. If a save cannot be confirmed, the ticket is read
+    once more, and the update is never repeated. The text stays in the form
+    until it is saved or cancelled.
+  - A note and a bulk authorize never write at the same time.
+  - `Owner note` is an optional column. Until it is mapped in **Data access**,
+    neither action is offered and the row says so.
 - **Triage** writes `Status` (Backlog, Watch, Duplicate or Canceled).
 - A load that fails shows the error and a **Try again** button, which sends the
   requests again. Rows already loaded stay below it, and nothing can be written
@@ -56,12 +70,13 @@ unless the Now tab is chosen.
 | Key | Action |
 | --- | --- |
 | `J` / `K`, arrows | Move through the queue |
-| `Enter` | The row's action: open the gate (the bulk panel with two or more ticked), open the PR, or open the ticket |
+| `Enter` | The row's action: open the Answer form, open the gate (the bulk panel with two or more ticked), open the PR, or open the ticket |
 | `Space` | Open the ticket in a side peek |
 | `A` | Open the gate on an Authorize row, or the bulk panel with two or more ticked |
+| `R` | Open the Send to rework form, where it is offered |
 | `X` | Tick or untick an Authorize row |
 | `1` to `4` | On a Triage row: Backlog, Watch, Duplicate, Cancel |
-| `Esc` | Close the gate or the bulk panel |
+| `Esc` | Close the form, the gate or the bulk panel. In a form's text box, every other key types |
 
 ## Run it
 

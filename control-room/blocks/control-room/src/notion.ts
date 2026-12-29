@@ -44,6 +44,8 @@ export function readTicket(
   const blockedBy = get("blockedBy")
   const agentStatus = get("agentStatus")
   const attempts = get("attempts")
+  const note = data.getPropertyByKey("ownerNote")
+  const noteHidden = note !== null && note !== undefined && "restricted" in note && note.restricted
   const pr = get("pr")
   const relation = blockedBy?.type === "relation" ? blockedBy.relation : []
   const truncated = blockedBy?.type === "relation" && blockedBy.hasMore === true
@@ -67,6 +69,7 @@ export function readTicket(
     source: select("source"),
     pr: pr?.type === "url" ? (pr.url ?? "") : "",
     workstream: select("workstream"),
+    ownerNote: noteHidden ? null : note?.type === "rich_text" ? text(note.richText) : "",
     updated: data.lastEditedTime,
   }
 }
@@ -82,4 +85,18 @@ export function gateProperties(write: GateWrite): NotionPagePropertyWrites {
 
 export function statusProperty(name: string): NotionPagePropertyWrites {
   return { status: { type: "status", status: { name } } }
+}
+
+function noteProperty(note: string): NotionPagePropertyWrites[string] {
+  return { type: "rich_text", richText: note ? [{ plainText: note }] : [] }
+}
+
+/** The owner's answer and the release, always in one update (specs/ENG-16). */
+export function answerProperties(note: string): NotionPagePropertyWrites {
+  return { ownerNote: noteProperty(note), agentBlocked: { type: "checkbox", checkbox: false } }
+}
+
+/** The owner's note and the move to Rework, always in one update. */
+export function reworkProperties(note: string): NotionPagePropertyWrites {
+  return { ownerNote: noteProperty(note), ...statusProperty("Rework") }
 }

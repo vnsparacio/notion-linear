@@ -22,6 +22,8 @@ export type Ticket = {
   source: string
   pr: string
   workstream: string // "" when the column is not mapped
+  /** The owner's unread note. Null when the viewer may not read it. */
+  ownerNote: string | null
   updated: string | null
 }
 
@@ -128,6 +130,40 @@ export function awaitsAnswer(t: Ticket) {
   return t.agentBlocked && t.status !== "Rework"
 }
 
+/** Blocked by the dispatcher over its pull request, so unticking starts no worker. */
+function blockedOverPr(t: Ticket) {
+  return /^[^:]+: PR ready, blocked:/i.test(t.agentStatus)
+}
+
+/** Answer is not offered where no worker would read it (specs/ENG-16, Q5). */
+export function canAnswer(t: Ticket) {
+  return !isClosed(t) && awaitsAnswer(t) && !blockedOverPr(t) && t.ownerNote !== null
+}
+
+/** Send to rework needs a pull request to work on. */
+export function canRework(t: Ticket) {
+  const listed = awaitsAnswer(t) || (t.status === "In Review" && !t.agentBlocked)
+  return !isClosed(t) && listed && t.pr !== "" && t.ownerNote !== null
+}
+
+/** Both fix rounds are used: `Attempts` counts the first build too. */
+export function outOfRounds(t: Ticket) {
+  return (t.attempts ?? 0) >= 3
+}
+
+/**
+ * Released with a note that no worker has taken yet. A worker replaces the
+ * question in `Agent status` when it claims the ticket, before it takes the note.
+ */
+export function isAnswered(t: Ticket) {
+  return (
+    t.status === "In Progress" &&
+    !t.agentBlocked &&
+    Boolean(t.ownerNote) &&
+    /^[^:]+: blocked:/i.test(t.agentStatus)
+  )
+}
+
 /** Everything that is the owner's turn, in the order that unblocks agents. */
 export function needsYou(tickets: Ticket[]): Queue {
   const open = tickets.filter((t) => !isClosed(t))
@@ -208,6 +244,7 @@ export function isSilent(t: Ticket, now: number) {
   return (
     minutes !== null &&
     minutes >= SILENT_AFTER_MINUTES &&
+    !isAnswered(t) &&
     !/pr ready/i.test(t.agentStatus)
   )
 }
