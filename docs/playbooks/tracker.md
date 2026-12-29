@@ -90,6 +90,41 @@ WHERE p."Repo" = ?
 
 The parameter is the repo. The last condition is what the dispatcher's queue returns: runner `Claude`, with `'In Review'` added. If that changes, change this with it. A row here gets `PR status` and nothing else: it is not sorted, launched or moved.
 
+### Not authorized, with a pull request
+
+A pull request can belong to a ticket that nobody authorized, because it was opened by hand or by a session the owner was talking to. The dispatcher follows these tickets for `Status` only ([Hand off for review](#hand-off-for-review)). This query returns those whose `PR` is filled:
+
+```sql
+SELECT t."Ticket ID" AS id, t."Status" AS status, t."Runner" AS runner,
+       t."Attempts" AS attempts, t."Writer" AS writer,
+       t."Agent status" AS agent_status, t."Agent blocked" AS blocked,
+       t."Spec" AS spec, t."Spec revision" AS spec_revision,
+       t."PR" AS pr, t.url AS url
+FROM "<tickets>" t, json_each(t."Project") pj
+JOIN "<projects>" p ON p.url = pj.value
+WHERE p."Repo" = ?
+  AND COALESCE(t."Authorized",'') <> '__YES__'
+  AND COALESCE(t."Runner",'') IN ('','Claude')
+  AND COALESCE(t."PR",'') <> ''
+  AND COALESCE(t."Status",'') NOT IN ('Done','Canceled','Duplicate')
+```
+
+The parameter is the repo. Keep the `Runner` condition: the owner moves the tickets of another runner, authorized or not.
+
+A ticket whose `PR` is still empty is found from its pull request instead. This query looks up the ticket numbers that `scripts/pr-status.mjs` gives in `move.ticket` and no other query returned, all in one call:
+
+```sql
+SELECT t."Ticket ID" AS id, t."Status" AS status, t."Authorized" AS authorized,
+       t."Runner" AS runner, t."Writer" AS writer, t."Agent status" AS agent_status,
+       t."Agent blocked" AS blocked, t."PR" AS pr, t.url AS url
+FROM "<tickets>" t, json_each(t."Project") pj
+JOIN "<projects>" p ON p.url = pj.value
+WHERE p."Repo" = ?
+  AND t."Ticket ID" IN (<numbers, such as 70, 74>)
+```
+
+A number with no row has no ticket in this repository: change nothing, and list its pull request for the owner. Neither query makes a ticket startable. That is the queue's alone.
+
 ### Changes with no line
 
 The owner and GitHub change a ticket without writing a line in [`Activity`](#activity). This query returns the tickets whose `Status`, `Authorized`, `Runner` or `Route` no longer agrees with their last line about it, the closed ones included, since a merge sets Done and takes the ticket out of the queue:
@@ -155,7 +190,7 @@ Then write the plan into the Workpad.
 
 **A silent worker is for the owner to inspect, never a reason to take over.** `Writer` stays set after a crash. No amount of elapsed time makes the claim free. Report the holder and the Workpad's last update, and stop. Only the owner frees the claim, by clearing `Writer` or by telling you that the run has stopped and you may claim over it. Then claim as above, with that go-ahead in place of the stop in step 1, and note it in the Workpad.
 
-The owner is not bound by the claim. The dispatcher does not claim: it changes only `Status`, `Agent blocked`, `Agent status`, `PR status` and `Activity`, and only on a ticket whose `Writer` is empty (see Hand off for review).
+The owner is not bound by the claim. The dispatcher does not claim: it changes only `Status`, `Agent blocked`, `Agent status`, `PR status`, `Activity` and `PR`, the last only when it is empty, and only on a ticket whose `Writer` is empty (see Hand off for review).
 
 ## Owner note
 
@@ -202,7 +237,7 @@ A line goes in the same call as the change it describes, never in a call of its 
 | --- | --- | --- |
 | You claim | `run` | `claimed, attempt <n>`, with the value `Attempts` gets. `claimed again, attempt <n>` if it stays the same |
 | You change `Status` | `status` | `<old> > <new>` |
-| You set `PR` for the first time | `pr` | `opened PR #<n>`, at the time it was opened |
+| You set `PR` for the first time | `pr` | `opened PR #<n>`, at the time it was opened. Not the dispatcher, which did not open it |
 | You set `Checks` | `checks` | The same tally |
 | You release the claim | `run` | One of `handed off`, `stopped: <reason>` and `blocked: <reason>` |
 | You take up a comment | `comment` | `commented on the ticket` or `commented on PR #<n>`, at the comment's own time. It goes in the claim call, or in your next one if you read the comment later |
@@ -285,7 +320,7 @@ Bring the Workpad up to date, then set these in one call, which also releases th
 
 A worker never writes [`PR status`](../schema.md#checks-and-pr-status). Read `Checks` and `Writer` back after the call.
 
-Where the script exists, the status follows its line for the pull request. `/dispatch` applies it to tickets with Runner `Claude`, and only while `Writer` is empty. For any other runner, the owner does.
+Where the script exists, the status follows its line for the pull request. `/dispatch` applies it to authorized tickets with Runner `Claude`, and only while `Writer` is empty. A ticket that is not authorized, with Runner empty or `Claude`, gets only the moves [below](#a-pull-request-opened-outside-the-queue). For any other runner, authorized or not, the owner does.
 
 - **Finished**: set In Review and add `(In Review at <short commit>)` to `Agent status`. That is `next=merge-ready`, or `next=needs-human` or `next=hold` when every reason is only that the change touches files the owner inspects, that it has paths with no risk class (`risk-unclassified:`, except `empty-change-list`, a pull request with no changes), or that the review of this commit found nothing wrong and left risks for the owner to decide (`owner-decision:`). The owner still inspects those paths and decides those risks before merging. Nothing else sets In Review.
 - **Stuck**, which is any other `next=needs-human`: tick `Agent blocked` and set `Agent status` to `<tool>: PR ready, blocked: <reason and the exact owner action>`. The dispatcher unticks it again if the line stops saying so.
@@ -293,6 +328,28 @@ Where the script exists, the status follows its line for the pull request. `/dis
 - **A new push** to a ticket in In Review, such as the owner's own, puts it back to In Progress, because the result was for the older commit. The commit in `Agent status` shows it. In a fix round, the claim has already done this before the push. If the owner set In Review by hand, there is no such mark, and the owner takes it back.
 
 The exact reasons are in the [dispatch skill](../../.claude/skills/dispatch/SKILL.md), step 5.
+
+### A pull request opened outside the queue
+
+Nobody claimed the ticket and no worker hands it off, so its status follows the pull request on each `/dispatch` run ([D24](../decisions.md#d24-a-tickets-status-follows-its-pull-request-whoever-opened-it)). Which pull request counts is what `move` says in the `--json` output of `scripts/pr-status.mjs`: from this repository and not a fork, with the ticket's id in its branch or at the start of its title and no other ticket's there, and the only open one for the ticket or the one in `PR`.
+
+| Pull request | Ticket before | The dispatcher sets |
+| --- | --- | --- |
+| Open, draft or not, `PR` empty | Triage, Watch, Backlog or Ready for Agent | In Progress, `PR`, and `PR ready` in `Agent status`, in one call |
+| Open, `PR` empty | In Progress, not authorized | `PR` only |
+| Finished, as above | In Progress | In Review |
+| A new push, as above | In Review with the dispatcher's mark | In Progress |
+| Merged | Any that is not complete | Done, if the merge has not |
+| Closed without a merge | Any | Nothing. It is listed for the owner |
+
+- **Which tickets:** those of this repository that are authorized with Runner `Claude`, or not authorized with Runner empty or `Claude`. Nothing is written to one that is not authorized with another Runner, not even `PR`.
+- Every other combination moves nothing. Authorized and In Progress with `PR` empty is an interrupted run, as before.
+- **The opening move happens once,** because it fills `PR`. A ticket that the owner moves back afterwards stays there.
+- **It launches nothing.** An authorized ticket is dispatchable once it is In Progress, whichever status it came from; `PR ready` is what keeps workers off it, now and on later runs.
+- **A pull request that may move no ticket can still stop a launch.** If it may be work on a ticket in Ready for Agent, because the ticket has several open ones or the pull request names two tickets, names it only in passing or cannot be read, no worker is launched for the ticket and the owner is told. One from a fork never stops a ticket. Each case is in the [dispatch skill](../../.claude/skills/dispatch/SKILL.md), step 3.
+- **`Writer` filled:** nothing is written. **`Agent blocked` ticked:** no opening move until the owner unticks it.
+- **Not authorized:** these moves and nothing else, so no worker, fix round, `Agent blocked`, `PR status` or request for a new review. What the pull request needs is listed for the owner, with the words "not authorized".
+- No word from the pull request's title, body or branch goes into the ticket, only its number and link.
 
 ## Blocked
 

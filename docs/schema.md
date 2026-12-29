@@ -84,7 +84,7 @@ Blockers only gate a ticket that is waiting to start, which is one in Ready for 
 | Checks | Text | The tally of the acceptance checks at the last hand-off, written by the worker ([form](#checks-and-pr-status)) |
 | PR status | Text | What GitHub said about the pull request, written by the dispatcher ([form](#checks-and-pr-status)) |
 | Activity | Text | The ticket's history, one line per event ([form](#activity)) |
-| PR | URL | The pull request the worker opened. The queue query reads it |
+| PR | URL | The pull request the worker opened. The dispatcher fills it, only when it is empty, for one opened outside the queue ([moves](playbooks/tracker.md#a-pull-request-opened-outside-the-queue)). The queue query reads it |
 | GitHub Pull Requests | Relation, from Notion's GitHub connection | The linked pull requests. Its status auto-update sets Done on a merge ([D20](decisions.md#d20-the-notion-pilot-passed)) |
 | Created, Updated | Created time, last edited time | |
 
