@@ -2,14 +2,14 @@
 
 > Owner's test: can each step be reversed? Which tickets may run together? Which choices may the worker make?
 
-No ticket is created before the owner has answered the decisions and merged this spec.
+The owner has answered the decisions. No ticket is created before the owner has merged this spec.
 
 ## Work order
 
 | Step | Ticket to create | Requirements | Can run alongside | How to reverse it |
 | --- | --- | --- | --- | --- |
 | 1 | The status script says which ticket a pull request may move | F8, F10, F12 | Anything outside `scripts/` | Revert the PR |
-| 2 | The dispatcher moves tickets whose pull request was opened outside the queue, with the rules that say so | F1, F2, F3, F4, F5, F6, F7, F9, F11, F13, F14, F15, F16, F17, F18 | Nothing that edits the dispatch skill or `docs/playbooks/tracker.md` | Revert the PR |
+| 2 | The dispatcher moves tickets whose pull request was opened outside the queue, with the rules that say so | F1, F2, F3, F4, F5, F6, F7, F9, F11, F13, F14, F15, F16, F17, F18, F19, F20, F21, F22, F23 | Nothing that edits the dispatch skill or `docs/playbooks/tracker.md` | Revert the PR |
 
 F12 is finished in step 2, where the list of both numbers is written.
 
@@ -23,11 +23,12 @@ Recommended routes: `standard` for 1, `deep` for 2, because it changes who may m
 
 ## Dependencies
 
-- D1 blocks every id: another answer means a different design. D2 blocks F1, F2, F3 and F14. D3 blocks F1, F4, F13, F16 and F18. D4 blocks F4, F5 and F18. D5 blocks F7. D6 blocks F1, F3, F6, F7 and F18.
+- No decision is open. The answers set these rows: D1 every id; D2 F1, F2, F3 and F14; D3 F1, F4, F13, F16, F18 and F23; D3b F1 and F19; D4 F4, F5 and F18; D5 F7; D6 F1, F3, F6, F7, F18 and F23. Changing an answer needs an amended spec.
 - Step 2 needs step 1.
 - Step 2 and ENG-62, which has the dispatch skill write the timeline, edit the same files. One waits for the other. If ENG-62 comes first, step 2 shows F9 live. If step 2 comes first, F9 is checked by reading, and ENG-62 covers these moves with the dispatcher's other writes.
 - Step 1 and ENG-60 both work in `scripts/`, probably in different files.
 - The live checks of step 2 need the owner's word for the throwaway tickets, and somebody to close their pull requests.
+- Before step 2 is merged, the owner looks at Notion's auto-update settings, as [Needs judgment](checks.md#needs-judgment) says.
 
 ## Preferred method
 
@@ -40,6 +41,7 @@ As in the design. The worker may choose differently on: how the script reports t
 | **To accept:** a status is out of date between dispatcher runs | Certain | By design |
 | **To accept:** a ticket nobody authorized reads In Review, with no one having confirmed that it needs no spec (D4) | Now and then | The report says "no spec, not authorized" |
 | **To accept:** a ticket leaves Triage or the queue because somebody opened a pull request for it | Rare | The report |
+| **To accept:** an authorized ticket is already In Progress with `PR` empty, and somebody opened its pull request by hand. The dispatcher takes it for an interrupted run and may launch a worker, as today | Now and then | The worker compares the pull request with the Workpad and stops if they disagree; the dispatcher's report names the launch |
 | A worker is launched on a ticket somebody works on by hand, before that pull request exists | Possible, as today | Two pull requests for one ticket |
 | The dispatch skill grows harder to follow | Likely, small | The reviewer, F13 and F17 |
 

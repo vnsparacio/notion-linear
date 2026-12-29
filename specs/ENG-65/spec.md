@@ -2,7 +2,7 @@
 
 > Owner's test: could two reasonable engineers read this and build different things? Decide the disputed case now, under Decisions.
 
-Six [decisions](#decisions) are open. The text below describes the recommended answers, so that it can be read as one design. None of them is decided.
+The owner has answered all seven [decisions](#decisions). The text below follows the answers.
 
 ## User
 
@@ -61,7 +61,9 @@ On each dispatcher run, a ticket's status catches up with its pull request, whet
 | Closed without a merge | Any | None. Listed for the owner |
 | Turned to draft, back to ready, or reopened | Any | None by itself |
 
-Every other combination moves nothing. An authorized ticket that is already In Progress with `PR` empty is handled as today, as an interrupted run.
+Every other combination moves nothing.
+
+**Already In Progress, authorized, with `PR` empty** is handled as today, as an interrupted run, also when somebody opened the pull request by hand. A worker that stopped before it recorded its pull request leaves the same row, so the dispatcher cannot tell the two apart. It may launch a worker to continue. By `docs/playbooks/handoff.md` that worker first compares the pull request with the Workpad, and stops if they disagree. The remaining risk is in the [plan](plan.md#risk).
 
 **The opening move happens once.** In the same call the dispatcher fills the empty `PR` property. With `PR` filled, there is no opening move again. So if the owner puts the ticket back in Backlog while the pull request is open, it stays there.
 
@@ -84,7 +86,9 @@ Every other combination moves nothing. An authorized ticket that is already In P
 
 ### Tickets that are not authorized
 
-They get the moves above and nothing else: no worker, no fix round, no `Agent blocked`, no `PR status`, and no request for a new review. Whatever else the pull request needs is listed for the owner, with the words "not authorized".
+Only those whose `Runner` is empty or Claude are in scope (D3b). They get the moves above and nothing else: no worker, no fix round, no `Agent blocked`, no `PR status`, and no request for a new review. Whatever else the pull request needs is listed for the owner, with the words "not authorized".
+
+One whose `Runner` is Codex or Local is not moved, and nothing is written to it, not even `PR`. Its pull request is listed for the owner. This is looked at on every run, so a change of `Runner` counts from the next one.
 
 ## The rules this changes and keeps
 
@@ -92,7 +96,7 @@ They get the moves above and nothing else: no worker, no fix round, no `Agent bl
 | --- | --- | --- |
 | `AGENTS.md` | Workflow rules: one sentence added, that the dispatcher sets In Progress on a ticket whose pull request was opened outside the queue. On In Review: it also applies to a ticket that is not authorized (D4) | Agents never set Ready for Agent. Done only by the dispatcher, for a merged pull request with `Writer` empty. In Review means finished, not approved. The gate is the owner's. Who may merge |
 | `docs/workflow.md` | Ticket lifecycle: a new line into In Progress, and that In Review covers these tickets | Owner gates, Merging for the owner, the gate as agents see it, one writer |
-| `docs/playbooks/tracker.md` | Claim: the list of what the dispatcher may write gets `PR`, only when empty (D6). Queue: a query for unauthorized tickets with a pull request. Hand off for review: the new moves, and which tickets they reach | The claim, and that the dispatcher needs an empty `Writer`. A worker never sets In Review here. The owner moves tickets of another runner. The Never list |
+| `docs/playbooks/tracker.md` | Claim: the list of what the dispatcher may write gets `PR`, only when empty (D6). Queue: a query for unauthorized tickets with a pull request. Hand off for review: the new moves, and which tickets they reach | The claim, and that the dispatcher needs an empty `Writer`. A worker never sets In Review here. The owner moves tickets of another runner, authorized or not (D3b). The Never list |
 
 `docs/schema.md`, `docs/architecture.md` and the dispatch skill follow; see [design.md](design.md#interfaces).
 
@@ -115,6 +119,7 @@ They get the moves above and nothing else: no worker, no fix round, no `Agent bl
 
 - **By hand, not authorized.** ENG-70 is in Backlog. The owner opens `ENG-70: Fix the footer`. The next run sets In Progress, fills `PR`, and reports `ENG-70: In Progress, PR #90 opened outside the queue, not authorized`. A later run finds CI and the review passed, sets In Review and marks the commit. The merge sets Done.
 - **By hand, authorized and waiting.** ENG-71 is in Ready for Agent. The run moves it to In Progress in the same way and launches no worker.
+- **Another runner's, not authorized.** ENG-75 is in Backlog with `Runner` Codex, and somebody opens a pull request for it. Nothing is written. The run lists it for the owner.
 - **A worker holds it.** ENG-72 has a `Writer`. Nothing changes, whatever its pull request says.
 - **Named in passing.** A pull request on branch `eng-74-amend`, titled "ENG-74: Amend the header (amends ENG-73)", moves ENG-74 only.
 - **Closed.** The pull request of ENG-70 is closed without a merge. The ticket keeps its status, and the run lists `ENG-70: PR #90 closed without a merge`.
@@ -130,15 +135,16 @@ They get the moves above and nothing else: no worker, no fix round, no `Agent bl
 
 ## Decisions
 
-All open. The owner answers them.
+All answered by the owner on 2026-12-29. The owner gave no reasons; those in the table are the planner's.
 
 | Disputed case | Options | Decision | Decided by |
 | --- | --- | --- | --- |
-| **D1.** Who makes the moves before the merge | (a) The dispatcher, on its next run. It checks the claim and knows what finished means. Costs: a move waits until somebody runs `/dispatch`. (b) Notion's Opened setting, turned on by the owner. Moves within seconds, but only this one step; it ignores the claim, and what it does to tickets named in passing, already Done, or from a fork is unknown. It needs a trial, and a change to the dispatcher so that no second worker starts. (c) A job in GitHub Actions. Every step within minutes, but it is a new writer to every ticket, with a stored Notion token, where `AGENTS.md` prefers the connector. Recommended: (a) | `open` | The owner |
-| **D2.** What opening a pull request does | (a) In Progress, draft or not, from Triage, Watch, Backlog and Ready for Agent. Costs: it takes a ticket out of the Triage view or the queue the owner put it in. (b) The same, but not while it is a draft. A draft then looks like work that has not started, and a waiting ticket can still get a second worker. (c) Nothing until it is finished, then straight to In Review. Fewer moves, but the board shows nothing in between. Recommended: (a) | `open` | The owner |
-| **D3.** Which tickets | (a) Those of this repository that are not authorized, and those with `Runner` Claude. (b) Also authorized tickets of Codex and Local. One rule for all, but the Symphony adapter may not write `Writer`, so the dispatcher cannot tell whether a worker is on the ticket. Today the owner moves these. (c) Only authorized tickets with `Runner` Claude. Leaves out ENG-26, ENG-31 and the like. Recommended: (a) | `open` | The owner |
-| **D4.** May a ticket that is not authorized reach In Review? | (a) Yes, by the same rule. A ticket with no `Spec` counts as needing none, as for authorized ones, and the report says "no spec, not authorized". Cost: nobody confirmed that it needs no spec. (b) No, it stops at In Progress and is listed. Stricter, but the case that prompted this ticket stays half solved. Recommended: (a) | `open` | The owner |
-| **D5.** A pull request closed without a merge | (a) The status stays and the owner is told. Cost: the owner has to move it. (b) Back to Backlog. Tidy, but the pull request may be closed only to be replaced, and `Authorized` may still be ticked on a ticket that looks unplanned. (c) Canceled. Drops the ticket when only the attempt was dropped, and agents may not set it today. Recommended: (a) | `open` | The owner |
-| **D6.** May the dispatcher fill an empty `PR` property? | (a) Yes, only when it is empty, in the call that makes the opening move. It is how the move happens only once, and how a later close is noticed. Cost: a fifth property the dispatcher may write. (b) No. The dispatcher would then need another mark for "seen", or would move a ticket again after the owner had moved it back. Recommended: (a) | `open` | The owner |
+| **D1.** Who makes the moves before the merge | (a) The dispatcher, on its next run. It checks the claim and knows what finished means. Costs: a move waits until somebody runs `/dispatch`. (b) Notion's Opened setting, turned on by the owner. Moves within seconds, but only this one step; it ignores the claim, and what it does to tickets named in passing, already Done, or from a fork is unknown. It needs a trial, and a change to the dispatcher so that no second worker starts. (c) A job in GitHub Actions. Every step within minutes, but it is a new writer to every ticket, with a stored Notion token, where `AGENTS.md` prefers the connector. Recommended: (a) | `(a)` | The owner, in the session, 2026-12-29 |
+| **D2.** What opening a pull request does | (a) In Progress, draft or not, from Triage, Watch, Backlog and Ready for Agent. Costs: it takes a ticket out of the Triage view or the queue the owner put it in. (b) The same, but not while it is a draft. A draft then looks like work that has not started, and a waiting ticket can still get a second worker. (c) Nothing until it is finished, then straight to In Review. Fewer moves, but the board shows nothing in between. Recommended: (a) | `(a)` | The owner, in the session, 2026-12-29 |
+| **D3.** Which tickets | (a) Those of this repository that are not authorized, and those with `Runner` Claude. (b) Also authorized tickets of Codex and Local. One rule for all, but the Symphony adapter may not write `Writer`, so the dispatcher cannot tell whether a worker is on the ticket. Today the owner moves these. (c) Only authorized tickets with `Runner` Claude. Leaves out ENG-26, ENG-31 and the like. Recommended: (a) | `(a)` | The owner, in the session, 2026-12-29 |
+| **D3b.** Which tickets that are not authorized, when `Runner` is filled | (a) Narrow: only those whose `Runner` is empty or Claude. The rule that the owner moves tickets of another runner stays whole. Cost: the owner moves these by hand. (b) Wide: any of them, whatever the `Runner`. More tickets follow their pull request, and that rule is changed. Recommended: (a) | `(a)` | The owner, in the session, 2026-12-29 |
+| **D4.** May a ticket that is not authorized reach In Review? | (a) Yes, by the same rule. A ticket with no `Spec` counts as needing none, as for authorized ones, and the report says "no spec, not authorized". Cost: nobody confirmed that it needs no spec. (b) No, it stops at In Progress and is listed. Stricter, but the case that prompted this ticket stays half solved. Recommended: (a) | `(a)` | The owner, in the session, 2026-12-29 |
+| **D5.** A pull request closed without a merge | (a) The status stays and the owner is told. Cost: the owner has to move it. (b) Back to Backlog. Tidy, but the pull request may be closed only to be replaced, and `Authorized` may still be ticked on a ticket that looks unplanned. (c) Canceled. Drops the ticket when only the attempt was dropped, and agents may not set it today. Recommended: (a) | `(a)` | The owner, in the session, 2026-12-29 |
+| **D6.** May the dispatcher fill an empty `PR` property? | (a) Yes, only when it is empty, in the call that makes the opening move. It is how the move happens only once, and how a later close is noticed. Cost: a fifth property the dispatcher may write. (b) No. The dispatcher would then need another mark for "seen", or would move a ticket again after the owner had moved it back. Recommended: (a) | `(a)` | The owner, in the session, 2026-12-29 |
 
 Decided by the planner, because they do not look different to the owner: which pull request counts, that a ticket with two of them does not move, and the wording of the reports.
