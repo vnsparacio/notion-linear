@@ -72,6 +72,7 @@ In Claude Code these are slash commands; in Codex, say them in plain words and f
 | `review ticket ENG-12`, from a session that did not build it | `docs/playbooks/review.md` |
 | `address review ENG-12` | `docs/playbooks/address-review.md` |
 | `handoff`, before stopping | `docs/playbooks/handoff.md`, End of session |
+| `insights` | `docs/playbooks/insights.md` |
 
 ## Transition
 

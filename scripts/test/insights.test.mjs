@@ -116,7 +116,7 @@ test('F10: a group with no time says none', () => {
   const rows = [...ROWS, { ...ROWS[5], id: 13, type: 'Improvement' }];
   const out = text(rows);
   assert.deepEqual(cells(out, 'type Improvement'), ['0', 'none', 'none', 'none']);
-  assert.doesNotMatch(out, /NaN|0\.0h/);
+  assert.doesNotMatch(out, /NaN|(?<!\d)0\.0h/);
   assert.match(text([]), /^Merged by week \(from Monday, UTC\): none$/m);
   assert.deepEqual(cells(text([]), 'all'), ['0', 'none', 'none', 'none']);
 });
