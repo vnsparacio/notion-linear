@@ -1,0 +1,21 @@
+{
+  "type": "worker",
+  "name": "Projects (sample)",
+  "icon": "📁",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    }
+  },
+  "rows": [
+    {
+      "id": "alpha",
+      "name": "Alpha"
+    },
+    {
+      "id": "beta",
+      "name": "Beta"
+    }
+  ]
+}

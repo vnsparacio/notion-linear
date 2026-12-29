@@ -248,6 +248,25 @@
     "ownerNote": {
       "name": "Owner note",
       "type": "rich_text"
+    },
+    "workstream": {
+      "name": "Workstream",
+      "type": "select",
+      "options": [
+        {
+          "id": "core",
+          "name": "core"
+        },
+        {
+          "id": "docs",
+          "name": "docs"
+        }
+      ]
+    },
+    "project": {
+      "name": "Project",
+      "type": "relation",
+      "targetFile": "worker_projects.json"
     }
   },
   "rows": [
@@ -264,7 +283,13 @@
       "risk": "Low",
       "priority": "Medium",
       "agentStatus": "claude: PR ready",
-      "pr": "https://github.com/example/example/pull/41"
+      "pr": "https://github.com/example/example/pull/41",
+      "project": [
+        {
+          "id": "alpha",
+          "table": "block"
+        }
+      ]
     },
     {
       "id": "eng-39",
@@ -279,7 +304,13 @@
       "risk": "Low",
       "priority": "Low",
       "agentStatus": "codex: PR ready",
-      "pr": "https://github.com/example/example/pull/38"
+      "pr": "https://github.com/example/example/pull/38",
+      "project": [
+        {
+          "id": "beta",
+          "table": "block"
+        }
+      ]
     },
     {
       "id": "eng-47",
@@ -292,7 +323,13 @@
       "route": "deep",
       "attempts": 1,
       "priority": "High",
-      "agentStatus": "codex: blocked: the REST token cannot read formula values. Add the scope, or tell me to compute the gate from properties."
+      "agentStatus": "codex: blocked: the REST token cannot read formula values. Add the scope, or tell me to compute the gate from properties.",
+      "project": [
+        {
+          "id": "alpha",
+          "table": "block"
+        }
+      ]
     },
     {
       "id": "eng-41",
@@ -306,7 +343,13 @@
       "attempts": 3,
       "priority": "Low",
       "agentStatus": "claude: PR ready, blocked: resolve the two open threads",
-      "pr": "https://github.com/example/example/pull/40"
+      "pr": "https://github.com/example/example/pull/40",
+      "project": [
+        {
+          "id": "beta",
+          "table": "block"
+        }
+      ]
     },
     {
       "id": "eng-46",
@@ -332,7 +375,13 @@
       "route": "deep",
       "attempts": 2,
       "priority": "High",
-      "agentStatus": "codex: PR ready, waiting on CI"
+      "agentStatus": "codex: PR ready, waiting on CI",
+      "project": [
+        {
+          "id": "beta",
+          "table": "block"
+        }
+      ]
     },
     {
       "id": "eng-50",
@@ -345,7 +394,13 @@
       "route": "deep",
       "attempts": 2,
       "priority": "Medium",
-      "agentStatus": "claude: fix round 1 of 2, addressing 3 threads"
+      "agentStatus": "claude: fix round 1 of 2, addressing 3 threads",
+      "project": [
+        {
+          "id": "alpha",
+          "table": "block"
+        }
+      ]
     },
     {
       "id": "eng-43",
@@ -357,7 +412,13 @@
       "runner": "Claude",
       "route": "standard",
       "attempts": 2,
-      "priority": "Medium"
+      "priority": "Medium",
+      "project": [
+        {
+          "id": "beta",
+          "table": "block"
+        }
+      ]
     },
     {
       "id": "eng-55",
@@ -368,7 +429,13 @@
       "agentBlocked": false,
       "runner": "Claude",
       "route": "standard",
-      "priority": "Medium"
+      "priority": "Medium",
+      "project": [
+        {
+          "id": "alpha",
+          "table": "block"
+        }
+      ]
     },
     {
       "id": "eng-49",
@@ -390,7 +457,13 @@
       "agentBlocked": false,
       "priority": "Medium",
       "risk": "Low",
-      "recommendedRoute": "deep"
+      "recommendedRoute": "deep",
+      "project": [
+        {
+          "id": "alpha",
+          "table": "block"
+        }
+      ]
     },
     {
       "id": "eng-54",
@@ -406,7 +479,13 @@
         }
       ],
       "priority": "Medium",
-      "risk": "Low"
+      "risk": "Low",
+      "project": [
+        {
+          "id": "beta",
+          "table": "block"
+        }
+      ]
     },
     {
       "id": "eng-57",
@@ -415,7 +494,13 @@
       "status": "Triage",
       "authorized": false,
       "agentBlocked": false,
-      "source": "Repo Steward"
+      "source": "Repo Steward",
+      "project": [
+        {
+          "id": "alpha",
+          "table": "block"
+        }
+      ]
     },
     {
       "id": "eng-58",
@@ -424,7 +509,13 @@
       "status": "Triage",
       "authorized": false,
       "agentBlocked": false,
-      "source": "Observability Steward"
+      "source": "Observability Steward",
+      "project": [
+        {
+          "id": "beta",
+          "table": "block"
+        }
+      ]
     },
     {
       "id": "eng-31",
@@ -446,7 +537,13 @@
       "agentBlocked": false,
       "runner": "Codex",
       "route": "standard",
-      "attempts": 1
+      "attempts": 1,
+      "project": [
+        {
+          "id": "beta",
+          "table": "block"
+        }
+      ]
     }
   ]
 }

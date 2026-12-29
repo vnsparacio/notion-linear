@@ -3,9 +3,9 @@ import { Worker } from "@notionhq/workers"
 const worker = new Worker()
 export default worker
 
-// The owner's control room. It reads and writes rows in the Tickets
-// database only; every key below is bound to a real column in Notion, so no
-// Notion ID appears in this repository.
+// The owner's control room. It reads and writes rows in the Tickets database and
+// reads the names in the Projects database. Every key below is bound to a real
+// column in Notion, so no Notion ID appears in this repository.
 worker.customBlock("controlRoom", {
   path: "./blocks/control-room",
   command: "npx vite build",
@@ -38,14 +38,23 @@ worker.customBlock("controlRoom", {
         source: { name: "Source", type: "select" },
         pr: { name: "PR", type: "url" },
         workstream: { name: "Workstream", type: "select" },
+        project: { name: "Project", type: "relation" },
         ownerNote: { name: "Owner note", type: "rich_text" },
       },
+    },
+    // Only for the names behind `project`, which holds page ids.
+    projects: {
+      name: "Projects",
+      description: "The Projects database from docs/schema.md. Read only.",
+      icon: { type: "emoji", emoji: "📁" },
+      properties: { name: { name: "Name", type: "title" } },
     },
   },
   pages: {},
   grants: [
     { action: "page.read", resource: "data_source:tickets" },
     { action: "page.update", resource: "data_source:tickets" },
+    { action: "page.read", resource: "data_source:projects" },
     // Only for the "Open PR" link, which Notion confirms with the viewer.
     { action: "network.fetch", resource: "https://github.com" },
   ],

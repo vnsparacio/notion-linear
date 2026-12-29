@@ -5,12 +5,13 @@ decisions (answer a blocked agent, merge, authorize, triage), the tickets in
 progress, and the queue waiting for a worker.
 
 It is a spike. It covers the Now view, the one-click gate, a tab bar with a
-Tickets list and a Waves view, and the
+Tickets list and a Waves view, a project picker, and the
 [ticket header](#ticket-header). The project header is not built.
 
 ## What it reads and writes
 
-The block is bound to the Tickets database in Notion's **Data access** settings.
+The block is bound to the Tickets database, and to the Projects database for its
+names, in Notion's **Data access** settings.
 It refers to columns by the keys in `src/index.ts`, so no Notion ID is in this
 repository.
 
@@ -20,6 +21,19 @@ repository.
   unauthorized, unblocked Backlog tickets, one Runner and Route for all, the
   Authorize write below once per ticket. It stops at the first failure.
   `Workstream` is an optional column: map it in **Data access** after deploying.
+- **Project**, above the tabs, narrows Tickets and Waves to one project, to the
+  tickets with none, or to those whose project you cannot read. Now does not
+  follow it yet and still lists every project.
+  - A blocker in another project still counts and is still named. On Waves, width
+    counts the project's tickets, and depth the longest chain that ends at one.
+  - Ticked tickets that the choice hides are unticked. While a bulk authorize or
+    an owner's note is being written, the choice cannot be changed.
+  - The choice is kept in this browser's `localStorage`, on this device only.
+    Where the browser blocks that, each load starts at All projects.
+  - It is optional. After deploying, in **Data access**, connect **Projects** and
+    map its `Name`, and map `Project` under **Tickets**. Notion then asks once
+    for read access to Projects. Until that is done there is no picker, every
+    ticket is listed, and one line says what is missing.
 - **Recommended route** is an optional column, mapped the same way. The gate on
   Now opens on it when the ticket has no `Route` that fits, and marks its button.
   It is advice: nothing is written until the owner confirms.
@@ -27,7 +41,8 @@ repository.
   now, after one merge, later) and writes nothing. The rules are in
   `blocks/control-room/src/waves.ts`.
 - **Reads** every ticket through one live query (at most 999 rows) and joins
-  `Blocked by` in the browser.
+  `Blocked by` in the browser. A second live query reads the project names, and
+  nothing waits for it.
 - **Bulk authorize on Now:** tick two or more Authorize rows. The bar offers
   "Authorize N", and the panel is the Tickets tab's, with one difference: it
   opens on the recommended route when every ticked ticket shares it, none has
@@ -88,7 +103,8 @@ npm run dev       # local preview with the sample tickets in data/
 ```
 
 `npm run dev` prints a `shellUrl`. The rows in `data/worker_tickets.json` are
-sample data; edits made in the preview reset on reload.
+sample data, and so are those in `data/worker_projects.json`. Edits made in the
+preview reset on reload.
 
 ## Deploy
 
@@ -140,8 +156,8 @@ npx ntn workers customblocks make --key controlRoom --json
 `make` returns the URL of a custom page at the top level of Private; it has no
 option to create the page under a parent. Move the page under the Engineering
 page straight away, so that nothing is left at the top level. Then, in the
-block's **Data access** settings, choose the Tickets database and map the
-columns. The bindings survive the move.
+block's **Data access** settings, choose the Tickets and Projects databases and
+map the columns. The bindings survive the move.
 
 ## Ticket header
 

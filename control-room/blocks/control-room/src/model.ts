@@ -22,6 +22,8 @@ export type Ticket = {
   source: string
   pr: string
   workstream: string // "" when the column is not mapped
+  /** The project's page id, "" for none or not mapped, or UNKNOWN (projects.ts). */
+  project: string
   /** The owner's unread note. Null when the viewer may not read it. */
   ownerNote: string | null
   updated: string | null

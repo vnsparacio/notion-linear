@@ -94,7 +94,12 @@ function chains(open: Ticket[], blockersOf: Map<string, Blocker[]>) {
   return { length, loops }
 }
 
-export function waves(tickets: Ticket[]): Waves {
+/**
+ * Places the shown tickets. Blockers and chains are read from every loaded
+ * ticket, so a blocker in another project still holds a ticket back.
+ */
+export function waves(tickets: Ticket[], shown: Ticket[] = tickets): Waves {
+  const listed = new Set(shown.map((t) => t.id))
   const byId = new Map(tickets.map((t) => [t.id, t]))
   const open = tickets.filter((t) => !isClosed(t)).sort(byPriority)
   const blockersOf = new Map(open.map((t) => [t.id, openBlockers(t, byId)]))
@@ -106,6 +111,7 @@ export function waves(tickets: Ticket[]): Waves {
   const counted: Card[] = []
 
   for (const ticket of open) {
+    if (!listed.has(ticket.id)) continue
     const blockers = blockersOf.get(ticket.id)!
     const marks: Mark[] = []
     if (loops.has(ticket.id)) marks.push("Blocker loop")
@@ -124,9 +130,12 @@ export function waves(tickets: Ticket[]): Waves {
 
   result.width = counted.length
   for (const card of counted) {
-    const { workstream } = card.ticket
+    // A workstream is a set of files in one project (D17).
+    const { workstream, project } = card.ticket
     if (!workstream) continue
-    const others = counted.filter((c) => c !== card && c.ticket.workstream === workstream)
+    const others = counted.filter(
+      (c) => c !== card && c.ticket.workstream === workstream && c.ticket.project === project
+    )
     if (others.length)
       card.warning = `Same workstream as ${others.map((c) => c.ticket.key || c.ticket.title || "Untitled").join(", ")}`
   }

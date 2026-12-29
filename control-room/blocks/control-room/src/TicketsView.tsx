@@ -77,6 +77,7 @@ export function FilterBar({
 
 export function TicketList({
   tickets,
+  shown = tickets,
   filters,
   workstreamMapped,
   now,
@@ -86,6 +87,8 @@ export function TicketList({
   onToggle,
 }: {
   tickets: Ticket[]
+  /** Those of the chosen project. */
+  shown?: Ticket[]
   filters: Filters
   workstreamMapped: boolean
   now: number
@@ -98,7 +101,7 @@ export function TicketList({
   if (tickets.length === 0) return <p className="note">No tickets.</p>
   // Blockers are joined against every loaded ticket, not only the listed ones.
   const byId = new Map(tickets.map((t) => [t.id, t]))
-  const groups = groupByStatus(listedTickets(tickets, filters, workstreamMapped))
+  const groups = groupByStatus(listedTickets(shown, filters, workstreamMapped))
   if (groups.length === 0) return <p className="note">No ticket matches these filters.</p>
   return (
     <>
@@ -148,11 +151,14 @@ export function TicketList({
 /** The filters live here, in memory only. The rows come from the live query. */
 export function TicketsView({
   tickets,
+  shown = tickets,
   pages,
   workstreamMapped,
   readOnly,
 }: {
   tickets: Ticket[]
+  /** Those of the chosen project. The rest are only read as blockers. */
+  shown?: Ticket[]
   pages: Map<string, NotionPage>
   workstreamMapped: boolean
   /** The rows are from an earlier load, so nothing may be written. */
@@ -167,7 +173,7 @@ export function TicketsView({
   }, [])
 
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
-  const listed = listedTickets(tickets, filters, workstreamMapped)
+  const listed = listedTickets(shown, filters, workstreamMapped)
   // A ticket that is hidden or stops being eligible is deselected for good.
   const kept = keepSelected(selected, listed)
   if (kept !== selected) setSelected(kept)
@@ -189,7 +195,7 @@ export function TicketsView({
   return (
     <div className="list">
       <FilterBar
-        tickets={tickets}
+        tickets={shown}
         filters={filters}
         workstreamMapped={workstreamMapped}
         onFilters={setFilters}
@@ -210,6 +216,7 @@ export function TicketsView({
       />
       <TicketList
         tickets={tickets}
+        shown={shown}
         filters={filters}
         workstreamMapped={workstreamMapped}
         now={now}

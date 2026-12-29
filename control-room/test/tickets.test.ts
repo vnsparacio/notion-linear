@@ -296,10 +296,11 @@ test("F22: no match and no tickets each say so", () => {
   assert.ok(list([ticket(1, { status: "Done" })]).includes("No ticket matches these filters."))
 })
 
-test("F23: the live query has no filter", () => {
+test("F23: neither live query, tickets or projects, has a filter", () => {
   const app = readFileSync(new URL("../blocks/control-room/src/App.tsx", import.meta.url), "utf8")
-  assert.equal(app.match(/createQuery\(/g)?.length, 1)
-  assert.ok(app.includes("source.createQuery()"))
+  assert.equal(app.match(/createQuery\(/g)?.length, 2)
+  assert.equal(app.match(/createQuery\(\)/g)?.length, 2)
+  assert.ok(app.includes("const query = source.createQuery()"))
 })
 
 test("F1: the Tickets panel holds the list once there are rows", () => {
