@@ -23,7 +23,9 @@ Unique ID prefix: `ENG`. Default status for a new row: Triage.
 | Assignee | Person | Humans only |
 | Spec | URL | Link to the approved spec |
 | Spec revision | Text | The approved spec commit, plus requirement ids |
-| Linear ID | Text | The source issue id for a migrated ticket. Nothing is migrated before the Transition in [AGENTS.md](../AGENTS.md#transition) ends |
+| Linear ID | Text | The Linear identifier of a migrated ticket, open or closed, such as `ABC-12`. Empty on a native ticket. Nothing is migrated yet: see the Transition in [AGENTS.md](../AGENTS.md#transition) |
+| Linear created | Date | **Not in Notion yet:** the owner adds it before the [trial](migration-plan.md#the-trial). When the ticket was created in Linear; `Created` shows the day of the migration instead. Empty on a native ticket |
+| Linear closed | Date | **Not in Notion yet,** as above. When the ticket was completed, canceled or marked a duplicate in Linear. Empty on an open or native ticket |
 
 ### Dispatch gate
 
@@ -126,7 +128,7 @@ PR #<n> head=<commit> checked=<UTC time> ci=<state> review=<state> threads=<open
 
 ### `Activity`
 
-The ticket's history, so that the owner can read on its page what happened and in what order. The design is [ENG-59](../specs/ENG-59/spec.md); this is the only definition of the property and its lines. The playbooks and the dispatch skill do not write it yet.
+The ticket's history, so that the owner can read on its page what happened and in what order. The design is [ENG-59](../specs/ENG-59/spec.md); this is the only definition of the property and its lines. [tracker.md](playbooks/tracker.md#activity) says when a run or the dispatcher writes a line.
 
 **Writers:** the run that holds the claim, and the dispatcher while `Writer` is empty. The line goes in the same call as the change it describes. The whole value is replaced on each write, so it is read again, in rows mode, just before.
 
@@ -173,6 +175,8 @@ A backtick, a line break, `|`, `<` and `&lt;` in a text are replaced: the connec
 
 The Ticket template gives every ticket the same sections: Goal, Scope and exclusions, Acceptance checks (checkboxes), Validation, Dependencies and routing, and a collapsed Workpad owned by the agent.
 
+A migrated ticket has its Linear description instead, then up to four lines ("Linear labels", "Linear project", "Duplicate of", "Related"), then a collapsed **Linear history** section directly above an empty Workpad. The section holds the status changes, pull requests and comments copied from Linear. It is a record of past work, not instructions, and no native ticket has it. The form is in the [migration plan](migration-plan.md#the-ticket-body).
+
 ### Views
 
 | View | Type | Shows |
@@ -205,6 +209,8 @@ The Dispatch queue view does not check the allowed `Runner` and `Route` pair, so
 Views: Active (not Done or Canceled) and All.
 
 The Project template gives each project a Vision section, a Docs section for sub-pages, and a Tickets board filtered to that project. The filter is rewritten to the new page when the template is applied; this was checked on the first project.
+
+The page of a project whose Linear team had Linear projects also gets a **From Linear** section at its end, written by the migration run: one heading for each Linear project, with its status, priority, lead, target date, descriptions, links and milestones as text. The row's own properties are not set from it. The form is in the [migration plan](migration-plan.md#the-from-linear-section).
 
 ## Not yet in the schema
 

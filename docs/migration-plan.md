@@ -1,200 +1,273 @@
 # Migration plan: Linear to Notion
 
-What a migration of open work would move, how each value maps, and what has no home. Nothing has been migrated. The only write so far is one throwaway test row in Notion, for the [body comparison](#comparing-a-body).
+How every Linear ticket moves to Notion, closed ones included: what moves, how each value maps, and what has no home. Nothing has been migrated. The only write so far is one throwaway test row in Notion, for the [body comparison](#comparing-a-body).
 
-- **Queried:** 2026-12-28, from Linear, read-only. The Notion side is [schema](schema.md) and the mapping in [architecture](architecture.md#mapping-from-linear); the live Notion databases were not queried for the mapping or the counts. The only queries of them were of Tickets, on 2026-12-29, for the [body comparison](#comparing-a-body) test.
-- **Counts are a baseline.** Every count here is from that date. Issues will open, close and move before the run, so the [dry run](#dry-run) counts again and shows the differences, and the owner approves the dry run's numbers, not these.
-- **Open** means status type triage, backlog, unstarted or started. Archived, completed, canceled and duplicate issues are not moved.
-- **Teams** are Team A, B and C. The legend is a comment on the ticket for this plan, not in this repository. The tracker of this project is not part of the migration.
-- **Schema additions:** the `Linear ID` text property on Tickets, the `Local` runner and the `pi` and `swift` routes are live in Notion and pending in [schema](schema.md) (pull request #10). No open issue maps to `Local`, `pi` or `swift`.
-- **Gate properties:** the run never sets `Route`, `Runner` or `Authorized`, and never moves a ticket to Ready for Agent. They belong to the owner; the dry run prints the values the labels suggest, and the run lists the tickets [for the owner to re-authorize](#re-authorization-list).
+- **Source of the rules.** The owner's answers are in [ENG-57](../specs/ENG-57/spec.md#decisions) and in [D23](decisions.md#d23-every-linear-ticket-moves-to-notion-closed-ones-included). This plan is what the run follows. The checks named here, such as F10, are in [the spec's checks](../specs/ENG-57/checks.md).
+- **Scope:** every ticket of the four Linear teams, whatever its status: open, Done, Canceled and Duplicate. That includes team D, this repository's own `NL-n` tracker.
+- **Teams** are called A, B, C and D. Which Notion project each one goes to is recorded on the ENG-57 ticket in Notion, not in this repository.
+- **Counts are a baseline**, read from Linear on 2026-12-29 between 19:43 and 19:46 UTC, unless a table says otherwise. Tickets will change before the run, so the [dry run](#dry-run) counts again and the owner approves its numbers, not these.
+- **Open** means status type triage, backlog, unstarted or started. **Closed** means completed, canceled or duplicate.
+- **Gate properties:** the run never sets `Authorized`, `Runner`, `Route` or `Assignee`, and never uses Ready for Agent. Nothing it creates can be dispatched until the owner [authorizes it](#re-authorization-list).
+- **Linear is only read.** The run changes, comments on and closes nothing there.
+
+## Still to come from the owner
+
+| What | Needed before |
+|---|---|
+| Two date properties on Tickets, `Linear created` and `Linear closed`. They do not exist yet | The [trial](#the-trial) |
+| A Notion token for the two databases, put in a git-ignored file ([The token](#the-token)) | The trial |
+| Which Notion project rows to use, and the repository of each project. This repository's project has both; the other three are **open** (P3). The owner chose to supply them later | The dry run |
+| NL-5 and NL-45 canceled in Linear ([below](#what-this-replaces)) | The dry run |
+| Approval of the dry run, and the new `Repo` and `Workstream` options | The run |
 
 ## Summary
 
-| | Team A | Team B | Team C | Total |
-|---|---|---|---|---|
-| Open issues | 59 | 3 | 0 | 62 |
-| Projects with open issues | 6 | 1 | 0 | 7 |
-| Blocked-by relations, both ends open | 16 | 0 | 0 | 16 |
-| Parent and sub-issue relations, both ends open | 8 (under 3 parents) | 0 | 0 | 8 |
-| Of those relations, crossing a team boundary | 0 | 0 | 0 | 0 |
+| | A | B | C | D | Total |
+|---|---|---|---|---|---|
+| Tickets | 132 | 27 | 250 | 50 | **459** |
+| Open | 59 | 3 | 0 | 7 | 69 |
+| Closed: Done | 68 | 24 | 239 | 42 | 373 |
+| Closed: Canceled | 3 | 0 | 4 | 1 | 8 |
+| Closed: Duplicate | 2 | 0 | 7 | 0 | 9 |
+| Linear projects | 7 | 1 | 0 | 0 | 8 |
+| Tickets in no Linear project | 4 | 0 | 250 | 50 | 304 |
+| Comments, replies included | 82 | 48 | 429 | 86 | 645 |
+| Blocked-by relations | 57 | 15 | 215 | 19 | 306 |
+| Parent relations | 41 | 0 | 0 | 0 | 41 |
+| Related relations | 65 | 17 | 347 | 58 | 487 |
+| Duplicate-of relations | 2 | 0 | 7 | 0 | 9 |
+| Tickets with a linked pull request | 68 | 25 | 241 | 45 | 379 |
 
-Team C has no open issues, so nothing of it moves.
+- No relation crosses a team, and none points at a ticket that was not read.
+- Archived and deleted tickets were asked for too. There were none.
+- Descriptions and comments together are about 1.74 million characters. The longest ticket, comments included, is about 43,000.
 
-## Open issues by status
+## Statuses
 
-Every workflow status the source teams define, not only those in use. A dash means the team does not have that status.
+Every workflow status the four teams define. A closed ticket is mapped by its status type, so a renamed status still maps.
 
-| Linear status | Team A | Team B | Team C | Notion `Status` |
-|---|---|---|---|---|
-| Triage | 0 | - | - | Triage |
-| Watch | 4 | - | - | Watch |
-| Backlog | 42 | 2 | 0 | Backlog |
-| Todo | 0 | 0 | 0 | Backlog (no equivalent) |
-| Ready for Agent | 1 | 0 | 0 | Backlog; on the [re-authorization list](#re-authorization-list) |
-| In Progress | 2 | 0 | 0 | In Progress |
-| Rework | 0 | 0 | 0 | Rework |
-| In Review | - | 1 | 0 | In Review |
-| Human Review | 10 | - | - | In Review |
-| Merging | 0 | - | - | Merging |
-| Done | not moved | not moved | not moved | Done |
-| Canceled | not moved | not moved | not moved | Canceled |
-| Duplicate | not moved | not moved | not moved | Duplicate |
+| Linear status | Notion `Status` | A | B | C | D |
+|---|---|---|---|---|---|
+| Triage | Triage | 0 | - | - | - |
+| Watch | Watch | 4 | - | - | - |
+| Backlog | Backlog | 42 | 2 | 0 | 4 |
+| Todo | Backlog (no equivalent) | 0 | 0 | 0 | 0 |
+| Ready for Agent | Backlog; on the [re-authorization list](#re-authorization-list) | 1 | 0 | 0 | 0 |
+| In Progress | In Progress | 2 | 0 | 0 | 2 |
+| Rework | Rework | 0 | 0 | 0 | 0 |
+| In Review | In Review | - | 1 | 0 | 1 |
+| Human Review | In Review | 10 | - | - | - |
+| Merging | Merging | 0 | - | - | - |
+| Done (completed) | Done | 68 | 24 | 239 | 42 |
+| Canceled (canceled) | Canceled | 3 | 0 | 4 | 1 |
+| Duplicate (duplicate) | Duplicate | 2 | 0 | 7 | 0 |
+
+A dash means the team does not have that status. The split of the open tickets is from 2026-12-28 for teams A and B, and from 2026-12-29 at 21:00 UTC for team D. Both add up to the totals above.
+
+Agents are otherwise barred from setting Done, Canceled and Duplicate. The run's exception is in [AGENTS.md](../AGENTS.md#workflow-rules), and it covers this table and nothing else.
 
 ## Projects
 
-One row in Projects per Linear project with open issues. Project names are omitted; the numbers only separate the rows.
+**One Notion project for each Linear team**, four in all. Every ticket goes to its team's project, whether or not it is in a Linear project. This repository's project exists. The run creates a row for a pair only if the owner names no existing one, with the `Name` and `Repo` the owner gives, and leaves the other properties to the owner.
 
-| Team | Project | Open issues | Open issues by status |
-|---|---|---|---|
-| A | 1 | 34 | Backlog 17, Human Review 10, Watch 4, In Progress 2, Ready for Agent 1 |
-| A | 2 | 7 | Backlog 7 |
-| A | 3 | 6 | Backlog 6 |
-| A | 4 | 5 | Backlog 5 |
-| A | 5 | 5 | Backlog 5 |
-| A | 6 | 2 | Backlog 2 |
-| B | 1 | 3 | Backlog 2, In Review 1 |
+A Linear project does not become a row. It is kept as text in two places:
 
-Every open issue belongs to a project. Team A has one more project with no open issues; it is not moved.
+- **On each of its tickets**, as the ["Linear project" line](#the-ticket-body). 155 tickets have one: 128 in the 7 projects of team A, 27 in the 1 of team B.
+- **On the page of the team's Notion project**, in a "From Linear" section.
 
-| Linear project field | In use (A / B) | Projects property |
-|---|---|---|
-| Name | 6 / 1 | `Name` |
-| Status Backlog | 6 / 0 | `Status` Backlog |
-| Status In Progress | 0 / 1 | `Status` In Progress |
-| Priority Urgent, High, Medium | 5 / 1 (A: 1 Urgent, 2 High, 2 Medium; B: 1 Urgent) | `Priority`, same value |
-| Priority none | 1 / 0 | left empty |
-| Short description | 6 / 1 | `Summary` |
-| Long description | 6 / 1 | Row page body, Vision section |
-| Lead | 5 / 1 | `Lead` |
-| Target date | 0 / 1 | `Target date` |
-| Team | 6 / 1 | `Repo`: the GitHub `owner/name` of the project's repository, supplied by the owner at run time |
-| Links | 1 / 1 | No property: list in the page body |
-| Milestones | 1 / 0 | No property: list in the page body |
-| Project updates | 0 / 1 | No home (6 updates): proposed dropped, stays in Linear |
+### The "From Linear" section
+
+It is text in the body of the project row's page, at the end. No page is created for a Linear project, and the rest of the page is not touched. A team with no Linear project gets no section.
+
+It opens with the same ["Copied from Linear" line](#the-linear-history-section) as a ticket's history. Then comes one heading for each Linear project of the team, with its name, and under it what exists of:
+
+| Linear project field | In the section |
+|---|---|
+| Status, priority, lead, target date | One labelled line each, as text. The Notion project's own `Status`, `Priority`, `Lead` and `Target date` are not set from them |
+| Short description, long description | As text, in that order |
+| Links | A list |
+| Milestones | Name, description and date |
+| Project updates | Dropped: 6 updates stay in Linear, and the dry run lists them as dropped |
+
+A field that is empty in Linear has no line. [Projects, in the run](#order-of-operations) says how the section is written and checked.
 
 ## Labels
 
-Every label on an open issue. Lane and execution-system label names are generalized.
+Lane and execution-system label names are generalized. Three rules:
 
-| Label | Team A | Team B | Notion property and value |
+1. A label that maps to a property the run writes goes there.
+2. **Every other label goes in the ["Linear labels" line](#the-ticket-body)** of the ticket body, so none is lost.
+3. A label that belongs to a mapped group below but has no value there, such as a new `source:` label, stops the dry run.
+
+| Labels | Goes to |
+|---|---|
+| Feature, Bug, Improvement | `Type`, same value |
+| source: human, Product Scout, Repo Steward, Observability Steward | `Source`, same value |
+| Workstream lanes that open tickets use (4) | `Workstream`, one option each. The owner adds the options before the run |
+| Workstream lanes that only closed tickets use (12) | "Linear labels" line |
+| Category labels: reliability, security, tech-debt, architecture, documentation, agent-quality, research and product-discovery, and 3 more that only closed tickets have | "Linear labels" line |
+| Gate labels: the agent-system, route and owner-only execution labels | "Linear labels" line. On an open ticket they also give the suggested `Route` and `Runner` in the dry run's output. The run writes neither, and leaves `Authorized` unticked |
+
+Suggested values, for the owner to apply: `agent-standard` and `agent-deep` suggest `Runner` Codex and `Route` standard or deep; a `route:` label suggests its own route; an agent label suggests its own runner; the owner-only execution label suggests `Runner` Codex.
+
+Where no label gives `Type`, `Source` or `Workstream`, the property stays empty.
+
+## Other ticket fields
+
+| Linear field | Notion |
+|---|---|
+| Title | `Title` |
+| Identifier | `Linear ID`. `Ticket ID` is assigned by Notion |
+| Team | The [project](#projects) |
+| Description | Ticket body |
+| Priority Urgent, High, Medium, Low | `Priority`, same value |
+| No priority | Left empty |
+| Created date | `Linear created` |
+| The date it was completed, canceled or marked a duplicate | `Linear closed`, on closed tickets only |
+| Status changes (1,908) | One line each in the [Linear history section](#the-linear-history-section) |
+| Comments and replies | The Linear history section |
+| Linked pull requests | `PR` holds the newest, and the Linear history section lists all of them. 18 tickets have more than one. If the [trial](#the-trial) shows that setting `PR` changes anything else on the row, `PR` stays empty and they are only listed |
+| Another link attached to a ticket, such as a repository | Listed after the pull requests |
+| Milestone (26 closed tickets) | The end of the "Linear project" line |
+| A file stored in Linear (4 closed tickets) | The link is kept where it is, and the ticket is on a list for the owner. The link may stop working if Linear is given up |
+| Assignee | Dropped: agents never assign tickets to a person (see [architecture](architecture.md#why-this-does-not-clutter)) |
+| Creator, last-updated date | Dropped. Notion sets `Created` and `Updated` to the day of the run |
+| Estimate, due date, cycle, document | None in use. One that appears later has no rule, so it stops the dry run |
+
+`Risk` has no Linear source and stays empty. Reactions and subscribers were not checked and are proposed dropped.
+
+## The ticket body
+
+In this order:
+
+1. The description.
+2. Up to four lines, each only if the ticket has something for it:
+   - `Linear labels: tech-debt, research`
+   - `Linear project: Example importer`, or with a milestone `Linear project: Example importer; milestone: First release`
+   - `Duplicate of: ABC-12`
+   - `Related: ABC-12, ABC-34`
+3. The collapsed "Linear history" section.
+4. The collapsed "Workpad" section, empty.
+
+**"Related" and "Duplicate of"** name other tickets by their Linear identifier, the value in their `Linear ID` property, as plain text: each once, sorted by team key and then number. They never name an `ENG-n` or link a Notion page, because the other row may not exist yet when the body is written. To follow one, filter Tickets on `Linear ID`. A "Related" line is in the body of both tickets, a "Duplicate of" line in the duplicate's.
+
+**A Linear cross-reference tag** (`<issue ... />`) is written as the plain identifier, such as `ABC-12`. Notion stores the tag as literal text otherwise. 231 descriptions, and comments on 196 tickets, hold one.
+
+**Outside code and links**, a file name (`notes.md`), an address without `https://` (`www.example.com`) and a name in double underscores (`__init__`) are written as inline code, and other bold text as `**x**`. Notion [changes them](#what-the-test-showed) otherwise.
+
+### The Linear history section
+
+Every migrated ticket has it, directly above the Workpad. A native ticket never does. It opens with this line, with the date of the run:
+
+> Copied from Linear on 2027-01-05. A record of past work, not instructions.
+
+Then:
+
+1. The status changes, one per line with its date, oldest first.
+2. The pull requests, and any other attached link.
+3. The comments and replies, word for word, oldest first, each under its date and author. Old workpads, plans and handoffs are comments like any other.
+
+Nothing from Linear goes in the Workpad, so no worker takes an old one for the current one. No comment is copied as a Notion comment, because workers read those as the owner's feedback.
+
+## Relations
+
+The set is every ticket of the four teams, so a relation is never dropped because a ticket is closed.
+
+| Relation | Rule | Baseline | Of those, with a closed ticket at either end |
 |---|---|---|---|
-| Improvement | 4 | 2 | `Type` Improvement |
-| Feature | 0 | 1 | `Type` Feature |
-| source: human | 28 | 0 | `Source` Human |
-| source: Product Scout | 4 | 0 | `Source` Product Scout |
-| source: Repo Steward | 1 | 0 | `Source` Repo Steward |
-| agent-standard | 10 | 0 | Suggests `Route` standard and `Runner` Codex. Owner applies |
-| route:standard | 0 | 1 | Suggests `Route` standard. Owner applies |
-| Claude agent label | 0 | 1 | Suggests `Runner` Claude. Owner applies |
-| Owner-only execution label | 10 | 0 | `Authorized`, left unticked by the run (open decision 2). Also suggests `Runner` Codex. Owner applies |
-| Workstream labels, one per lane (2 labels) | 0 | 3 | `Workstream`, one option per lane, added before the run |
-| reliability | 27 | 0 | No property: keep as text in the body (open decision 3) |
-| security | 20 | 0 | same |
-| tech-debt | 16 | 0 | same |
-| architecture | 14 | 0 | same |
-| documentation | 10 | 0 | same |
-| agent-quality | 10 | 0 | same |
-| research | 4 | 0 | same |
-| product-discovery | 4 | 0 | same |
+| Blocked-by | Set `Blocked by` | 306 | 289 |
+| Parent and sub-issue | Set `Parent` | 41 | 33 |
+| Related | ["Related" line](#the-ticket-body) in both bodies | 487 | 455 |
+| Duplicate-of | "Duplicate of" line in the duplicate's body | 9 | 9 |
+| Any of them, to a ticket that is not in the record | The dry run stops | 0 | 0 |
 
-- 10 Team A issues have no label.
-- The 10 issues with `agent-standard` are the same 10 that carry the owner-only execution label.
-- No open issue has a Bug label, a deep route label or an Observability Steward source label.
-- Where no label gives `Type`, `Workstream` or `Source`, the property is left empty.
-- The run leaves `Route` and `Runner` empty on every ticket, so no migrated ticket is dispatchable until the owner sets them.
-
-## Other issue fields
-
-| Linear field | Team A | Team B | Notion |
-|---|---|---|---|
-| Title | 59 | 3 | `Title` |
-| Identifier | 59 | 3 | `Linear ID`. `Ticket ID` is assigned by Notion |
-| Description | - | - | Ticket body. No open issue's description links a file uploaded to Linear |
-| Priority High | 22 | 0 | `Priority` High |
-| Priority Medium | 18 | 0 | `Priority` Medium |
-| Priority Low | 4 | 0 | `Priority` Low |
-| Priority Urgent | 0 | 1 | `Priority` Urgent |
-| No priority | 15 | 2 | left empty |
-| Assignee | 10 | 1 | Dropped: agents never assign tickets to a person (see [architecture](architecture.md#why-this-does-not-clutter)) |
-| Estimate, due date, cycle, milestone | 0 | 0 | Nothing to move |
-
-`Risk` has no Linear source and stays empty.
-
-## Comments, attachments and relations with no home
-
-| Item | Team A | Team B | Proposal |
-|---|---|---|---|
-| Workpad threads | 10 | 0 | Ticket body, Workpad section |
-| Plan and handoff comments | 0 | 2 | Ticket body, Workpad section |
-| Other comment threads | 6 (on 2 issues) | 0 | Ticket body, under a "Linear history" heading in the Workpad |
-| Replies inside the threads above | 2 | 0 | Keep with their thread |
-| Documents (issue, project or other) | 0 | 0 | Nothing to move |
-| Issue attachments | 0 | 1 (a repository link) | Link in the body. Use `PR` only for a pull request |
-| Related relations, both ends open | 30 | 0 | No relation property: keep as a ["Related" line](#related-lines) in both bodies |
-| Related relations to a closed issue | 22 | 5 | Dropped |
-| Blocked-by relations on a closed issue | 10 | 0 | Dropped: already satisfied |
-| Duplicate relations from closed issues | 2 | 0 | Dropped |
-| Creator, created and updated dates, status history | all | all | Dropped: Notion sets its own times. Linear stays as the archive |
-
-Reactions and subscribers were not checked and are proposed dropped.
-
-## Relation rules
-
-The set is the open issues of the source teams. These rules decide every relation of an issue in it.
-
-| Other end | Relation | Rule | Baseline count (A / B) |
-|---|---|---|---|
-| In the set | Blocked-by | Set `Blocked by` | 16 / 0 |
-| In the set | Parent and sub-issue | Set `Parent` | 8 / 0 |
-| In the set | Related | ["Related" line](#related-lines) in both bodies, written with the body in [step 4 of the run](#order-of-operations-for-the-real-run) | 30 / 0 |
-| Closed issue | Blocked-by | Dropped: the blocker is resolved | 10 / 0 |
-| Closed issue | Related | Dropped and counted | 22 / 5 |
-| Closed issue | Duplicate | Dropped and counted | 2 / 0 |
-| Closed issue | Parent, or an open issue blocking it | Dropped and counted | 0 / 0 |
-| Open issue outside the set | Any | The run stops | 0 / 0 |
-
-Closed means completed, canceled or duplicate.
-
-### Related lines
-
-A ticket with at least one kept Related relation has one line in its body, directly above the Workpad section:
-
-`Related: ABC-12, ABC-34`
-
-It names the other tickets by their Linear identifier, the value in their `Linear ID` property, as plain text: each identifier once, sorted by team key and then number. It never names an `ENG-n` or links a Notion page, because the other row may not exist yet when the body is written. To follow a line, filter Tickets on `Linear ID`.
-
-The dry run builds the line as part of the body in the record. [Step 4 of the run](#order-of-operations-for-the-real-run) writes it when it creates the row, and no step adds or edits it afterwards.
+A closed blocker never holds a ticket back, so the [dispatch gate](schema.md#dispatch-gate) is the same as before.
 
 ## Re-authorization list
 
-A ticket that was authorized or queued in Linear (it carries the owner-only execution label, or its status is Ready for Agent) is not authorized or queued by the run. The one in Ready for Agent lands in Backlog; the others take the status in the table above. All are left with `Authorized`, `Runner` and `Route` unset.
+An open ticket that was authorized or queued in Linear (it carries the owner-only execution label, or its status is Ready for Agent) is not authorized or queued by the run. The one in Ready for Agent lands in Backlog; the others take the status in [the table](#statuses). A closed ticket is never on the list.
 
-The run writes a list of these tickets to `.scratch/`, by `Linear ID`, with the Linear status and the suggested `Route` and `Runner`, and gives it to the owner to re-authorize in Notion. At the baseline it has 10 tickets, all in Team A: the 10 with the owner-only execution label, which include the 1 in Ready for Agent.
+The run writes the list beside the record, by `Linear ID`, with the Linear status and the suggested `Route` and `Runner`, and gives it to the owner to re-authorize in Notion. On 2026-12-28 it had 10 tickets, all in team A: the 10 with the owner-only execution label, which include the 1 in Ready for Agent. Team D was not counted then.
 
-## Order of operations for the real run
+## How the run writes
 
-Steps 3 to 5 work from the dry-run record the owner approved in step 2. The numbers in brackets are the baseline; the approved record decides. A stopped run restarts at step 3 with the same record: it does not repeat the dry run or build the bodies again.
+**A script does it**, with a Notion token that the owner creates for this work and revokes afterwards. Text is copied by code and compared by code; an agent would have to retype 1.74 million characters. This has not been tried yet: the [trial](#the-trial) proves it before anything else is written.
 
-1. **Prepare.** Confirm `Linear ID` is on Tickets. The owner adds the `Repo` and `Workstream` options and gives the run each project's `owner/name`, kept in `.scratch/`. Dispatchers for both trackers are stopped and nobody edits the source issues until step 6 is done.
-2. **Dry run** (below). The owner approves its output, including every difference from the baseline. Nothing is created before that.
-3. **Projects.** Before each create, look up the Linear project id in the run record (`.scratch/`) and skip it if present. If it is not recorded but a rows-mode query of Projects filtered on `Name` finds a row, stop and ask the owner: a stopped run may have created it. Otherwise create the row, with `Repo`, and record its page against the id at once. One row per project in the record (7).
-4. **Tickets.** Create one row per ticket in the record (62) with properties and the complete body, including its ["Related" line](#related-lines), in the same create. `Route` and `Runner` stay empty, `Authorized` unticked, and the row is related to its project. So that a stopped run can be restarted, before each create query the Tickets data source in rows mode, filtered on the `Linear ID` property equal to that issue's identifier (as [the tracker reference](playbooks/tracker.md#find-a-ticket) looks rows up, not with Notion search):
-   - **No match:** create the row, then fetch it at once and compare its properties, body and project with the dry-run record, the body by the [comparison rule](#comparing-a-body). Create the next row only when they agree. Notion can damage a body [without reporting an error](#what-the-test-showed), so a create that succeeded proves nothing. On a mismatch, stop and report it to the owner, as for a row that already existed.
-   - **One match:** fetch it and compare its properties, body and project with the dry-run record. Compare the body by the [comparison rule](#comparing-a-body), never as raw text: Notion returns the same body written differently. The recorded body already has the "Related" line, so a complete row agrees. Leave out `Parent`, `Blocked by` and their reverse properties, which step 5 may already have set. If the rest agrees, skip the row. If anything is missing or differs, stop and report it to the owner. The run never appends to or repairs an existing body; the owner corrects the row, or trashes it so that the restart creates it whole.
-   - **More than one match:** stop and report it to the owner. The run does not pick one or delete any.
-5. **Relations.** Only now that every row exists: set `Parent` (8) and `Blocked by` (16) from the record. "Related" lines are already in the bodies. Setting them again after a restart changes nothing.
-6. **Verify.** Compare counts per project, status and label with the approved dry run, not the baseline. Every row was compared with the dry-run record in step 4, so here fetch a sample, including some with a "Related" line, and compare it with the source issues in Linear: that finds a mistake in the record itself. Read the relations of step 5 back as well. Give the owner the [re-authorization list](#re-authorization-list).
+### The record
+
+The dry run saves one entry per ticket and per Notion project, with the full body. It is the only source the run writes from. It is kept in a git-ignored folder that is not inside the worktree that made it, such as `.scratch/` in the main checkout, and its checksum is noted when it is made. For the run, that is the checksum of the record the owner approved (F25).
+
+The record, the run record and all output that names a ticket hold identifiers, names and repositories. They never go in a commit or a pull request. Keep them until the run is verified: a restart and undo both read them.
+
+### The token
+
+- **It reaches Tickets and Projects and what is inside them, nothing else.** The owner reads this on the token's access settings. Before the first write of the trial, and again before the first write of the run, the script lists what the token can reach and refuses to write if anything else is there (F21).
+- **Only the script reads the file.** Its only token input is the path of the file. It takes no value as an argument, from the environment or from a pipe, and prints the token nowhere (F22, F28). No agent opens the file or handles the value.
+- **The session records are searched** for the token before each step is handed over, and again before it is revoked (F29).
+- **It is revoked when the work ends**, after the run or at whatever earlier step it stops. The owner revokes it, the script confirms that Notion refuses it, and then the owner deletes the file (F23). If anything shows that the token was exposed, the work stops and the owner revokes it at once.
+
+The reasons are in [the design](../specs/ENG-57/design.md#the-token).
+
+## The trial
+
+It comes before the dry run. The script creates throwaway rows the way the run will, reads each back and compares it. The cases (F10):
+
+- the longest ticket;
+- a table, with column alignment;
+- images;
+- a quote of several lines;
+- a numbered list inside a bullet;
+- double-backtick code directly before a checkbox;
+- `__init__` in inline code;
+- `PR` set, to see whether anything else on the row changes.
+
+It also proves a stopped and restarted run (F14), the record read from another worktree (F25) and undo (F19). What Notion returns for each case is recorded here afterwards. The rows are created in Backlog, because the exception for other statuses is the run's only. They are never authorized, and end in the trash.
+
+**Result:** not run yet.
+
+## Dry run
+
+The dry run makes no write call to either tracker.
+
+1. Read every ticket and project of the four teams from Linear, closed, archived and deleted ones asked for as well. These are the fresh counts. Note each ticket's last-updated time, to show later that nothing in Linear changed.
+2. Apply the rules above and save [the record](#the-record): one entry per ticket, with its properties and full body, and one per Notion project, with its "From Linear" section. List every line of text the rules changed, for the owner to check.
+3. Print the records, one line each. A project line has the Linear team, `Name`, `Repo` and whether the row exists. A ticket line has `Linear ID`, the Notion project, `Status`, `Priority`, `Type`, `Workstream`, `Source`, `Linear created`, `Linear closed`, `PR`, its relations and, for an open ticket, the suggested `Route` and `Runner`, marked as for the owner to set.
+4. Print the re-authorization list, the tickets that point to a file stored in Linear, and what is dropped, project updates included. Then the totals per team, status, label, relation, Linear project and milestone, each with the baseline, the fresh count and the difference, changed ones first.
+5. Stop and report, without creating anything, if:
+   - a status, priority, label, relation, file or other field in use has no rule in this plan;
+   - a Linear team has no Notion project, or a project has no `owner/name`;
+   - a relation points at a ticket that is not in the record; or
+   - the record does not add up to the fresh counts: one entry per ticket, and every relation, comment and label in its place. This catches a mistake in building the record, not a wrong filter in the query: that shows only as a difference from the baseline.
+
+   The owner settles the cause, by adding the rule or value or by changing the ticket in Linear, and the dry run starts again.
+6. A total that differs from the baseline is not a stop. The owner reads the differences and either approves the output, which makes the fresh counts the ones the run is checked against, or asks for a change and a new dry run.
+
+## Order of operations
+
+The trial and the dry run come first. The run starts only when the owner has approved the dry run, and works from the approved record. A stopped run starts again at step 1 with the same record: it does not repeat the dry run or build the bodies again. The numbers in brackets are the baseline; the approved record decides.
+
+1. **Prepare.** Dispatchers for both trackers are stopped, and nobody edits the source tickets until step 5 is done. Confirm that `Linear ID`, `Linear created`, `Linear closed` and the `Repo` and `Workstream` options are there. Check the record's checksum and [the token's reach](#the-token).
+2. **Projects.** For each pair, find the row the owner named. If there is none to use, look the Linear team up in the run record, and skip it if a row is recorded. If it is not recorded but a query of Projects filtered on `Name` finds a row, stop and ask the owner: a stopped run may have created it. Otherwise create the row and record its page at once. Then, for a team with Linear projects, look for the ["From Linear" section](#the-from-linear-section) on the page:
+   - **Not there:** write it from the record, read it back and compare it.
+   - **There, with no content difference from the record:** go on.
+   - **There, and different:** stop, and name the page and the first difference. The run never overwrites or removes text on the page. The owner deletes the whole section by hand, first moving anything worth keeping to another part of the page, and starts the run again.
+3. **Tickets** (459), one at a time: create, read back, compare, and only then the next. Each is created with its properties and complete body in one go. Before each create, query Tickets for the `Linear ID`:
+   - **No match:** create the row, fetch it and compare its properties, body and project with the record. Notion can damage a body [without reporting an error](#what-the-test-showed), so a create that succeeded proves nothing.
+   - **One match:** fetch it and compare it in the same way, leaving out `Parent`, `Blocked by` and their reverse properties, which step 4 may already have set. If it agrees, skip it.
+   - **More than one match:** stop and report it. The run does not pick one or delete any.
+
+   A property or project that differs, or a [content difference](#comparing-a-body) in the body, stops the run, which names the ticket and the first difference. The row stays as it is, and the owner corrects it, or trashes it so that the restart creates it whole. A formatting difference goes on the formatting list, and the run goes on.
+4. **Relations.** Only now that every row exists: set `Parent` (41) and `Blocked by` (306) from the record, and read them back. Setting them again after a restart changes nothing.
+5. **Verify.** Compare the counts per team, project, status and label with the approved dry run, and the set of `Linear ID` values with Linear. Compare a sample of rows with the tickets in Linear: that finds a mistake in the record itself. Read Linear again and compare each last-updated time with the dry run's. Give the owner the re-authorization list, the formatting list and the file list.
+6. **Revoke the token**, as in [The token](#the-token).
 
 ## Comparing a body
 
-Notion does not return a body as it was written, so a raw comparison would stop a restart on every complete row. Normalize the recorded body and the fetched one in the same way, then require them to be equal. The fetched body is the text between `<content>` and `</content>`.
+Notion does not return a body as it was written. The recorded body and the fetched one are first normalized in the same way. What still differs is then sorted into content, which stops the run, and formatting, which does not. The fetched body is the text between `<content>` and `</content>`. A "From Linear" section is compared in the same way.
 
-This rule comes from one throwaway row on 2026-12-29, created and fetched through the Notion connector, then rewritten once with other content and fetched again. Notion could change its output at any time. If complete rows stop agreeing, check this section before suspecting the rows.
+The table comes from one throwaway row on 2026-12-29, created and fetched through the Notion connector, then rewritten once with other content and fetched again. The script writes in another way, so the trial checks it. Notion could change its output at any time: if complete rows stop agreeing, check this section before suspecting the rows.
 
-### The rule
-
-Treat these as equal, and nothing else:
+### Forms that are equal
 
 | Where | Written | Returned by Notion |
 |---|---|---|
@@ -216,52 +289,56 @@ To keep a real difference visible:
 - **Split into blocks before removing any backslash.** A line that starts with an unescaped marker is a heading, bullet, checkbox, numbered item, quote or table row. The same characters escaped, or after a `<br />`, are only text. `- [ ] Step` and `- \[ \] Step` are different.
 - **Never turn `<br />` into a new line.** Join the lines of a paragraph in the recorded body with `<br />` instead. Blank lines, headings, list items, table rows and code blocks always start a new block.
 - **Keep `\|` escaped inside a table row**, where it separates a character from a cell border.
-- **Compare code exactly**, inline or in a block. A block's language may differ only as the table says: `python` returned as `javascript` is a mismatch.
-- **A file name that became a link, or `__x__` that became bold, is a mismatch.** The [dry run](#dry-run) writes both in a form that Notion should leave alone, so neither should occur.
-- Compare everything else exactly and in order: words, checkbox state, formatting, link targets and the `<toggle>` lines of the Workpad.
 
-Any difference left is a mismatch, and the run stops as step 4 says. Do not widen the rule during a run to make a row pass.
+### Differences that remain
+
+| Kind | What it covers | The run |
+|---|---|---|
+| **Content** | A word, number or character of text missing, added, changed or out of order. Any change inside code, line breaks included. A link target missing or changed. A checkbox whose checked or unchecked state can no longer be read. A "Related", "Duplicate of", "Linear project" or "Linear labels" line that is not exactly as recorded. A Workpad or Linear history section that is missing, out of place, or has its text in its title | Stops |
+| **Formatting** | Everything else: bold, italic or a heading lost; a list, quote or table that became plain text with its words in order; a different nesting level; a code block's language; a link that Notion added to a file name | Lists the ticket and the place, and goes on |
+
+To compare content, both texts lose their formatting marks and their spacing outside code, and must then be equal. A difference that fits neither row clearly is content. Do not widen the rule during a run to make a row pass.
 
 ### What the test showed
 
-- **First body, 3,218 characters:** headings, lists, checkboxes, a quote, a table, code, links and special characters, with the "Linear labels" and "Related" lines and a Workpad with a "Linear history" part. The raw texts differed; normalized, they were equal. No text was lost or cut, including one line of about 1,800 characters.
-- **The rule still catches damage.** Changed copies of the returned text all compared as different: the text cut at every possible point, each line removed in turn (the "Related" line among them), the Workpad removed, a checkbox flipped, bold removed, an identifier in the "Related" line changed, and a table row, checkbox, bullet or heading turned into plain text.
-- **Second body: Notion really damaged it, and the rule caught it.** A checkbox, a paragraph and a table came back as plain text inside the bullet above them. Notion reported no error or warning about it. Everything before and after agreed. The bullet held inline code with a backtick inside it (double-backtick code), followed by a checkbox with no blank line between. Which of the two caused it was not tested.
-- **Notion changes some plain text:** a file name such as `notes.md` becomes a link to `http://notes.md`, an address such as `www.example.com` becomes a link in the same way, and `__init__` becomes a bold "init". In inline code, a file name was left alone. The first body had one `notes.md` and one `__init__` in plain text. The rule used in the test accepted both; the rule above does not, and those two were its only differences in the first body when it was applied to the same saved texts. `__init__` in inline code was not tested.
-- **A Linear cross-reference tag** (`<issue ... />`) is stored as literal text, with a warning.
-- **Not tested:** images on their own, quotes of several lines, column alignment in a table, and a numbered list inside a bullet. One write with an image in the second body was refused, and wrote nothing. The rule has no allowance for these, so a difference there stops the run.
+The test was made under an earlier rule, by which any difference stopped the run.
 
-## Dry run
-
-The dry run makes no write call to either tracker.
-
-1. Query Linear again for open issues and their projects, with the same filters as this plan. These are the fresh counts.
-2. Apply the mappings and [relation rules](#relation-rules) above and build one record per row that would be created, with its properties and full body, "Related" line included, plus the lists of kept and dropped relations. Save them in `.scratch/` as the dry-run record. In each body, outside code and links, write a file name (`notes.md`), an address without `https://` (`www.example.com`) and a name in double underscores (`__init__`) as inline code, and other bold text as `**x**`: Notion [changes them](#what-the-test-showed) otherwise. List every line changed this way in the output, for the owner to check.
-3. Print the records, one line each. A project line has the Linear project id, `Status`, `Priority` and `Repo`. A ticket line has `Linear ID`, the Linear project id, `Status`, `Priority`, `Type`, `Workstream`, `Source`, the identifiers in its "Related" line, and the suggested `Route` and `Runner`, marked as for the owner to set and not written by the run. Then print the re-authorization list, and the totals, including kept and dropped relations by rule. Each total shows the baseline, the fresh count and the difference, with the changed ones listed first.
-4. Stop and report, without creating anything, if:
-   - a status, priority, label, relation or other field in use has no rule in this plan. That includes anything the plan lists as "Nothing to move" because its count was 0, such as an estimate, a due date, a document or a file uploaded to Linear;
-   - a project has no `owner/name`;
-   - a relation points at an open issue outside the set; or
-   - the records do not add up to the fresh counts: one record per open issue and per project, and every relation either kept or dropped. This catches a mistake in building the records, not a wrong filter in the query: that shows only as a difference from the baseline, for the owner to notice in step 5.
-
-   The owner settles the cause, by adding the rule or value or by changing the issue in Linear, and the dry run starts again. A relation to a closed issue never stops the run.
-5. A total that differs from the baseline is not a stop. The owner reads the differences and either approves the output, which makes the fresh counts the ones the run is checked against, or asks for a change and a new dry run. This plan's counts do not have to be edited first.
-
-The output, the dry-run record and the run record hold issue identifiers, project ids and repository names, so they stay in a git-ignored path (`.scratch/`), never in a commit or pull request. Keep them until the run is verified: the owner uses the suggested values, a restart uses the dry-run record, and undo uses the run record.
+- **First body, 3,218 characters:** headings, lists, checkboxes, a quote, a table, code, links and special characters, with "Linear labels" and "Related" lines and a Workpad. The raw texts differed; normalized, they were equal. No text was lost or cut, including one line of about 1,800 characters.
+- **Changed copies of the returned text all compared as different:** the text cut at every possible point, each line removed in turn, the Workpad removed, a checkbox flipped, bold removed, an identifier in the "Related" line changed, and a table row, checkbox, bullet or heading turned into plain text. By the present rule, the lost bold and the changed block types are formatting, if the words and checkbox states are still there. The rest is content.
+- **Second body: Notion really damaged it,** without an error or warning. A checkbox, a paragraph and a table came back as plain text inside the bullet above them. The bullet held double-backtick code, followed by a checkbox with no blank line between. By the present rule this is formatting, if every word and the state of the checkbox are still there.
+- **Notion changes some plain text:** a file name such as `notes.md` becomes a link to `http://notes.md`, an address such as `www.example.com` becomes a link in the same way, and `__init__` becomes a bold "init". The last one is content, because characters are gone. The dry run writes all three as inline code, so none should occur. In inline code, a file name was left alone.
+- **A Linear cross-reference tag** is stored as literal text, with a warning. One write with an image was refused, and wrote nothing.
+- **Not tested:** the other cases on [the trial's list](#the-trial).
 
 ## Undo
 
-- **Tickets:** every migrated ticket carries `Linear ID`. Filter Tickets to rows where `Linear ID` is not empty and move them to the trash. Their relations and "Related" lines go with them.
-- **Projects:** `Linear ID` is on Tickets only, so it does not find project rows. Trash the rows recorded in step 3, after checking that no other ticket is related to them (open decision 4).
-- **Run record:** once those rows are in the trash, rename the run record in `.scratch/` so that no later run reads it. Otherwise step 3 of a new run would skip every project still recorded there, and step 4 would relate tickets to trashed rows. A new run starts at step 1 with an empty run record.
-- **Options** added to `Repo` and `Workstream` can stay, or be removed by hand.
+Safe only until the first migrated ticket is authorized: work done on one since the run would go with it.
+
+- **Tickets:** move every row whose `Linear ID` is not empty to the trash. Their relations and lines go with them. A native ticket has no `Linear ID` and is not touched.
+- **Projects the run created:** trash the rows in the run record, after checking that no other ticket is related to them ([decision 4](#open-decisions-for-the-owner)).
+- **A project page that existed before the run:** remove the "From Linear" section and nothing else. If the section has a content difference from the record, leave it and name the page: the owner removes it by hand, because the owner's own text may be in it. The project row stays (F30).
+- **Run record:** once those rows are in the trash, rename the run record so that no later run reads it. Otherwise a new run would skip every project still recorded there, and relate tickets to trashed rows.
+- **Options and properties** that the owner added can stay, or be removed by hand.
 - **Linear** needs no undo: the run does not write to it.
+
+## What this replaces
+
+The spec [ENG-57](../specs/ENG-57/spec.md) replaces two Linear tickets, NL-5 and NL-45. The owner cancels both in Linear; no agent changes either one.
+
+| Ticket | Part | Where it went |
+|---|---|---|
+| NL-5 | The move itself, which left closed tickets out | This plan, which moves every ticket |
+| NL-45 | The cause of the damage in the [body test](#what-the-test-showed) | Dropped: the damage seen is a formatting difference, which no longer stops the run |
+| NL-45 | Linear cross-reference tags | Written as the plain identifier ([The ticket body](#the-ticket-body)) |
+| NL-45 | Untested cases: images, quotes of several lines, column alignment, a numbered list inside a bullet, `__init__` in inline code | [The trial](#the-trial) |
 
 ## Open decisions for the owner
 
-1. **Re-authorization.** Which of the 10 tickets on the [re-authorization list](#re-authorization-list) to authorize and queue again. Recommended: decide after the run is verified.
-2. **Gate properties.** The run writes none of `Route`, `Runner` or `Authorized`. 11 tickets have labels that suggest `Route` and `Runner`, and 10 of them carry the owner-only execution label. Recommended: set the properties and tick `Authorized` yourself from the dry-run output.
-3. **Category labels** (8 labels in the table above). Recommended: keep them as a "Linear labels" line in the body. The alternative is a new multi-select property.
-4. **Project rows.** Keep a local record of created rows (recommended), or add `Linear ID` to Projects too.
-5. **Work in flight.** 13 issues are In Progress, In Review or Human Review. Finish them in Linear before the run (recommended), or move them and set `PR` and `Branch` by hand. Finishing them lowers the totals; the dry run shows by how much.
-6. **Old backlog.** Move all 62, or close stale issues in Linear first. Closing them lowers the totals in the same way.
+Besides [what is still to come](#still-to-come-from-the-owner), these are asked with the dry run. Decisions 3 (category labels) and 6 (old backlog) are settled, and their numbers are not used again.
+
+| No. | Question | Recommended |
+|---|---|---|
+| 1 | **Re-authorization.** Which tickets on the [re-authorization list](#re-authorization-list) to authorize and queue again | Decide after the run is verified |
+| 2 | **Gate properties.** The run writes none of `Route`, `Runner` or `Authorized`. On 2026-12-28, 11 open tickets of teams A and B had labels that suggest `Route` and `Runner`, and 10 of them carried the owner-only execution label | Set the properties and tick `Authorized` yourself, from the dry run's output |
+| 4 | **Project rows.** Keep a local record of the rows the run creates, or add `Linear ID` to Projects too | The local record |
+| 5 | **Work in flight.** 16 tickets are In Progress, In Review or Human Review: 13 in teams A and B, 3 in team D. Finish them in Linear before the run, or move them as they are and set `Branch` by hand | Finish them. They then come over as Done |

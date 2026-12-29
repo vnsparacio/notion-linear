@@ -13,9 +13,9 @@ Recreating my Linear workflow in Notion, so Notion becomes the ticket tracker an
 | Claude review GitHub Action | On `main`. The review job has run on pull requests; the `@claude` mention job has not been exercised |
 | PR status script | On `main`: `scripts/pr-status.mjs` joins the decision table, evidence collector and risk classifier, and `/dispatch` uses it |
 | GitHub pull request linking in Notion and merge-to-Done | The GitHub pull requests property is connected on the Tickets database and links a pull request to its ticket. Merge-to-Done is confirmed: the property set ENG-4 to Done two seconds after its pull request was merged. What it does when a pull request is closed without a merge has not been seen |
-| Migration of open Linear tickets | Not started |
+| Migration of every Linear ticket, closed ones included | Decided ([D23](docs/decisions.md#d23-every-linear-ticket-moves-to-notion-closed-ones-included)) and [planned](docs/migration-plan.md). Nothing moved yet |
 
-The pilot passed on 2026-12-29 ([D20](docs/decisions.md#d20-the-notion-pilot-passed)), so Notion is the tracker for this project's new work. Tickets still open in Linear stay there until they are migrated.
+The pilot passed on 2026-12-29 ([D20](docs/decisions.md#d20-the-notion-pilot-passed)), so Notion is the tracker for this project's new work. Every ticket in Linear, open or closed, is to move to Notion, and stays in Linear until then.
 
 ## Docs
 

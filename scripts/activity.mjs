@@ -48,7 +48,7 @@ function formatLine({ time, actor, kind, text }) {
 }
 
 // Rows mode returns code as <code> tags and line breaks as <br />.
-function parse(value) {
+export function parse(value) {
   return value
     .split(/<br\s*\/?>|\r?\n/)
     .filter((part) => part.trim())
