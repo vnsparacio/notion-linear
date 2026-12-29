@@ -1,6 +1,6 @@
 ---
 name: dispatch
-description: Claude-only. Find authorized Notion tickets for this repo (Runner Claude, a Route set, Ready for Agent, Rework or In Progress, blockers closed) and launch up to N parallel background ticket-workers, each in its own worktree, on the model its Route selects. Use when asked to dispatch or run the queue.
+description: Claude-only. Find authorized Notion tickets for this repo (Runner Claude with Route standard or deep, Ready for Agent, Rework or In Progress, blockers closed) and launch up to N parallel background ticket-workers, each in its own worktree, on the model its Route selects. Never launches a worker for a ticket whose Runner and Route are not an allowed pair. Use when asked to dispatch or run the queue.
 argument-hint: "[max-workers, default 3; always 1 until the Notion pilot has passed]"
 disable-model-invocation: true
 ---
@@ -47,10 +47,12 @@ Lifecycle is in `docs/workflow.md`; Notion operations are in `docs/playbooks/tra
    - **Rework**: rework candidates.
    - **Ready for Agent** with `open_blockers` = 0: new candidates.
 4. List under "needs owner", and skip, any Ready for Agent row with `open_blockers` above 0, and any ticket whose `Attempts` has reached 3 (one build plus two fix rounds).
+   - Do the same with any row, in any status, whose `Route` is not `standard` or `deep`, including an empty one: Runner `Claude` allows no other ([allowed pairs](../../../docs/schema.md#dispatch-gate)). Give the `Route` as the reason. This overrides steps 2 and 3 for launching only; a step 2 action that launches nothing still applies.
+   - The queue query already leaves these tickets out, so this catches a row that got through anyway. A ticket whose `Route` the owner changed to a disallowed one, even in Rework or In Progress, normally has no row: never launch it from memory or from its pull request.
 5. Order: In Progress continuations, then Rework, then priority (Urgent, High, Medium, Low).
 6. Slots = cap minus workers this session already has running, never below 0. With the pilot cap of 1, launch nothing while a worker is running. Launch up to that many in one message:
    - `subagent_type: "ticket-worker"`, `isolation: "worktree"`, `run_in_background: true`
-   - `model`: `"sonnet"` for Route `standard`, `"opus"` for Route `deep`
+   - `model`: `"sonnet"` for Route `standard`, `"opus"` for Route `deep`. No other `Route` has a model: do not pick one or fall back to a default, skip the ticket as in step 4
    - prompt: `Work Notion ticket ENG-<n> (<url>) following docs/playbooks/work-ticket.md.` For Rework: `... following docs/playbooks/address-review.md.`
    - description: `ENG-<n> <short title>`
 7. Report only what changed: launched, finished (PR link plus status), needs owner. One line per event, plus the `pilot cap` line when that cap applies.
