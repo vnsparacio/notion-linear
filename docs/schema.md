@@ -73,6 +73,7 @@ Blockers only gate a ticket that is waiting to start, which is one in Ready for 
 |---|---|---|
 | Agent status | Text | One line: what the agent is doing or why it stopped |
 | Agent blocked | Checkbox | Agent needs the owner |
+| Owner note | Text | The owner writes it: one unread message to the next worker. An agent never writes text in it, and only clears it, after copying it to the Workpad ([Owner note](playbooks/tracker.md#owner-note)) |
 | Attempts | Number | Dispatch attempts and fix rounds, so caps are enforced with data |
 | Writer | Text | The one app and run that may write: `<tool> / <run id>` |
 | Claim generation | Number | Incremented on every claim; an older generation must not write |
