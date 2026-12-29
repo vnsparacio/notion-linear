@@ -64,8 +64,16 @@ const DOC_COMMENT_LINE = /^\s*\*/;
 // Comments and quoted strings. An unclosed block comment runs to the end.
 const COMMENT_OR_STRING = /\/\/.*|\/\*[^]*?(?:\*\/|$)|'(?:\\[^]|[^'\\\n])*'|"(?:\\[^]|[^"\\\n])*"/y;
 const REGEX_LITERAL = /\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\[\n])+\//y;
-// Code after which a slash starts a regular expression rather than a division.
-const BEFORE_REGEX = /(?:^|[(,=:[!&|?{;+\-*%~^]|=>|\b(?:return|typeof|case|await|yield|of|in))$/;
+// Whether a slash starts a regular expression or is a division depends on the
+// code before it. After these an expression follows: a slash starts a regular
+// expression, and a brace opens an object literal rather than a block.
+const BEFORE_EXPRESSION = /(?:[(,=:[!&|?+\-*%~^]|\b(?:return|typeof|case|await|yield|of|in))$/;
+// After these a statement follows, so a slash starts a regular expression too.
+const BEFORE_STATEMENT = /(?:^|[{;]|=>|\b(?:else|do))$/;
+// A parenthesis after these holds a condition or loop head, not a value.
+const BEFORE_HEAD = /(?:^|[^.\w$])(?:if|while|with|for|for\s+await)$/;
+// Enough of the preceding code for the three patterns above.
+const TAIL_LENGTH = 16;
 
 const STATUSES = ['added', 'modified', 'removed', 'renamed'];
 
@@ -95,9 +103,15 @@ const blank = (text) => text.replace(/[^\n]/g, ' ');
 // code inside template placeholders. A hunk does not say whether it starts
 // inside a template literal, so it is read as starting in code.
 function codeOnly(source) {
-  const placeholders = []; // open braces inside each unfinished `${`
+  // Each unclosed `(`, `{` or `${`, and whether a statement follows its closer.
+  const open = [];
+  let statementFollows = false; // the same, for the last closer
   let inTemplate = false;
   let code = '';
+  // The last code characters up to a non-blank one, kept apart because slicing
+  // `code` at every slash is slow on a large hunk.
+  let tail = '';
+  let gap = '';
   let i = 0;
 
   const matchAt = (regex) => {
@@ -105,33 +119,47 @@ function codeOnly(source) {
     return regex.exec(source)?.[0];
   };
 
+  const extendTail = (token) => {
+    tail = (tail + gap + token).slice(-TAIL_LENGTH);
+    gap = '';
+  };
+  const startsRegex = () =>
+    /[)}]$/.test(tail) ? statementFollows : BEFORE_EXPRESSION.test(tail) || BEFORE_STATEMENT.test(tail);
+
   while (i < source.length) {
     let token = source[i];
     if (inTemplate) {
       if (token === '\\') token = source.slice(i, i + 2);
       else if (source.startsWith('${', i)) token = '${';
       if (token === '`' || token === '${') inTemplate = false;
-      if (token === '${') placeholders.push(0);
+      if (token === '${') open.push({ token, statementFollows: false });
       code += blank(token);
     } else {
       const skipped =
-        matchAt(COMMENT_OR_STRING) ??
-        (token === '/' && BEFORE_REGEX.test(code.trimEnd()) ? matchAt(REGEX_LITERAL) : undefined);
+        matchAt(COMMENT_OR_STRING) ?? (token === '/' && startsRegex() ? matchAt(REGEX_LITERAL) : undefined);
       if (skipped) {
         // Keep the opening quote, so a slash after a string is a division.
+        if (token === '/') gap = ' ';
+        else extendTail(token);
         code += (token === '/' ? ' ' : token) + blank(skipped.slice(1));
         token = skipped;
       } else {
-        const depth = placeholders.length - 1;
         if (token === '`') inTemplate = true;
-        else if (token === '{' && depth >= 0) placeholders[depth] += 1;
-        else if (token === '}' && depth >= 0) {
-          if (placeholders[depth] === 0) {
-            placeholders.pop();
-            inTemplate = true;
-          } else placeholders[depth] -= 1;
+        else if (token === '(') open.push({ token, statementFollows: BEFORE_HEAD.test(tail) });
+        else if (token === '{') open.push({ token, statementFollows: !BEFORE_EXPRESSION.test(tail) });
+        else if (token === ')') {
+          // Opened before the hunk: most likely a call or a group.
+          statementFollows = open.at(-1)?.token === '(' ? open.pop().statementFollows : false;
+        } else if (token === '}') {
+          while (open.at(-1)?.token === '(') open.pop();
+          const opener = open.pop();
+          // Opened before the hunk: most likely a block.
+          statementFollows = opener?.statementFollows ?? true;
+          inTemplate = opener?.token === '${';
         }
         code += token;
+        if (/\s/.test(token)) gap = ' ';
+        else extendTail(token);
       }
     }
     i += token.length;
