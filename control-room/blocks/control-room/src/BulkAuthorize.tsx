@@ -5,7 +5,7 @@
 // F50). The pragmas above let the plain-node tests render this file.
 import type { NotionPage } from "@notionhq/custom-blocks/pages"
 import { useContext, useEffect, useRef, useState, useSyncExternalStore } from "react"
-import { BulkLock, BulkRun, PAIRS, type BulkReport, type Pair } from "./bulk"
+import { BulkRun, oneRun, PAIRS, type BulkReport, type Pair } from "./bulk"
 import { bulkStore, type Screen } from "./bulkStore"
 import type { Ticket } from "./model"
 import { TicketsSelected } from "./Tabs"
@@ -13,9 +13,6 @@ import { TicketsSelected } from "./Tabs"
 const keyOf = (t: Ticket) => t.key || t.title || "Untitled"
 const names = (tickets: Ticket[]) => tickets.map(keyOf).join(", ")
 const count = (n: number) => `${n} ${n === 1 ? "ticket" : "tickets"}`
-
-// Both views stay mounted, each with its own run, over the same tickets.
-const oneRun = new BulkLock()
 
 export function BulkBar({
   count: selected,
@@ -68,7 +65,7 @@ export function BulkPanel({
   dropped: Ticket[]
   pair: Pair | null
   writing: boolean
-  /** The other view's run is writing, so this one cannot start. */
+  /** The other view's run, or an owner's note, is writing, so this one cannot start. */
   elsewhere?: boolean
   readOnly: boolean
   onPair: (pair: Pair) => void
@@ -109,7 +106,7 @@ export function BulkPanel({
       </p>
       {elsewhere && (
         <p className="hint" role="status">
-          Another bulk authorize is writing. Wait for it to finish.
+          Another bulk authorize is writing, or a note is being sent. Wait for it to finish.
         </p>
       )}
       <div className="actions">

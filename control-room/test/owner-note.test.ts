@@ -61,6 +61,8 @@ class Store {
   reply: Reply = "apply"
   /** Runs once, just before the next page read. */
   beforeRead: (() => void) | null = null
+  /** Runs once, just after the next update is answered. */
+  afterUpdate: (() => void) | null = null
 
   data(id: string) {
     const values = structuredClone(this.rows[id])
@@ -82,6 +84,7 @@ class Store {
           return { status: "error", error: { code: "permission_denied", message: `No access to ${this.refuse}.` } }
         if (this.reply !== "timeout, not applied" && this.reply !== "throw")
           Object.assign(this.rows[id], structuredClone(properties))
+        this.afterUpdate?.()
         if (this.reply === "throw") throw new Error("gone")
         if (this.reply === "apply") return { status: "success" }
         return { status: "error", error: { code: "request_timeout", message: "No result." } }
@@ -398,21 +401,16 @@ test("F13: a timeout with nothing saved says so, keeps the text and sends nothin
     }
 })
 
-test("F13: half of the update is not a save", async () => {
-  const scene = new Scene()
-  scene.store.reply = "timeout, not applied"
-  scene.store.beforeRead = () => {
-    // The read before the write; the next one is the read after it.
-    scene.store.beforeRead = () => (scene.store.rows.T1.agentBlocked = flag(false))
+test("F13: half of the update is not a save, whichever half", async () => {
+  for (const half of [{ agentBlocked: flag(false) }, { ownerNote: rich(NOTE) }]) {
+    const scene = new Scene()
+    scene.store.reply = "timeout, not applied"
+    scene.store.afterUpdate = () => Object.assign(scene.store.rows.T1, half)
+    const view = await scene.do(...answer())
+    assert.equal(scene.store.updates.length, 1)
+    assert.ok(text(view.form).includes(UNCONFIRMED))
+    assert.equal(view.box?.props.value, NOTE)
   }
-  // The store clears beforeRead after running it, so set it again from a timer.
-  const again = scene.store.beforeRead
-  scene.store.beforeRead = () => {
-    queueMicrotask(again)
-  }
-  const view = await scene.do(...answer())
-  assert.ok(view.text.includes(UNCONFIRMED))
-  assert.equal(view.box?.props.value, NOTE)
 })
 
 const changes: [string, string, Step[], (rows: Store["rows"]) => void][] = [

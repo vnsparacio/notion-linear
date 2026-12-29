@@ -28,6 +28,7 @@ export function App() {
   const { binding, result } = feedsFor(feeds, attempt)
   const [tab, setTab] = useState<Tab>(TABS[0])
   const workstreamMapped = isMapped(binding, "workstream")
+  const ownerNoteMapped = isMapped(binding, "ownerNote")
 
   const loaded = useMemo(() => {
     const tickets: Ticket[] = []
@@ -44,8 +45,9 @@ export function App() {
       count: result.items.length,
       hasMore: result.hasMore,
       workstreamMapped,
+      ownerNoteMapped,
     }
-  }, [result.items, result.hasMore, workstreamMapped])
+  }, [result.items, result.hasMore, workstreamMapped, ownerNoteMapped])
 
   // The last good load stays on screen while a later one fails or is retried.
   const load = readLoad(binding, result, REQUIRED, loaded)
@@ -108,6 +110,7 @@ export function App() {
               tickets={shown.tickets}
               pages={shown.pages}
               readOnly={load.phase !== "ready"}
+              ownerNoteMapped={shown.ownerNoteMapped}
             />
           )
         }

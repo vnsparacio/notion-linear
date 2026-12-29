@@ -326,6 +326,53 @@ h3.authorize {
   font-size: 13px;
   color: var(--content-secondary);
 }
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.row .hint {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--content-secondary);
+}
+.note-form {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.note-form label {
+  font-size: 13px;
+  font-weight: 500;
+}
+.note-form textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 5px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg-base);
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+.note-form p {
+  flex: none;
+  white-space: pre-wrap;
+}
+.note-form p.warn {
+  color: var(--warn);
+}
+.note-form .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
 .cards {
   border: 1px solid var(--border-primary);
   border-radius: 8px;
@@ -436,6 +483,13 @@ h3.authorize {
   .line > .act {
     order: 5;
     margin-left: auto;
+  }
+  .line > .answers {
+    order: 5;
+    margin-left: auto;
+  }
+  .note-form textarea {
+    font-size: 16px; /* smaller, and a phone zooms in on focus */
   }
   .line > .moves {
     order: 5;
