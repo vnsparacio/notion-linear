@@ -23,6 +23,7 @@ docs/workflow.md       statuses, gates, handoff, parallel work
 docs/playbooks/        step-by-step procedures; tracker.md holds the Notion operations
 docs/decisions.md      decision log
 docs/symphony-notion-adapter.md   the Symphony adapter profile
+specs/                 spec templates (specs/_template/) and a worked example (specs/_example/)
 scripts/pr-status.mjs  one status line per open pull request: checks, risk, review policy, next step
 config/                notion.example.json; notion.local.json is git-ignored
 .claude/               skills, the ticket-worker subagent, shared permissions
