@@ -77,7 +77,7 @@ Then the status changes, one per line, and the comments, oldest first, each unde
 
 **A canceled ticket** is a row with `Status` Canceled.
 
-**A Linear project** called "Example importer" (invented) has a description, two links and a milestone. The page of its team's Notion project gets a "From Linear" section with the heading "Example importer", and under it the description, the links and the milestone. No page is created for it. Its updates stay in Linear.
+**A Linear project** called "Example importer" (invented) has a description, a status, a lead, two links and a milestone. The page of its team's Notion project gets a "From Linear" section with the heading "Example importer", and under it the status and the lead as text, the description, the links and the milestone. No page is created for it. Its updates stay in Linear. A closed ticket of that project that has the milestone names it at the end of its "Linear project" line.
 
 **A small formatting change.** A table comes back from Notion as lines of plain text with every word in place. The run writes the ticket and the place in its list of formatting differences and goes on.
 
@@ -87,7 +87,8 @@ Then the status changes, one per line, and the comments, oldest first, each unde
 | --- | --- | --- |
 | Words, code, a link target or a checkbox state differ in a created row | The run stops and names the ticket and the first difference | The row stays as it is; no further row is created |
 | The Workpad or Linear history section is missing, or its text landed in its title | The same stop | The same |
-| Linear holds a field, label, status or file with no rule (P5 names two) | The dry run stops and lists it | Nothing is created |
+| Linear holds a field, label, status or file with no rule | The dry run stops and lists it | Nothing is created |
+| The "From Linear" section of a project page is there but differs from the record | The run stops and names the page and the first difference. [design.md](design.md#a-linear-projects-own-texts) says what the owner does | The page stays as it is; nothing further is created |
 | The run stops half way | How many rows exist, and how many are left | Restarting creates no second row for any ticket |
 | The owner has not approved the dry run | Nothing starts | Nothing is created |
 
@@ -125,13 +126,14 @@ All are **decided**. On 2026-12-29 the owner was shown each question with its re
 
 ### Answered later
 
-**Decided** too. The owner chose P1 and P2 in a question dialog in the session, and accepted the recommendation for P4 when it was put as a question there. The owner gave no reasons; those in the table are the planner's.
+**Decided** too. The owner chose P1 and P2 in a question dialog in the session, and accepted the recommendations for P4 and P5 when each was put as a question there. The owner gave no reasons; those in the table are the planner's.
 
 | Id | Question | Options and what each costs | Recommendation | Decision | Decided by | Requirements |
 | --- | --- | --- | --- | --- | --- | --- |
 | **P1** | With one Notion project for each team, what happens to a ticket's Linear project? 155 tickets have one: 128 in 7 projects of team A, 27 in 1 project of team B | (a) A line in the ticket body. Text, not a filter. (b) A new property on Tickets. Can be filtered; one more property on every ticket. (c) Drop it. Team A's 7 groups cannot be told apart in Notion | (a) | (a) | the owner, in the session, 2026-12-29 | F26 |
 | **P2** | Which Linear team does the fourth pair mean? The name the owner gave is not the name of a team in Linear | Confirm the team the planner proposed, or name another. A wrong guess would send its tickets to the wrong project | Confirm it | Confirmed. The team and the pairs are recorded on the ENG-57 ticket in Notion, not here | the owner, in the session, 2026-12-29 | F3 |
 | **P4** | What happens to what a Linear project itself holds: its descriptions and links, a milestone and 6 updates? P1 settled only the line on the ticket. The plan gives each Linear project its own row to put them in, and those rows are gone (Q5) | (a) On the page of the team's Notion project, under a heading for each Linear project; the updates are dropped, as the plan proposes. (b) The same, updates included. Longer page. (c) Dropped. They stay only in Linear | (a) | (a) | the owner, in the session, 2026-12-29 | F27 |
+| **P5** | What happens to two kinds of Linear data that no other answer covers? The status, priority, lead and target date of a Linear project, which the plan puts on that project's own row; and the milestone of 26 closed tickets, which the plan does not list because no open ticket has one | (a) As text: the first under the project's heading on the page (P4), the second at the end of the ticket's "Linear project" line. (b) Dropped. They stay only in Linear | (a) | (a) | the owner, in the session, 2026-12-29 | F26, F27 |
 
 Where on the page (P4) follows from the repository's rules, so it is not a question: the text goes in the body of the project's own row, and no page is created. [design.md](design.md#a-linear-projects-own-texts) says where in the body.
 
@@ -142,7 +144,6 @@ Not decided, and not to be assumed.
 | Id | What the owner still owes | Options and what each costs | Recommendation | Decision | Waits on it |
 | --- | --- | --- | --- | --- | --- |
 | **P3** | Which Notion project rows are to be used, and the repository of each project | This repository's project has a row and a repository. The other three are the owner's to name | Before the dry run | open. The owner chose to supply them later, before the dry run (in the session, 2026-12-29) | F3; the dry-run ticket, step 3 of [plan.md](plan.md#work-order), and so step 4 |
-| **P5** | What happens to two kinds of Linear data that no answer covers? The status, priority, lead and target date of a Linear project, which the plan puts on that project's own row; and the milestone of 26 closed tickets, which the plan does not list because no open ticket has one | (a) As text: the first under the project's heading on the page (P4), the second at the end of the ticket's "Linear project" line. (b) Dropped. They stay only in Linear | (a) | open. Found while recording P4; not yet asked | F15: the dry run stops on them. The dry-run ticket, step 3, and so step 4 |
 
 ### What stays open in the plan
 

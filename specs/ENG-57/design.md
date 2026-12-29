@@ -12,7 +12,7 @@ Linear until the run is verified, then Notion. In between, the dry-run record is
 
 - **Tickets**: two new date properties, `Linear created` and `Linear closed` (Q3), and new `Workstream` options (Q8). The owner adds them. Existing rows leave them empty.
 - **Projects**: one row for each Linear team (Q5), four in all. This repository's exists. New `Repo` options for the others (P3). The body of a row's page gets a "From Linear" section if its team has Linear projects ([below](#a-linear-projects-own-texts), P4).
-- **Ticket body**: a "Linear project" line on each ticket that has one (P1), above the "Related" line. A new collapsed section, "Linear history", directly above the Workpad (Q2). Only migrated tickets have it. Playbooks that edit the Workpad are unaffected.
+- **Ticket body**: a "Linear project" line on each ticket that has one (P1), with the ticket's milestone at its end if it has one (P5), above the "Related" line. A new collapsed section, "Linear history", directly above the Workpad (Q2). Only migrated tickets have it. Playbooks that edit the Workpad are unaffected.
 - **Agent rules**: one exception, for the migration run, to the rule that agents never set Done, Canceled or Duplicate.
 
 An old client sees more closed rows. The working views (Board, Needs me, Dispatch queue, Running, Triage) hide them already; the All view shows them. The control room's "All" list grows, and its limit of 999 rows is about half used after the run.
@@ -22,22 +22,23 @@ An old client sees more closed rows. The working views (Board, Needs me, Dispatc
 1. The owner settles what is [still open](spec.md#still-open). The pairs of team and project, confirmed by the owner (P2), are on the ENG-57 ticket in Notion and stay out of this repository.
 2. The dry run reads Linear, applies the rules and saves the record. It writes to neither tracker.
 3. The owner approves the dry run's counts and lists.
-4. The token's reach is checked (F21). The run creates the project rows that do not exist yet and writes the "From Linear" sections (P4), then creates the tickets, one at a time. It reads each back and compares it before the next.
+4. The token's reach is checked (F21). The run creates the project rows that do not exist yet and writes the "From Linear" sections (P4, P5), then creates the tickets, one at a time. It reads each back and compares it before the next.
 5. When every row exists, it sets `Parent` and `Blocked by`.
 6. It checks the totals against the record and Linear, and gives the owner the re-authorization list, the formatting list and the file list.
 7. The session records are searched for the token (F29). The owner revokes it, and the script confirms that Notion refuses it (F23). If the work stops earlier, at whatever step, this one is still done, then.
 
 ## A Linear project's own texts
 
-Decided in P4: they go on the page of the team's Notion project. The rules say that a page always has a parent, and that project documents go under the project's row. Text in the body of that row's page meets both, because no page is created.
+Decided in P4 and P5: they go on the page of the team's Notion project. The rules say that a page always has a parent, and that project documents go under the project's row. Text in the body of that row's page meets both, because no page is created.
 
 - One section, "From Linear", at the end of the page body. It opens with the "Copied from Linear" line. The rest of the page is not touched.
-- In it, one heading for each Linear project of the team, with the name in the record. Under the heading: the short and the long description, the links, and the milestone with its description and date, where they exist.
+- In it, one heading for each Linear project of the team, with the name in the record. Under the heading, where they exist: the status, priority, lead and target date as text, one labelled line for each (P5); the short and the long description; the links; and the milestone with its description and date. The page's own properties, such as `Status` and `Lead`, are not set from them.
 - A team with no Linear project gets no section.
 - The 6 updates are not copied. The dry run counts them as dropped.
-- Before writing, the run looks for the section. If it is there and equal to the record, it goes on; if it differs, it stops. So a restart never adds a second one.
+- Before writing, the run looks for the section. If it is there with no content difference from the record, it goes on; if it differs, it stops. So a restart never adds a second one, and the run never overwrites or removes text on the page.
+- **After such a stop,** whether the cause is a write that was cut off or a later edit, the owner deletes the whole section by hand, first moving anything worth keeping to another part of the page, and starts the run again. The run then finds no section and writes it from the record.
 
-The section is compared like a ticket body, below. The place at the end of the page and the section's name are the planner's choice, not the owner's answer.
+The section is compared like a ticket body, below. The place at the end of the page, the section's name, the order and labels of its lines, and the way out of a stop are the planner's choice, not the owner's answer.
 
 ## The token
 
@@ -69,9 +70,9 @@ A difference that fits neither row clearly is content. The rule is not widened d
 
 | File | Change |
 | --- | --- |
-| `docs/migration-plan.md` | Scope: every ticket, closed ones and team D included. Counts: those in [spec.md](spec.md#current-behavior) as the new baseline. Status table: closed statuses move. Projects: one row for each Linear team, in place of one for each Linear project (Q5), a "Linear project" line on the ticket (P1), and the project's descriptions, links and milestone in a "From Linear" section on the page of the team's Notion project, updates dropped (P4). Comments, dates and pull requests: Q2, Q3, Q9. Relation rules: a closed ticket is in the set, so nothing is dropped for being closed; the "Related" line moves from directly above the Workpad to above Linear history. Comparing a body: the section above. Cross-reference tags: written as the plain identifier (Q12). Order of the run: the trial comes first, and the write method is Q11. Open decisions 3 and 6 are removed. It says that this spec replaces NL-5 and NL-45 |
+| `docs/migration-plan.md` | Scope: every ticket, closed ones and team D included. Counts: those in [spec.md](spec.md#current-behavior) as the new baseline. Status table: closed statuses move. Projects: one row for each Linear team, in place of one for each Linear project (Q5), a "Linear project" line on the ticket (P1) with the ticket's milestone at its end (P5), and the project's status, priority, lead and target date as text (P5), with its descriptions, links and milestone, in a "From Linear" section on the page of the team's Notion project, updates dropped (P4). Undo: the "From Linear" section, as in [Rollback](#rollback). Comments, dates and pull requests: Q2, Q3, Q9. Relation rules: a closed ticket is in the set, so nothing is dropped for being closed; the "Related" line moves from directly above the Workpad to above Linear history. Comparing a body: the section above. Cross-reference tags: written as the plain identifier (Q12). Order of the run: the trial comes first, and the write method is Q11. Open decisions 3 and 6 are removed. It says that this spec replaces NL-5 and NL-45 |
 | `docs/architecture.md` | Rollout step 5 becomes: move every ticket from Linear, closed ones included, following the migration plan. "Closed history stays in Linear as an archive" goes. In the mapping table, a Linear team becomes a row in Projects (Q5), a Linear project becomes a line in the ticket body (P1) and a heading on its team's project page (P4), and there are new rows for dates, comments and pull requests. Rule 4 for agents names the migration run's exception |
-| `docs/schema.md` | The new properties, the Linear history section, the "From Linear" section of a project page (P4), and the note on `Linear ID` |
+| `docs/schema.md` | The new properties, the Linear history section, the "From Linear" section of a project page (P4, P5), and the note on `Linear ID` |
 | `docs/decisions.md` | A new entry with the owner's answers. The proposed "Migration" item, which says that closed history stays in Linear, is removed |
 | `AGENTS.md`, `docs/playbooks/tracker.md` | The exception for the migration run (F12). Transition: the migration moves every `NL-n` ticket, not only open ones. The file list in `AGENTS.md` no longer calls the plan one for open tickets |
 | `README.md` | The status line and the paragraph about open tickets |
@@ -108,4 +109,4 @@ New dependencies: none in the repository. A Notion token for the length of the w
 
 ## Rollback
 
-Move every row with a `Linear ID` to the trash, then the project rows that the run created, as the plan's Undo section says. On a project page that existed before the run, remove the "From Linear" section and nothing else. Work done on a migrated ticket since the run would go with it, so undo is safe only until the first one is authorized. Linear is unchanged throughout.
+Move every row with a `Linear ID` to the trash, then the project rows that the run created, as the plan's Undo section says. On a project page that existed before the run, remove the "From Linear" section and nothing else (F30). If the section has a content difference from the record, leave it and name the page: the owner removes it by hand, because the owner's own text may be in it. Work done on a migrated ticket since the run would go with it, so undo is safe only until the first one is authorized. Linear is unchanged throughout.
