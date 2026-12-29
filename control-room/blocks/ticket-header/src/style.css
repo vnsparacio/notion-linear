@@ -98,3 +98,38 @@ dd {
 .evidence[data-dimmed="true"] {
   opacity: 0.55;
 }
+.activity {
+  padding: 4px 2px 8px;
+  border-top: 1px solid var(--border-primary);
+}
+.activity h2 {
+  margin: 0;
+  padding: 2px 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.activity ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.activity li {
+  padding: 2px 0;
+  overflow-wrap: anywhere;
+}
+.activity time,
+.activity .actor,
+.activity summary {
+  color: var(--content-secondary);
+}
+.activity time {
+  display: inline-block;
+  min-width: 68px;
+}
+.activity .actor::after {
+  content: ":";
+}
+.activity summary {
+  padding: 2px 0;
+  cursor: pointer;
+}

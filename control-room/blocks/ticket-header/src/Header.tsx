@@ -1,7 +1,8 @@
 /** @jsxRuntime automatic */
 import { openExternalUrl } from "@notionhq/custom-blocks/navigation"
 import { useState, type MouseEvent } from "react"
-import type { Facts, Row } from "./facts"
+import type { Activity, Entry } from "./activity"
+import { age, type Facts, type Row } from "./facts"
 import type { View } from "./model"
 
 export function Header({ view }: { view: View }) {
@@ -60,7 +61,12 @@ export function Header({ view }: { view: View }) {
               <strong>Data access</strong>: {view.unmapped.join(", ")}.
             </p>
           )}
-          {view.facts && <TicketFacts facts={view.facts} />}
+          {view.facts && (
+            <>
+              <TicketFacts facts={view.facts} />
+              <Timeline activity={view.activity} now={view.now} />
+            </>
+          )}
         </>
       )
   }
@@ -94,6 +100,60 @@ function TicketFacts({ facts }: { facts: Facts }) {
         </section>
       </div>
     </>
+  )
+}
+
+const SHOWN = 5
+const NOTHING = {
+  empty: "No activity recorded yet.",
+  unconnected: "Activity is not connected.",
+  unreadable: "Activity cannot be read.",
+}
+
+/** The ticket's history. The text of a line is data: it is only ever text. */
+function Timeline({ activity, now }: { activity: Activity; now: number }) {
+  return (
+    <section className="activity" aria-label="Activity">
+      <h2>Activity</h2>
+      {activity.state !== "entries" ? (
+        <p className="note">{NOTHING[activity.state]}</p>
+      ) : (
+        <>
+          <Entries entries={activity.entries.slice(0, SHOWN)} now={now} />
+          {activity.entries.length > SHOWN && (
+            // A disclosure, so the header still has no button.
+            <details>
+              <summary>Show all {activity.entries.length}</summary>
+              <Entries entries={activity.entries.slice(SHOWN)} now={now} />
+            </details>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
+
+function Entries({ entries, now }: { entries: Entry[]; now: number }) {
+  return (
+    <ol>
+      {entries.map((entry, i) => (
+        // Lines can be identical, so the place is the key.
+        <li key={i}>
+          {entry.time && (
+            <>
+              <time
+                dateTime={entry.time}
+                title={entry.time.replace("T", " ").replace("Z", " UTC")}
+              >
+                {age(entry.time, now)}
+              </time>{" "}
+              <span className="actor">{entry.actor}</span>{" "}
+            </>
+          )}
+          <span>{entry.text}</span>
+        </li>
+      ))}
+    </ol>
   )
 }
 

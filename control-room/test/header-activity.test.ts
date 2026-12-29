@@ -207,7 +207,7 @@ describe("F15: a line that does not fit the form", () => {
       '<a href="https://github.com/o/r">raw</a> **bold**',
     ]
     const markup = part(render({ activity: spans(hostile) }))
-    assert.doesNotMatch(markup, /<a[ >]|<img|<strong|href=/)
+    assert.doesNotMatch(markup, /<a[ >]|<img|<strong| href="/)
     assert.match(markup, /&lt;img src=x&gt;/)
     assert.match(markup, /&lt;a href=/)
   })

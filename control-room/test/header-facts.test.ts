@@ -6,7 +6,7 @@ import { describe, it } from "node:test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { Header } from "../blocks/ticket-header/src/Header"
-import { COLUMNS, headerView, type Binding, type PageRead } from "../blocks/ticket-header/src/model"
+import { ACTIVITY, COLUMNS, headerView, type Binding, type PageRead } from "../blocks/ticket-header/src/model"
 import worker from "../src/index"
 
 const NOW = Date.parse("2026-12-29T18:00:00Z")
@@ -319,7 +319,7 @@ describe("F23 and F25: what the header may do", () => {
   })
   it("declares exactly the columns it reads", () => {
     const names = Object.entries(declared.config.manifest.dataSources.tickets.properties).map(([k, p]) => [k, p.name])
-    assert.deepEqual(Object.fromEntries(names), COLUMNS)
+    assert.deepEqual(Object.fromEntries(names), { ...COLUMNS, activity: ACTIVITY })
   })
   it("F23: has no call that writes or fetches, and no button", () => {
     const dir = new URL("../blocks/ticket-header/src/", import.meta.url)

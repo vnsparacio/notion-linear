@@ -90,6 +90,8 @@ worker.customBlock("ticketHeader", {
         attempts: { name: "Attempts", type: "number" },
         branch: { name: "Branch", type: "rich_text" },
         updated: { name: "Updated", type: "last_edited_time" },
+        // Optional: the header works without it (specs/ENG-59).
+        activity: { name: "Activity", type: "rich_text" },
       },
     },
   },
