@@ -16,6 +16,12 @@ export function App() {
   })
   useEffect(() => source.subscribe(setBinding), [])
   const containing = useContainingPage()
+  // The ages in the header grow while the page stays open.
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000)
+    return () => clearInterval(timer)
+  }, [])
 
   if (containing.status === "loading")
     return <Header view={headerView(binding, { type: "loading" })} />
@@ -26,11 +32,17 @@ export function App() {
       <Header view={headerView(binding, { type: "unreadable", detail })} />
     )
   }
-  return <TicketHeader binding={binding} reference={containing.page} />
+  return (
+    <TicketHeader binding={binding} reference={containing.page} now={now} />
+  )
 }
 
 /** Follows the page this block sits on, and redraws when a property changes. */
-function TicketHeader(props: { binding: Binding; reference: Containing }) {
+function TicketHeader(props: {
+  binding: Binding
+  reference: Containing
+  now: number
+}) {
   const page = usePage(props.reference)
   const read =
     page.status === "success"
@@ -38,5 +50,5 @@ function TicketHeader(props: { binding: Binding; reference: Containing }) {
       : page.status === "error"
         ? { type: "unreadable" as const, detail: page.error.message }
         : { type: "loading" as const }
-  return <Header view={headerView(props.binding, read)} />
+  return <Header view={headerView(props.binding, read, props.now)} />
 }

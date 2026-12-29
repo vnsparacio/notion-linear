@@ -49,9 +49,8 @@ worker.customBlock("controlRoom", {
   ],
 })
 
-// A trial of the ticket header (ENG-17, step 3): the lifecycle strip only, as
-// a module in the layout of a ticket page. It asks for the access the finished
-// header will use, so that the approval the owner is asked for is the real one.
+// The ticket header (specs/ENG-17): where a ticket stands, as a module in the
+// layout of a ticket page. It is read only.
 worker.customBlock("ticketHeader", {
   path: "./blocks/ticket-header",
   command: "npx vite build",
@@ -67,14 +66,26 @@ worker.customBlock("ticketHeader", {
       icon: { type: "emoji", emoji: "🎫" },
       properties: {
         status: { name: "Status", type: "status" },
+        pr: { name: "PR", type: "url" },
+        prStatus: { name: "PR status", type: "rich_text" },
+        checks: { name: "Checks", type: "rich_text" },
+        spec: { name: "Spec", type: "url" },
+        specRevision: { name: "Spec revision", type: "rich_text" },
+        risk: { name: "Risk", type: "select" },
+        runner: { name: "Runner", type: "select" },
+        route: { name: "Route", type: "select" },
+        writer: { name: "Writer", type: "rich_text" },
+        agentStatus: { name: "Agent status", type: "rich_text" },
+        attempts: { name: "Attempts", type: "number" },
+        branch: { name: "Branch", type: "rich_text" },
+        updated: { name: "Updated", type: "last_edited_time" },
       },
     },
   },
   pages: {},
   grants: [
-    // To tell which column is Status, and later the names of open blockers.
-    // None on the containing page: that probably made Notion ask on every
-    // ticket. Whether this one covers reading the ticket is on trial.
+    // Covers the ticket the header is on, which is a row of Tickets. Ask for
+    // nothing on the containing page: Notion then asked on every ticket (F25).
     { action: "page.read", resource: "data_source:tickets" },
     // For the pull request link.
     { action: "network.fetch", resource: "https://github.com" },
