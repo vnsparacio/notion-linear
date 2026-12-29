@@ -346,6 +346,7 @@ Nobody claimed the ticket and no worker hands it off, so its status follows the 
 - Every other combination moves nothing. Authorized and In Progress with `PR` empty is an interrupted run, as before.
 - **The opening move happens once,** because it fills `PR`. A ticket that the owner moves back afterwards stays there.
 - **It launches nothing.** An authorized ticket is dispatchable once it is In Progress, whichever status it came from; `PR ready` is what keeps workers off it, now and on later runs.
+- **A pull request that may move no ticket can still stop a launch.** If it may be work on a ticket in Ready for Agent, because the ticket has several open ones or the pull request names two tickets, names it only in passing or cannot be read, no worker is launched for the ticket and the owner is told. One from a fork never stops a ticket. Each case is in the [dispatch skill](../../.claude/skills/dispatch/SKILL.md), step 3.
 - **`Writer` filled:** nothing is written. **`Agent blocked` ticked:** no opening move until the owner unticks it.
 - **Not authorized:** these moves and nothing else, so no worker, fix round, `Agent blocked`, `PR status` or request for a new review. What the pull request needs is listed for the owner, with the words "not authorized".
 - No word from the pull request's title, body or branch goes into the ticket, only its number and link.

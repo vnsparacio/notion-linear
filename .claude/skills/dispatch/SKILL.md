@@ -1,6 +1,6 @@
 ---
 name: dispatch
-description: Claude-only. Find authorized Notion tickets for this repo (Runner Claude with Route standard or deep, Ready for Agent, Rework or In Progress, blockers closed) and launch up to N parallel background ticket-workers, each in its own worktree, on the model its Route selects. Never launches a worker for a ticket whose Runner and Route are not an allowed pair. Use when asked to dispatch or run the queue.
+description: Claude-only. Find authorized Notion tickets for this repo (Runner Claude with Route standard or deep, Ready for Agent, Rework or In Progress, blockers closed) and launch up to N parallel background ticket-workers, each in its own worktree, on the model its Route selects. Never launches a worker for a ticket whose Runner and Route are not an allowed pair. Also brings Status up to date with the pull request, for tickets that are not authorized too, but only if their Runner is empty or Claude; it launches nothing for those. Use when asked to dispatch or run the queue.
 argument-hint: "[max-workers, default 3]"
 disable-model-invocation: true
 ---
@@ -108,9 +108,31 @@ Then ask which ticket each pull request may move, for the open ones and again wi
 node scripts/pr-status.mjs --json --tracker .scratch/tracker.json | jq -c '.[] | {pr, ticket, move}'
 ```
 
-**Only `move.ticket` says which ticket's `Status` or `PR` a pull request may change.** The ticket on the line does not: the line also names one for a pull request from a fork, or for an id named in passing. `move.ticket` says nothing about what the change is, and it is also filled for a pull request that was closed without a merge. If it is not the row's ticket, no step below changes that row's `Status` or `PR`, whatever the line says; list the pull request under "needs owner" with `move.refused`. For `several-open`, give every number in `move.pulls`, once for the ticket.
+**Only `move.ticket` says which ticket's `Status` or `PR` a pull request may change.** The ticket on the line does not: the line also names one for a pull request from a fork, or for an id named in passing. `move.ticket` says nothing about what the change is, and it is also filled for a pull request that was closed without a merge. If it is not the row's ticket, no step below changes that row's `Status` or `PR`, whatever the line says; list the pull request under "needs owner" with `move.refused`.
 
 A line belongs to the row with its ticket id, unless that row's `pr` is another pull request. **A line with no row** had no facts, so its verdict means little: launch nothing, and change nothing except by the opening move in step 4. If `move.ticket` is filled, look that ticket up first, with the second query under [Not authorized, with a pull request](../../../docs/playbooks/tracker.md#not-authorized-with-a-pull-request). Unless the opening move applies, list the line under "needs owner" with its `next`, unless that is `closed`, `wait` or `hold reason=draft`. Always list it, whatever its `next`, if the lookup finds no ticket ("no such ticket in this repository") or finds one whose `Runner` is `Codex` or `Local`.
+
+**If `move.ticket` is empty,** `move.refused` says why, and this table adds to the two paragraphs above. It holds whether or not the ticket has a row. A **stop** for a ticket means: do not launch it from Ready for Agent in this run, because the pull request may be work on it.
+
+| `move.refused` | Stop for | List under "needs owner" |
+| --- | --- | --- |
+| `several-open` | The ticket on the line | Always, whatever the lines say, drafts and `wait` included: `ENG-<n>: several open pull requests, #<a> and #<b>`, with every number in `move.pulls`, once for the ticket |
+| `ids-differ` | Every ticket that the command below prints, not only the one on the line | Always, whatever its `next`, with those tickets: `PR #<n> names ENG-<a> and ENG-<b>: name one ticket in its branch and title, or close it` |
+| `origin-unknown` | As for `ids-differ` | Always, whatever its `next` |
+| `no-ticket` | The ticket on the line, if there is one: its id is only later in the title | Always if it stops a ticket in Ready for Agent, with "names ENG-<n> only in passing". Otherwise as the paragraphs above say |
+| `open-list-unreadable`, `unreadable`, or a value not in this table | The ticket on the line. If the line has none, every ticket in Ready for Agent | Always, whatever its `next` |
+| `fork` | Nothing. Anybody can open one with any id, and must not be able to hold a ticket back | As a line with no row, and as a pull request with no ticket. It belongs to no row, so it gives none a `PR status`, unless it is the row's `pr` |
+| `nl-ticket` | Nothing: `NL-n` tickets are not in Notion | As a line with no row |
+| `not-open` | Nothing. Only a row's own `pr` is asked about once it is closed, and a filled `pr` already keeps a worker off | With that row |
+
+For `ids-differ` and `origin-unknown`, print the ids in the branch and at the start of the title. Use the ids and nothing else from either:
+
+```bash
+gh pr view <n> --json headRefName,title | jq -r '[(.headRefName | match("(?<![a-z0-9])(?:eng|nl)-[0-9]+(?![a-z0-9])"; "gi").string),
+  (.title | match("^(?:eng|nl)-[0-9]+(?![a-z0-9])"; "i").string)] | map(ascii_upcase) | unique | join(" ")'
+```
+
+If the command fails, treat the pull request as `unreadable`.
 
 **If the script fails,** no `Status` and no `PR` changes in this run. Say so in the report, with the error it printed. Launch nothing from Ready for Agent either: a pull request that somebody opened for the ticket would go unseen.
 
@@ -121,7 +143,7 @@ A line belongs to the row with its ticket id, unless that row's `pr` is another 
 It comes before everything else in this step. It is for a pull request that was opened outside the queue, by hand or by a session, and it happens once for a ticket, because it fills `PR`. It applies to an open pull request, draft or not, whose `move.ticket` has a row from the queue or from the lookup in step 3, when all of these hold:
 
 - `writer` is empty, and no worker in this session is on the ticket.
-- `blocked` is not ticked. If it is, write nothing: the move is made on the first run after the owner unticks it.
+- `blocked` is not ticked. If it is, write nothing, not even `PR status`: the move is made on the first run after the owner unticks it.
 - `pr` is empty.
 - The ticket is authorized with `Runner` `Claude`, or not authorized with `Runner` empty or `Claude`. With any other `Runner`, authorized or not, the opening move writes nothing.
 
@@ -152,7 +174,7 @@ Then the first match decides:
 | Line is `closed` | `reason=merged`: set Done. `reason=closed` (not merged): list under "needs owner" |
 | `route` is not `standard` or `deep` | List under "needs owner" and never launch ([allowed pairs](../../../docs/schema.md#dispatch-gate)). The query should have left it out |
 | `blocked` is ticked, in any status but Rework | Not answered yet: launch nothing, and list it with its `agent_status`. One exception: if `agent_status` says `PR ready, blocked:`, this skill set the flag. When the line is no longer stuck (step 5), untick it, set `agent_status` back to `claude: PR ready`, keep an `In Review at` mark, and follow the line. If it is stuck for another reason, update the reason |
-| **Ready for Agent** | Candidate. With `open_blockers` above 0, `attempts` at 3 or more, a `pr` already set, or a line for it whose `move.refused` is `several-open`, `origin-unknown`, `open-list-unreadable` or `unreadable`, list under "needs owner" instead |
+| **Ready for Agent** | Candidate. With `open_blockers` above 0, `attempts` at 3 or more, a `pr` already set, or a stop from the `move.refused` table in step 3, list under "needs owner" instead |
 | **Rework** | Line is `wait`, `verify` (except `review-errored`), or `hold` for `draft` or `transfer`: only its action in step 5. So a pushed fix is reviewed before another round starts, also when `attempts` is 3. Otherwise a candidate for a fix round, whatever the line says: the owner may have commented where it cannot see. With `attempts` at 3 or more (one build plus two fix rounds), list under "needs owner" instead |
 | **In Progress**, and `agent_status` does not say `PR ready` | Interrupted: a candidate to continue, whatever its line and `attempts` say. This includes a fix round that was cut off, because continuing it is not a new attempt |
 | **In Progress** or **In Review**, with a line | Follow the line, step 5 |
@@ -182,7 +204,7 @@ First, `PR status`, for each row that has a line, the other rows included and th
 
 - **Changed?** Compare the printed value with the row's `pr_status`, leaving out of both the backticks around the value and the `checked=` field. SQL returns the property without its code formatting. If they are the same, do not write `PR status`, however old its `checked` is. An empty property differs.
 - **Write** the printed value exactly as printed, backticks included. Never compose, shorten or correct it. It goes in the same call as any change of `Status`, `Agent blocked` or `Agent status` on that row, and alone if there is none.
-- **Never** on a row with a `writer`. Read it again right before the write, and skip the whole write if it is filled.
+- **Never** on a row with a `writer`. Read it again right before the write, and skip the whole write if it is filled. Nor on a row with `blocked` ticked and `pr` empty (step 4, The opening move).
 - **If the script fails**, or prints no value for a row's pull request, leave `PR status` as it is. Never empty it.
 
 Then `Activity`, in the same call as the write it belongs to. Follow [Activity](../../../docs/playbooks/tracker.md#activity) in `tracker.md`, with `dispatcher` as the actor of your own lines:
