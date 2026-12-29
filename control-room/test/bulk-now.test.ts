@@ -207,7 +207,8 @@ test("F46: X ticks and unticks the selected Authorize row", () => {
 })
 
 test("F46: X on a row outside Authorize does nothing", () => {
-  const view = run([ticket(9, { status: "Triage" }), ticket(1)], [press("j"), press("j"), press("x")])
+  // Authorize is listed above Triage, so J goes from ENG-1 to ENG-9.
+  const view = run([ticket(9, { status: "Triage" }), ticket(1)], [press("x"), press("j"), press("x")])
   assert.deepEqual(view.ticked, ["ENG-1"])
   const triage = run([ticket(9, { status: "Triage" })], [press("x")])
   assert.equal(triage.bar, undefined)
@@ -393,11 +394,13 @@ test("F50: during a write, Cancel, Esc, Clear, the checkboxes and X do nothing",
   assert.deepEqual(view.writes.map((w) => w.id), ["p1", "p2"])
 })
 
-test("F44, F50: a failed write is reported, also after its tickets leave the list", async () => {
-  // The report itself is BulkResult, tested in bulk.test.ts (F11).
-  const view = run(three(), [tick("ENG-1"), tick("ENG-2"), press("a"), pick(0), click(/^Authorize 2 tickets for/)], {
-    fail: { p1: "no access" },
-  })
+test("F44: a failed write on Now stops the run", async () => {
+  // The report that names it is BulkResult, tested in bulk.test.ts (F11).
+  const view = run(
+    three(),
+    [tick("ENG-1"), tick("ENG-2"), press("a"), pick(0), click(/^Authorize 2 tickets for/)],
+    { fail: { p1: "no access" } }
+  )
   await settle()
   assert.deepEqual(view.writes.map((w) => w.id), ["p1"])
 })
