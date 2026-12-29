@@ -35,7 +35,7 @@ gh pr view <n> --json body,comments --jq '
   (.body | split("\n")[] | select(test("F[0-9]+.*[0-9a-f]{40}"))),
   ([.comments[] | select((.authorAssociation | IN("OWNER","MEMBER","COLLABORATOR")) or .author.login == "github-actions")
     | .body | select(startswith("## Review:"))] | last // empty
-    | [split("\n")[] | sub("[ \t\r]+$"; "")] as $lines
+    | [split("\n")[] | sub("[\t\u000b\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+$"; "")] as $lines
     | (reduce $lines[] as $line ({inside: false, sections: 0, content: [], names: []};
         if $line == "### Findings" then .inside = true | .sections += 1
         elif $line == "### Owner risks" or $line == "### Suggestions (not blocking)" then .inside = false
