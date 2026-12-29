@@ -135,7 +135,7 @@ What would change it: not recorded.
 
 ### D20. The Notion pilot passed
 
-Decided by the owner on 2026-12-29, recorded on NL-3. Two tickets went from authorized in Notion to a merged pull request with no ticket in Linear: ENG-4, a one-line documentation ticket (#34), and ENG-6, a README change (#39). This is the pass that [D10](#d10-linear-stays-the-tracker-for-this-project-until-the-pilot-passes) and [D13](#d13-this-project-is-dispatched-from-linear-until-the-notion-pilot-passes) wait for: this project's work is authorized and dispatched from Notion from here on, and `/dispatch` may run more than one worker.
+Decided by the owner on 2026-12-29, by merging the pull request that adds this entry. The ticket is NL-3. Two tickets went from authorized in Notion to a merged pull request with no ticket in Linear: ENG-4, a one-line documentation ticket (#34), and ENG-6, a README change (#39). This is the pass that [D10](#d10-linear-stays-the-tracker-for-this-project-until-the-pilot-passes) and [D13](#d13-this-project-is-dispatched-from-linear-until-the-notion-pilot-passes) wait for: this project's work is authorized and dispatched from Notion from here on, and `/dispatch` may run more than one worker.
 
 What the two runs showed:
 
