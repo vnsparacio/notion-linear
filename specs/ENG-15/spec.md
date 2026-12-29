@@ -17,17 +17,15 @@ D1 and D2 under Decisions are decided. F6 states the behavior to build; every ot
 - **Failure states**: a write that fails (F21); tickets that cannot be loaded or read (F38 to F41).
 - **Decisions**:
 
-  **D1. Does the status strip show Merging and Watch?** **Decided: (b).** Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. Sets F6.
+  **D1. Does the status strip show Merging and Watch?** **Decided: (b).** Answered by the owner in the session, 2026-12-29. Sets F6.
   - (a) Keep the seven stages. No work. Tickets in Merging or Watch are counted nowhere in the strip. A Merging ticket still shows under Running; a Watch ticket shows nowhere in the block unless it is blocked (F2).
   - (b) Add both: Watch after Triage, Merging after In Review. Every status that is not closed is counted. The strip grows to nine cells.
   - (c) Add Merging only. Eight cells; Watch stays invisible.
-  - Why: every status that is not closed is counted.
 
-  **D2. Does Up next hide tickets that are not authorized?** **Decided: (a).** Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. Sets F30.
+  **D2. Does Up next hide tickets that are not authorized?** **Decided: (a).** Answered by the owner in the session, 2026-12-29. Sets F30.
   - (a) Keep them, labelled "Not authorized". No work. The Up next count includes tickets that will not start.
   - (b) Hide them. The list and count show only ticked tickets. An unticked Ready for Agent or Rework ticket then appears nowhere in the block, because Authorize lists only Backlog (F4).
   - (c) Hide them and list them under Authorize in Needs you. Nothing is lost, but it changes F4 and needs a decision on what the gate write does to a Rework ticket, which F18 would move to Ready for Agent.
-  - Why: Up next is the only place these tickets show.
 
 ## Design
 
