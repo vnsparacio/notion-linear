@@ -9,6 +9,8 @@ export type Tab = (typeof TABS)[number]
 
 /** Whether Now is the chosen tab. Its view does nothing while it is not. */
 export const NowSelected = createContext(false)
+/** The same for Tickets, whose confirm button writes nothing behind another tab. */
+export const TicketsSelected = createContext(false)
 
 export function TabBar({ tab, onSelect }: { tab: Tab; onSelect: (tab: Tab) => void }) {
   return (
@@ -62,7 +64,12 @@ export function TabbedView({
     <>
       <TabBar tab={tab} onSelect={onSelect} />
       {panel("Now", <NowSelected.Provider value={tab === "Now"}>{now}</NowSelected.Provider>)}
-      {panel("Tickets", ready && tickets)}
+      {panel(
+        "Tickets",
+        <TicketsSelected.Provider value={tab === "Tickets"}>
+          {ready && tickets}
+        </TicketsSelected.Provider>
+      )}
       {panel(
         "Waves",
         ready && (
