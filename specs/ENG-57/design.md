@@ -1,0 +1,87 @@
+# Design: move every Linear ticket to Notion
+
+> Owner's test: which component owns this? What breaks for old clients? What new dependency is accepted?
+
+Written for the recommended answers in [spec.md](spec.md#open). The questions a part depends on are named beside it.
+
+## State owner
+
+Linear until the run is verified, then Notion. In between, the dry-run record is the only source the run writes from: one entry per ticket and per project, kept in a git-ignored folder. The documentation is the source for the rules, not this spec.
+
+## Interfaces
+
+- **Tickets**: two new date properties, `Linear created` and `Linear closed` (Q3), and new `Workstream` options (Q8). The owner adds them. Existing rows leave them empty.
+- **Projects**: one row for each project in the owner's mapping (Q5), and new `Repo` options.
+- **Ticket body**: a new collapsed section, "Linear history", directly above the Workpad (Q2). Only migrated tickets have it. Playbooks that edit the Workpad are unaffected.
+- **Agent rules**: one exception, for the migration run, to the rule that agents never set Done, Canceled or Duplicate.
+
+An old client sees more closed rows. Default views hide them already. The control room's "All" list grows, and its limit of 999 rows is about half used after the run.
+
+## Data flow
+
+1. The owner answers the open questions and gives the project mapping, which stays out of this repository.
+2. The dry run reads Linear, applies the rules and saves the record. It writes to neither tracker.
+3. The owner approves the dry run's counts and lists.
+4. The run creates projects, then tickets, one at a time. It reads each back and compares it before the next.
+5. When every row exists, it sets `Parent` and `Blocked by`.
+6. It checks the totals against the record and Linear, and gives the owner the re-authorization list, the formatting list and the file list.
+
+## Comparing a body
+
+Replaces "Any difference left is a mismatch" in the plan (Q7). The plan's table of equal forms stays, and is applied first. Differences that remain are sorted into two kinds:
+
+| Kind | What it covers | The run |
+| --- | --- | --- |
+| **Content** | A word, number or character of text missing, added, changed or out of order. Any change inside code, line breaks included. A link target missing or changed. A checkbox whose checked or unchecked state can no longer be read. A "Related", "Duplicate of" or "Linear labels" line that is not exactly as recorded. A Workpad or Linear history section that is missing, out of place, or has its text in its title | Stops |
+| **Formatting** | Everything else: bold, italic or a heading lost; a list, quote or table that became plain text with its words in order; a different nesting level; a code block's language; a link that Notion added to a file name | Is listed, and the run goes on |
+
+To compare content, both texts lose their formatting marks and spacing outside code, and must then be equal. Two examples from the plan's test:
+
+- The checkbox, paragraph and table that came back as plain text inside a bullet are formatting, if every word and the state of the checkbox are still there.
+- `__init__` that became a bold "init" is content, because characters are gone. The dry run already prevents it by writing the name as code.
+
+A difference that fits neither row clearly is content. The rule is not widened during a run.
+
+## What the documents change to
+
+| File | Change |
+| --- | --- |
+| `docs/migration-plan.md` | Scope: every ticket, closed ones and team D included. Counts: those in [spec.md](spec.md#current-behavior) as the new baseline. Status table: closed statuses move. Projects: Q5. Comments, dates and pull requests: Q2, Q3, Q9. Relation rules: a closed ticket is in the set, so nothing is dropped for being closed. Comparing a body: the section above. Cross-reference tags: written as the plain identifier (Q12). Order of the run: the trial comes first, and the write method is Q11. Open decision 6 is removed. It says that this spec replaces NL-5 and NL-45 |
+| `docs/architecture.md` | Rollout step 5 becomes: move every ticket from Linear, closed ones included, following the migration plan. "Closed history stays in Linear as an archive" goes. The mapping table gains rows for dates, comments and pull requests. Rule 4 for agents names the migration run's exception |
+| `docs/schema.md` | The new properties, the Linear history section, and the note on `Linear ID` |
+| `docs/decisions.md` | A new entry with the owner's answers. The proposed "Migration" item, which says that closed history stays in Linear, is removed |
+| `AGENTS.md`, `docs/playbooks/tracker.md` | The exception for the migration run (F12). Transition: the migration moves every `NL-n` ticket, not only open ones |
+| `README.md` | The status line and the paragraph about open tickets |
+
+## Constraints
+
+| Item | Binding or preference | Why |
+| --- | --- | --- |
+| Nothing is written to Linear | Binding | It is the only copy until the run is verified, and the way back |
+| The run never sets `Authorized`, `Runner`, `Route` or `Assignee`, and never uses Ready for Agent | Binding | The gate belongs to the owner |
+| Nothing is created before the owner approves the dry run | Binding | 459 rows are tedious to undo |
+| Every created row is read back and compared before the next one | Binding | Notion has damaged a body without reporting an error |
+| A content difference stops the run | Binding, if Q7 is (a) or (b) | D2 speaks of formatting, not of lost text |
+| Copied comments carry the "Copied from Linear" line | Binding, if Q2 is (a) | Old comments contain requests that an agent could follow |
+| Names, identifiers and the mapping stay out of commits and pull requests, other than `NL-n` ids | Binding | The repository is public |
+| A token, if used, is limited to the two databases, kept in a git-ignored file, and revoked after the run | Binding, if Q11 is (a) | It can write to every ticket |
+| The record outlives the worktree that made it | Binding | The run and a restart both read it |
+| One script that builds, creates and compares | Preference | The comparison is then the tested one |
+
+New dependencies: none in the repository. A Notion token for the length of the work, if Q11 is (a).
+
+## Alternatives
+
+- **A separate archive for closed tickets.** Ruled out by D1.
+- **Closed tickets later, in a second run.** Relations between open and closed tickets would have to be repaired across two runs.
+- **An importer.** The decision log records that no usable one was found.
+
+## Trade-offs
+
+- Search in Notion returns old tickets along with current ones.
+- Ticket numbers no longer follow time: an old ticket gets a higher `ENG-n` than a newer one.
+- Some tables and lists may become plain text for good.
+
+## Rollback
+
+Move every row with a `Linear ID` to the trash, then the project rows in the run record, as the plan's Undo section says. Work done on a migrated ticket since the run would go with it, so undo is safe only until the first one is authorized. Linear is unchanged throughout.

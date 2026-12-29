@@ -1,0 +1,60 @@
+# Plan: move every Linear ticket to Notion
+
+> Owner's test: can each step be reversed? Which tickets may run together? Which choices may the worker make?
+
+## Work order
+
+Tickets are created only after this spec is merged, and only for steps whose questions are answered. Each step ends with something the owner reads before the next is authorized.
+
+| Step | Ticket to create | Requirements | Can run alongside | How to reverse it |
+| --- | --- | --- | --- | --- |
+| 1 | Revise the migration plan and the documents that depend on it | F9, F12, F18, F20 | none | Revert the pull request |
+| 2 | Build the script and try it on throwaway rows | F10, F11, F13, F14, F19 | none | Trash the trial rows |
+| 3 | Dry run: count, build the record, report | F15, F17 | none | Delete the record |
+| 4 | Run and verify | F1 to F8, F16 | none; dispatchers for both trackers are stopped | [Rollback](design.md#rollback) |
+
+F18 holds for every step. If Q11 is (b), step 2 has no write script, but still has the comparison and its tests.
+
+**Between the steps, the owner:**
+
+- before step 2: adds the two date properties, and creates the token if Q11 is (a);
+- before step 3: gives the project mapping, with the repository of each project, and cancels NL-5 and NL-45 in Linear if Q12 is (a);
+- before step 4: approves the dry run, and adds the `Repo` and `Workstream` options;
+- after step 4: works through the re-authorization list, and revokes the token.
+
+## Write boundaries
+
+- Step 1: the files in [design.md](design.md#what-the-documents-change-to), nothing else.
+- Step 2: one new script and its tests under `scripts/`; the result of the trial in `docs/migration-plan.md`; trial rows in Tickets.
+- Steps 3 and 4: no committed file except counts in `docs/migration-plan.md` and the README status line. Step 4 writes to Tickets and Projects.
+- Off limits throughout: Linear, `control-room/`, native `ENG-n` tickets, and ticket pages outside the two databases.
+
+## Dependencies
+
+- Every open question in [spec.md](spec.md#open) before step 1, because step 1 writes the answers down.
+- The control room's project filter is not needed first, but 459 more rows make it more pressing.
+
+## Preferred method
+
+The worker may choose the script's language and layout, the form of the record, and the size of the final sample. The worker may not change anything marked binding in [design.md](design.md#constraints).
+
+## Risk
+
+| Risk | How likely, and how it shows | Accepted by the owner? |
+| --- | --- | --- |
+| Some formatting is lost for good | Likely. It is on the formatting list | Asked: D2 covers "a little" |
+| The write method does not hold for long bodies | Unknown. The trial shows it | No: step 3 waits for the trial |
+| An agent acts on an old comment | Low. The section says it is a record | Asked |
+| `PR` on a migrated row starts something in Notion's GitHub connection | Unknown. The trial sets one | No: Q9 falls back to (b) |
+| Linear changes between the dry run and the run | Low while nobody edits it. F16 and the final counts show it | Asked |
+
+## Validation commands
+
+- `node --test scripts/test/*.test.mjs` passes.
+- `node scripts/check-links.mjs` reports no broken link.
+- The ID search in `AGENTS.md`, Definition of done, finds nothing.
+- `git grep -n -i "closed history"` finds only decision log entries that say it no longer holds.
+
+## Release plan
+
+Steps 1 to 4 in order. After step 4 the owner opens one migrated project and reads a few closed tickets. Linear is kept as it is until the owner says otherwise.
