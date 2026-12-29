@@ -1,0 +1,17 @@
+{
+  "results": [
+    {"id":1,"authorized":"__YES__","status":"Done","route":"standard","runner":"Claude","type":"Feature","project":"A","attempts":1,"pr":"https://github.com/example/app/pull/1","activity":"2026-12-23T08:00Z | owner account | gate | Authorized: yes, Claude / standard\n2026-12-23T20:00Z | dispatcher | pr | PR #1 merged","updated":"2026-12-23T20:00:00Z"},
+    {"id":2,"authorized":"__YES__","status":"Done","route":"standard","runner":"Claude","type":"Bug","project":"A","attempts":2,"pr":"https://github.com/example/app/pull/2","activity":null},
+    {"id":3,"authorized":"__YES__","status":"Done","route":"deep","runner":"Claude","type":"Feature","project":"A","attempts":3,"pr":"https://github.com/example/app/pull/3","activity":"2026-12-27T18:30Z | owner account | gate | Authorized: yes, Claude / standard\n2026-12-27T23:30Z | owner account | gate | Authorized: yes, Claude / standard"},
+    {"id":4,"authorized":"__YES__","status":"Done","route":"deep","runner":"Claude","type":"Bug","project":"A","attempts":4,"pr":"https://github.com/example/app/pull/4","activity":null},
+    {"id":5,"authorized":"__YES__","status":"Canceled","route":"standard","runner":"Claude","type":"Feature","project":"A","attempts":1,"pr":null,"activity":null},
+    {"id":6,"authorized":"__YES__","status":"In Progress","route":"deep","runner":"Claude","type":"Feature","project":"A","attempts":1,"pr":null,"activity":null},
+    {"id":7,"authorized":"__YES__","status":"Done","route":"standard","runner":"Claude","type":"Bug","project":"A","attempts":1,"pr":"https://github.com/example/app/pull/7","activity":null},
+    {"id":8,"authorized":"__NO__","status":"Done","route":"standard","runner":"Claude","type":"Feature","project":"A","attempts":1,"pr":"https://github.com/example/app/pull/8","activity":null,"linear_id":"NL-1"},
+    {"id":9,"authorized":"__YES__","status":"Done","route":"standard","runner":"Claude","type":"Feature","project":"A","attempts":1,"pr":"https://github.com/example/app/pull/9","activity":null,"linear_id":"NL-2"},
+    {"id":10,"authorized":"__NO__","status":"Done","route":"deep","runner":"Claude","type":"Bug","project":"A","attempts":1,"pr":"https://github.com/example/app/pull/10","activity":null},
+    {"id":11,"authorized":"__YES__","status":"Duplicate","route":"standard","runner":"Claude","type":"Bug","project":"A","attempts":1,"pr":null,"activity":null},
+    {"id":12,"authorized":"__YES__","status":"In Review","route":"standard","runner":"Claude","type":"Bug","project":"A","attempts":1,"pr":"https://github.com/example/app/pull/12","activity":"2026-12-29T00:00Z | owner account | gate | Authorized: yes, Claude / standard"}
+  ],
+  "has_more": false
+}

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stands in for `gh pr list` in the tests of scripts/insights.mjs.
+[ -n "$GH_FIXTURE" ] || { echo 'gh: not logged in' >&2; exit 1; }
+cat "$GH_FIXTURE"
