@@ -1,7 +1,10 @@
 // Guards for .github/workflows/claude.yml. There is no YAML parser without
 // dependencies, so these assert on the workflow text.
 import assert from 'node:assert';
-import { readFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -128,6 +131,59 @@ test('review can run the ID check from AGENTS.md, on the checkout and on the hea
   for (const command of [ID_CHECK, onHead]) {
     assert.ok(allow.includes(`Bash(${command})`), command);
     assert.ok(prompt.includes(command), `prompt: ${command}`);
+  }
+});
+
+// The command is quoted by the shell, claude_args and YAML, and the CLI ends a rule in its list at
+// the first `)`: a pattern with parentheses becomes several broken rules.
+test('the ID check has nothing that expands, splits a rule or ends it early', () => {
+  assert.doesNotMatch(ID_CHECK, /[$()"*,;&|<>`\n]/);
+  assert.match(ID_CHECK, / -- \. ':!config\/notion\.example\.json'$/);
+});
+
+test('the ID check reports the same lines as the leaks job in CI', () => {
+  // The IDs are built here: this repository must not contain a string of that shape.
+  const hex = (n) => '0123456789abcdef'.repeat(4).slice(0, n);
+  const HEX = (n) => hex(n).toUpperCase();
+  const dashed = [8, 4, 4, 4, 12].map(hex).join('-');
+  const forms = (id) => [id, `${id} end`, `start ${id} end`, `start ${id}`, `g${id}g`, `_${id}_`, `-${id}-`,
+    `é${id}é`, `/${id}?v=1`, `"${id}"`];
+  const hits = [hex(32), HEX(32), hex(16) + HEX(16), dashed, dashed.toUpperCase()].flatMap(forms)
+    .concat(`${hex(40)} ${hex(32)}`, `${hex(32)} ${hex(33)}`, `a${dashed}a`);
+  const misses = [hex(31), HEX(31), hex(33), HEX(33), hex(40), HEX(40), hex(64), dashed.slice(0, -1),
+    dashed.slice(1), [8, 4, 4].map(hex).join('-'), `${hex(8)}-${hex(4)}-`].flatMap(forms)
+    .concat(`${hex(31)}g`, `${hex(16)} ${hex(16)}`, '');
+  const lines = [...hits, ...misses];
+
+  const ci = read('.github/workflows/ci.yml');
+  const leaks = ci.slice(ci.indexOf('\n  leaks:\n'), ci.indexOf('\n  links:\n'));
+  const script = leaks.slice(leaks.indexOf('run: |\n') + 7).replace(/^ {10}/gm, '');
+  assert.match(script, /git grep/);
+
+  const dir = mkdtempSync(join(tmpdir(), 'id-check-'));
+  try {
+    const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' });
+    const bash = (command) => spawnSync('bash', ['-e', '-c', command], { cwd: dir, encoding: 'utf8' });
+    const reported = (output, prefix = '') => output.split('\n')
+      .filter((line) => line.startsWith(`${prefix}cases.txt:`))
+      .map((line) => Number(line.slice(prefix.length).split(':')[1]));
+    git('init', '-q');
+    mkdirSync(join(dir, 'config'));
+    writeFileSync(join(dir, 'config/notion.example.json'), `${hex(32)}\n`);
+    writeFileSync(join(dir, 'cases.txt'), 'nothing here\n');
+    git('add', '.');
+    assert.deepStrictEqual([bash(ID_CHECK).status, bash(ID_CHECK).stdout], [1, ''], 'the example file is excluded');
+
+    writeFileSync(join(dir, 'cases.txt'), `${lines.join('\n')}\n`);
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'cases');
+    const head = git('rev-parse', 'HEAD').trim();
+    const expected = hits.map((_, i) => i + 1);
+    assert.deepStrictEqual(reported(bash(script).stdout), expected, 'leaks job');
+    assert.deepStrictEqual(reported(bash(ID_CHECK).stdout), expected, 'AGENTS.md');
+    assert.deepStrictEqual(reported(bash(ID_CHECK.replace(' -- ', ` ${head} -- `)).stdout, `${head}:`), expected, 'on a commit');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 

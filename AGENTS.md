@@ -22,6 +22,7 @@ docs/schema.md         every property, formula and view
 docs/workflow.md       statuses, gates, handoff, parallel work
 docs/playbooks/        step-by-step procedures; tracker.md holds the Notion operations
 docs/decisions.md      decision log
+docs/migration-plan.md plan for moving open Linear tickets to Notion
 docs/symphony-notion-adapter.md   the Symphony adapter profile
 specs/                 spec templates (specs/_template/) and a worked example (specs/_example/)
 scripts/pr-status.mjs  one status line per open pull request: checks, risk, review policy, next step
@@ -44,7 +45,7 @@ There is no app here. A change is done when:
 
 1. Every acceptance check on the ticket has been run or observed, and the result is in the Workpad.
 2. A playbook or skill change has been exercised against real Notion rows, with the calls that were made listed in the PR.
-3. `git grep -nE "[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-" -- . ':!config/notion.example.json'` finds no Notion ID.
+3. `git grep -niP -e '\b[0-9a-f]{32}\b' -e '\b[0-9a-f]{32}[^0-9a-f]' -e '[^0-9a-f][0-9a-f]{32}\b' -e '[^0-9a-f][0-9a-f]{32}[^0-9a-f]' -e '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' -- . ':!config/notion.example.json'` finds no Notion ID.
 
 ## Workflow rules
 

@@ -47,8 +47,8 @@ Known gap: ticket pages still appear in Notion search and Recents.
 | Issue | Row in Tickets |
 | Workflow statuses | One `Status` property shared by all projects |
 | Owner-only execution label | `Authorized` checkbox |
-| Agent system (label per system) | `Runner` select: Claude or Codex |
-| Route label group | `Route` select: standard or deep |
+| Agent system (label per system) | `Runner` select: Claude, Codex or Local |
+| Route label group | `Route` select: standard, deep, pi or swift. It must [pair with `Runner`](schema.md#dispatch-gate) |
 | Workstream label group | `Workstream` select |
 | Type labels | `Type` select |
 | Source labels | `Source` select |
@@ -89,22 +89,22 @@ Triage / Watch ─► Backlog ─► Ready for Agent ─► In Progress ─► I
 A ticket may be started when all of these hold:
 
 - `Authorized` is ticked
-- `Runner` and `Route` are both set
+- `Runner` and `Route` are an [allowed pair](schema.md#dispatch-gate), not merely both set
 - every `Blocked by` ticket is Done, Canceled or Duplicate, while the ticket is waiting in Ready for Agent
 
-The `Dispatchable` formula computes this once, in the database. Dispatchers read it rather than re-deriving it, so the Claude dispatcher and the Symphony adapter cannot drift apart.
+The `Dispatchable` formula computes this in the database, and the Symphony adapter is specified to read it there. Agents on the Notion connector, `/dispatch` included, cannot read formula values. They use the [queue query](playbooks/tracker.md#queue), which repeats the rule, so a change to the formula needs the same change in the query.
 
 ## How the commands map
 
 | Command | Linear today | Notion |
 |---|---|---|
 | `/decompose` | Create issues in Backlog with blockers and a suggested route | Create rows in Tickets from the Ticket template: Status Backlog, `Authorized` unticked, `Project`, `Type`, `Route`, `Workstream`, `Blocked by` |
-| `/dispatch` | Query Ready for Agent and Rework with one route label and no open blockers | Query the Dispatch queue view with `Runner` = Claude, skip rows where `Dispatchable` is false, launch workers up to the cap |
+| `/dispatch` | Query Ready for Agent and Rework with one route label and no open blockers | Run the [queue query](playbooks/tracker.md#queue) with `Runner` = Claude, leave rows with a `Writer` alone, launch workers up to the cap |
 | `/dispatch` shepherding | Move a finished ticket to In Review | Set `Status` to In Review; `scripts/pr-status.mjs` is unchanged because it reads GitHub |
-| `/work-ticket` | Move to In Progress, comment the plan, branch with the ticket id | Set `Status` to In Progress, write the plan in the Workpad, set `Branch`, `PR`, `Agent status`, increment `Attempts` |
+| `/work-ticket` | Move to In Progress, comment the plan, branch with the ticket id | [Claim](playbooks/tracker.md#claim) the ticket (`Writer`, `Claim generation`), set `Status` to In Progress, write the plan in the Workpad, set `Branch`, `PR`, `Agent status`, increment `Attempts`, release the claim at hand-off |
 | `/address-review` | One fix round from PR threads | Unchanged except status and Workpad updates go to Notion |
 | Blocked worker | Comment and stop | Tick `Agent blocked`, write the reason in `Agent status` and the Workpad, stop |
-| Codex via Symphony | Symphony polls Linear | Symphony polls the Tickets data source through a Notion tracker adapter ([profile](symphony-notion-adapter.md)) |
+| Codex via Symphony | Symphony polls Linear | Symphony polls the Tickets data source through a Notion tracker adapter ([profile and status](symphony-notion-adapter.md)). Not yet run against a live Notion |
 
 Branch and PR naming keep the ticket id (`eng-12-short-title`, `ENG-12: ...`), which is also what Notion's GitHub linking keys on.
 
@@ -121,5 +121,5 @@ These were found while building and need a manual step or a different path:
 1. Skeleton in Notion. Done.
 2. Manual steps in the Notion app: add the `Dispatchable` filter to the Dispatch queue view, connect GitHub and add the pull requests property.
 3. Port the Claude Code skills and run one small project end to end.
-4. Build the Symphony adapter and pass the smoke test.
-5. Move open tickets from Linear. Closed history stays in Linear as an archive.
+4. Symphony adapter: built on the owner's fork, tested against stubs only. Still to do: a run against a live Notion and the smoke test.
+5. Move open tickets from Linear, following the [migration plan](migration-plan.md). Closed history stays in Linear as an archive.

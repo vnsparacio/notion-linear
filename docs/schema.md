@@ -76,7 +76,7 @@ Blockers only gate a ticket that is waiting to start. A ticket already in progre
 | PR | URL | Fallback until the GitHub pull requests property is connected |
 | Created, Updated | Created time, last edited time | |
 
-`Writer` and `Claim generation` are not used yet. No playbook sets or checks them, so they do not stop a second writer. The claim procedure is NL-17.
+`Writer` and `Claim generation` hold the claim that a run makes before it writes to a ticket. The procedure is [Claim](playbooks/tracker.md#claim) in `tracker.md`. It is a convention that agents check: Notion does not enforce it.
 
 ### Ticket body
 

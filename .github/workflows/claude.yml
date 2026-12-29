@@ -105,8 +105,8 @@ jobs:
               head commit. The action puts the base branch's AGENTS.md, CLAUDE.md and .claude
               in the checkout, so only the second one sees the pull request's copies. Only
               these exact commands are sure to be allowed:
-              git grep -nE "[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-" -- . ':!config/notion.example.json'
-              git grep -nE "[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-" ${{ github.event.pull_request.head.sha }} -- . ':!config/notion.example.json'
+              git grep -niP -e '\b[0-9a-f]{32}\b' -e '\b[0-9a-f]{32}[^0-9a-f]' -e '[^0-9a-f][0-9a-f]{32}\b' -e '[^0-9a-f][0-9a-f]{32}[^0-9a-f]' -e '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' -- . ':!config/notion.example.json'
+              git grep -niP -e '\b[0-9a-f]{32}\b' -e '\b[0-9a-f]{32}[^0-9a-f]' -e '[^0-9a-f][0-9a-f]{32}\b' -e '[^0-9a-f][0-9a-f]{32}[^0-9a-f]' -e '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' ${{ github.event.pull_request.head.sha }} -- . ':!config/notion.example.json'
               Look for tokens, email addresses and personal page names in the diff too. Name
               the file and line, never repeat the value.
 
@@ -145,7 +145,7 @@ jobs:
             --max-turns 30
             --permission-mode default
             --setting-sources user
-            --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment ${{ github.event.pull_request.number }} --body:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git grep -nE \"[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-\" -- . ':!config/notion.example.json'),Bash(git grep -nE \"[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-\" ${{ github.event.pull_request.head.sha }} -- . ':!config/notion.example.json'),mcp__github_inline_comment__create_inline_comment"
+            --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment ${{ github.event.pull_request.number }} --body:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git grep -niP -e '\\b[0-9a-f]{32}\\b' -e '\\b[0-9a-f]{32}[^0-9a-f]' -e '[^0-9a-f][0-9a-f]{32}\\b' -e '[^0-9a-f][0-9a-f]{32}[^0-9a-f]' -e '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' -- . ':!config/notion.example.json'),Bash(git grep -niP -e '\\b[0-9a-f]{32}\\b' -e '\\b[0-9a-f]{32}[^0-9a-f]' -e '[^0-9a-f][0-9a-f]{32}\\b' -e '[^0-9a-f][0-9a-f]{32}[^0-9a-f]' -e '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' ${{ github.event.pull_request.head.sha }} -- . ':!config/notion.example.json'),mcp__github_inline_comment__create_inline_comment"
             --disallowedTools "Bash(gh pr comment *--edit-last*),Bash(gh pr comment *--delete-last*),Bash(gh pr comment *--attach*),Bash(gh pr comment *--repo*),Bash(gh pr comment * -R*)"
 
   mention:
