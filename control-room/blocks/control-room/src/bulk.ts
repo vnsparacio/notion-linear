@@ -1,6 +1,6 @@
 // Pure rules for authorizing several tickets at once (specs/ENG-18, F8 to F11).
 // No Notion or React imports, so they can be tested with plain node.
-import { gateWrite, routesFor, RUNNERS, type GateWrite, type Ticket } from "./model"
+import { allowedPair, gateWrite, routesFor, RUNNERS, type GateWrite, type Ticket } from "./model"
 
 export type Pair = { runner: string; route: string }
 
@@ -21,6 +21,28 @@ export function keepSelected(selected: ReadonlySet<string>, listed: Ticket[]) {
   const can = new Set(listed.filter(selectable).map((t) => t.id))
   const kept = [...selected].filter((id) => can.has(id))
   return kept.length === selected.size ? selected : new Set(kept)
+}
+
+/** Two or more ticked rows are authorized together (specs/ENG-15, F47, F49). */
+export const BULK_MIN = 2
+
+/**
+ * The pair the Now view's panel opens on (specs/ENG-15, F48): every ticket has
+ * the same recommendation, none has another Route, and it pairs with the Runner
+ * they all have, or with Claude when none has one. Otherwise nothing.
+ */
+export function recommendedPair(tickets: Ticket[]): Pair | null {
+  const [first] = tickets
+  if (!first) return null
+  const route = first.recommendedRoute
+  const runner = first.runner || "Claude"
+  const shared = tickets.every(
+    (t) =>
+      t.recommendedRoute === route &&
+      t.runner === first.runner &&
+      (t.route === "" || t.route === route)
+  )
+  return shared && allowedPair(runner, route) ? { runner, route } : null
 }
 
 export type Store = {
@@ -47,9 +69,31 @@ export type BulkState = {
 }
 
 /** One bulk authorize at a time, with the state the screen shows. */
+/** Held while a run writes. Runs that share one never write at the same time. */
+export class BulkLock {
+  held = false
+  private listeners = new Set<() => void>()
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener)
+    return () => {
+      this.listeners.delete(listener)
+    }
+  }
+
+  snapshot = () => this.held
+
+  set(held: boolean) {
+    this.held = held
+    for (const listener of this.listeners) listener()
+  }
+}
+
 export class BulkRun {
   state: BulkState = { writing: null, report: null }
   private listeners = new Set<() => void>()
+
+  constructor(readonly lock = new BulkLock()) {}
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener)
@@ -72,11 +116,13 @@ export class BulkRun {
   /**
    * Writes the gate for each ticket in turn and stops at the first failure.
    * Nothing is undone. Returns null, having written nothing, if a run is under
-   * way. Throws, having written nothing, for a pair the gate does not allow.
+   * way, this one or another that shares its lock. Throws, having written nothing, for a pair the gate does not allow.
    */
   async start(tickets: Ticket[], pair: Pair, store: Store): Promise<BulkReport | null> {
-    if (this.state.writing) return null
+    if (this.state.writing || this.lock.held) return null
     const write = gateWrite(pair.runner, pair.route)
+    // Taken before the first await, so no other run can start in between.
+    this.lock.set(true)
     this.set({ writing: tickets, report: null })
     const report: BulkReport = {
       written: [],
@@ -109,6 +155,7 @@ export class BulkRun {
         break
       }
     }
+    this.lock.set(false)
     this.set({ writing: null, report })
     return report
   }

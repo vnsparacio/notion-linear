@@ -4,6 +4,8 @@
 import { openExternalUrl, openPage } from "@notionhq/custom-blocks/navigation"
 import type { NotionPage } from "@notionhq/custom-blocks/pages"
 import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
+import { BULK_MIN, keepSelected, recommendedPair } from "./bulk"
+import { BulkBar, useBulk } from "./BulkAuthorize"
 import {
   ago,
   gateRoute,
@@ -68,8 +70,54 @@ export function ControlRoom({
 
   const current = rows.find((r) => r.ticket.id === selected) ?? rows[0] ?? null
 
+  // Ticked Authorize rows (specs/ENG-15, F44 to F50). A ticket that stops
+  // being eligible is unticked for good.
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
+  const kept = keepSelected(ticked, tickets)
+  if (kept !== ticked) setTicked(kept)
+  const bulk = useBulk({
+    listed: queue.authorize,
+    selected: kept,
+    pages,
+    readOnly,
+    tabSelected: selectedTab,
+    preselect: recommendedPair,
+    name: "bulk-pair-now",
+    // Keys reach the view only while it has focus.
+    onLeave: () => rootRef.current?.focus(),
+    onDone: (ids) => setTicked((old) => new Set([...old].filter((id) => !ids.includes(id)))),
+  })
+  // One way to write at a time: from two ticks on, and while their writes run,
+  // there is no single gate (D11).
+  const several = bulk.writing || kept.size >= BULK_MIN
+  if (several && gate) setGate(null)
+  if (!several && bulk.isOpen) bulk.cancel()
+  // A single write under way must not be joined by a bulk one.
+  const tickLocked = readOnly || busy !== null || bulk.writing
+
+  function toggle(id: string) {
+    if (tickLocked || !selectedTab) return
+    const next = new Set(kept)
+    if (!next.delete(id)) next.add(id)
+    setTicked(next)
+  }
+
+  function openBulk() {
+    // An open panel keeps the pair the owner chose.
+    if (!bulk.isOpen && busy === null) bulk.open()
+    rootRef.current?.focus()
+  }
+
+  function clearTicks() {
+    if (tickLocked || !selectedTab) return
+    setTicked(new Set())
+    bulk.cancel()
+    rootRef.current?.focus()
+  }
+
   function openGate(t: Ticket) {
     if (readOnly) return
+    if (several) return openBulk()
     const runner = RUNNERS.includes(t.runner) ? t.runner : RUNNERS[0]
     const route = gateRoute(runner, t.route, t.recommendedRoute)
     setSelected(t.id)
@@ -110,7 +158,7 @@ export function ControlRoom({
   }
 
   function primary(row: Row) {
-    if (row.kind === "authorize") return authorize(row.ticket)
+    if (row.kind === "authorize") return several ? openBulk() : authorize(row.ticket)
     if (row.kind === "merge") return openPr(row.ticket)
     return peek(row.ticket)
   }
@@ -125,6 +173,8 @@ export function ControlRoom({
     const target = event.target as HTMLElement
     if (target.closest("button, a, input, select, textarea") && event.key !== "Escape") return
     if (event.key === "Escape") {
+      if (bulk.writing) return
+      bulk.cancel()
       setGate(null)
       rootRef.current?.focus()
       return
@@ -142,6 +192,7 @@ export function ControlRoom({
     else if (event.key === "Enter") void primary(current)
     else if (event.key === " ") void peek(current.ticket)
     else if (key === "a" && current.kind === "authorize") openGate(current.ticket)
+    else if (key === "x" && current.kind === "authorize") toggle(current.ticket.id)
     else if (current.kind === "triage" && "1234".includes(event.key))
       void write(current.ticket, statusProperty(TRIAGE_MOVES[Number(event.key) - 1]))
     else return
@@ -172,30 +223,75 @@ export function ControlRoom({
             <span className="count">{queueLength(queue)}</span>
             <p className="keys" aria-hidden="true">
               <kbd>J</kbd> <kbd>K</kbd> move · <kbd>↵</kbd> act · <kbd>Space</kbd> peek ·{" "}
-              <kbd>A</kbd> authorize · <kbd>1</kbd>–<kbd>4</kbd> triage
+              <kbd>A</kbd> authorize · <kbd>X</kbd> tick · <kbd>1</kbd>–<kbd>4</kbd> triage
             </p>
           </header>
 
           {rows.length === 0 && <p className="note">Nothing is waiting on you.</p>}
 
-          {SECTIONS.map(({ kind, title, hint }) =>
-            queue[kind].length === 0 ? null : (
+          {SECTIONS.map(({ kind, title, hint }) => {
+            // The bulk panel and its result outlast the rows they are about.
+            const tools =
+              kind === "authorize" && (kept.size >= BULK_MIN || bulk.panel || bulk.result)
+            if (queue[kind].length === 0 && !tools) return null
+            return (
               <div className="group" key={kind}>
-                <h3 className={kind}>
-                  {title} <small>{hint}</small>
-                </h3>
+                {queue[kind].length > 0 && (
+                  <h3 className={kind}>
+                    {title} <small>{hint}</small>
+                  </h3>
+                )}
+                {tools && (
+                  <>
+                    {kept.size >= BULK_MIN && (
+                      <BulkBar
+                        count={kept.size}
+                        label={`Authorize ${kept.size}`}
+                        disabled={tickLocked}
+                        onOpen={openBulk}
+                        clearDisabled={tickLocked}
+                        onClear={clearTicks}
+                      />
+                    )}
+                    {bulk.panel}
+                    {bulk.result}
+                  </>
+                )}
                 <ul>
                   {queue[kind].map((t) => {
                     const blockers = openBlockers(t, byId)
                     const open = gate?.id === t.id
+                    const isTicked = kind === "authorize" && kept.has(t.id)
                     return (
                       <li
                         key={t.id}
-                        className={current?.ticket.id === t.id ? "row selected" : "row"}
+                        className={[
+                          "row",
+                          current?.ticket.id === t.id && "selected",
+                          isTicked && "ticked",
+                        ]
+                          .filter(Boolean)
+                          .join(" ")}
                         aria-busy={busy === t.id}
                         onClick={() => setSelected(t.id)}
                       >
                         <div className="line">
+                          {kind === "authorize" && (
+                            // The label is the touch target. Focus goes back to
+                            // the view, since its keys ignore a field.
+                            <label className="tick" onClick={() => rootRef.current?.focus()}>
+                              <input
+                                type="checkbox"
+                                aria-label={`Select ${t.key || t.title || "Untitled"}`}
+                                checked={isTicked}
+                                disabled={tickLocked}
+                                onChange={() => {
+                                  toggle(t.id)
+                                  rootRef.current?.focus()
+                                }}
+                              />
+                            </label>
+                          )}
                           <span className="key">{t.key}</span>
                           <button className="title" onClick={() => void peek(t)}>
                             {t.title || "Untitled"}
@@ -227,7 +323,7 @@ export function ControlRoom({
                               {t.pr ? "Open PR to merge" : "Open ticket"}
                             </button>
                           )}
-                          {kind === "authorize" && !open && (
+                          {kind === "authorize" && !open && !several && (
                             <button
                               className="act primary"
                               disabled={readOnly}
@@ -309,7 +405,7 @@ export function ControlRoom({
                 </ul>
               </div>
             )
-          )}
+          })}
         </section>
 
         <aside>

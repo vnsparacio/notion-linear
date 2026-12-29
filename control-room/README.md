@@ -28,6 +28,13 @@ repository.
   `blocks/control-room/src/waves.ts`.
 - **Reads** every ticket through one live query (at most 999 rows) and joins
   `Blocked by` in the browser.
+- **Bulk authorize on Now:** tick two or more Authorize rows. The bar offers
+  "Authorize N", and the panel is the Tickets tab's, with one difference: it
+  opens on the recommended route when every ticked ticket shares it, none has
+  another `Route`, and it pairs with the Runner they all have, or with Claude
+  when none has one. From two ticks, the single gate is closed.
+  Only one bulk authorize writes at a time: while one view's run writes, the
+  other view's confirm button is disabled.
 - **Authorize** writes `Authorized`, `Runner`, `Route` and `Status` (Ready for
   Agent) in one update, and offers only the pairs in `docs/schema.md`.
 - **Triage** writes `Status` (Backlog, Watch, Duplicate or Canceled).
@@ -49,11 +56,12 @@ unless the Now tab is chosen.
 | Key | Action |
 | --- | --- |
 | `J` / `K`, arrows | Move through the queue |
-| `Enter` | The row's action: open the gate, open the PR, or open the ticket |
+| `Enter` | The row's action: open the gate (the bulk panel with two or more ticked), open the PR, or open the ticket |
 | `Space` | Open the ticket in a side peek |
-| `A` | Open the gate on an Authorize row |
+| `A` | Open the gate on an Authorize row, or the bulk panel with two or more ticked |
+| `X` | Tick or untick an Authorize row |
 | `1` to `4` | On a Triage row: Backlog, Watch, Duplicate, Cancel |
-| `Esc` | Close the gate |
+| `Esc` | Close the gate or the bulk panel |
 
 ## Run it
 
