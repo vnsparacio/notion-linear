@@ -61,5 +61,12 @@ npx ntn workers deploy --name control-room
 npx ntn workers customblocks make --key controlRoom --json
 ```
 
-`make` returns the URL of a private custom page. Open it, then in the block's
-**Data access** settings choose the Tickets database and map the columns.
+`make` returns the URL of a custom page at the top level of Private; it has no
+option to create the page under a parent. Move the page under the Engineering
+page straight away, so that nothing is left at the top level. Then, in the
+block's **Data access** settings, choose the Tickets database and map the
+columns. The bindings survive the move.
+
+Without a browser, sign in with `npx ntn login --no-browser`, confirm the
+printed link, then run `npx ntn login poll`. Check that `availability` names
+the workspace that holds the Engineering page before deploying.
