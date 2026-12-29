@@ -66,7 +66,7 @@ Single-select properties enforce "exactly one route" and "exactly one workstream
 
 ```
 Triage / Watch ─► Backlog ─► Ready for Agent ─► In Progress ─► In Review ─► Done
-                               (owner)            (worker)      (merge-ready)  (merge)
+                               (owner)            (worker)      (finished)     (merge)
                                                       ▲              │
                                                       └── Rework ◄───┘  (owner asks for changes)
 ```
