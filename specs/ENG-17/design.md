@@ -7,14 +7,16 @@
 - **GitHub** holds the truth about the pull request. `PR status` is a copy with a time on it.
 - **The Workpad and the pull request** hold the result of each check. `Checks` is a summary of them.
 - **The ticket row** holds both copies. One writer each: the worker for `Checks`, if it writes through the connector, and the dispatcher for `PR status`.
-- **The header** holds nothing. It reads the row and makes the owner's writes.
+- **The header** holds nothing. It reads the row and writes nothing (D9).
 
 ## Interfaces
 
 - **Added to Tickets**: `Checks` and `PR status`, both text. An agent adds them through the connector, once the owner says so in a session (D5). Queries name their columns, so nothing that exists breaks.
 - **Added to `scripts/pr-status.mjs`**: an output form that prints the `PR status` value. The current line and `--json` do not change.
 - **Added to the Worker in `control-room/`**: a second block, the ticket header. The control room block does not change.
-- **Access the header asks for**: read and update on the page that contains it, read on Tickets (for the names of open blockers), and `github.com` for the pull request link.
+- **Access the header asks for**: read on Tickets, and `github.com` for the pull request link. It asks for no update access. It no longer asks for read and update on the page that contains it (F25).
+
+**How it reads its ticket.** As the trial does: it follows the containing page and finds each column through the Tickets binding. Only the grants change. It cannot look its ticket up in a query instead, because the SDK gives no ID for the containing page: only [other kinds of reference](https://developers.notion.com/custom-blocks/reference/pages.md#page-targets) carry one. Whether the Tickets grant covers the read is what the second trial finds out.
 
 ### Playbooks and skills
 
@@ -38,7 +40,6 @@
 3. The dispatcher runs the script with the tracker facts, as today, and gets the `PR status` value too.
 4. If the value differs from the row's, ignoring `checked`, it reads `Writer` again and writes, together with any status change. On another runner's ticket it writes the value alone.
 5. The header follows the page it is on and redraws when a property changes.
-6. A button makes one update to that page.
 
 A merge sets Done through Notion's GitHub connection within seconds, and the ticket then leaves the queue. So the last `PR status` is usually from before the merge. The verdict for a closed ticket says so.
 
@@ -52,10 +53,10 @@ A merge sets Done through Notion's GitHub connection within seconds, and the tic
 | A worker that writes through the connector sets `Checks` in the call that releases the claim. No other worker writes `Checks` in this version | Binding | After the release the worker may not write. The `notion_api` tool cannot release a claim (NL-49) |
 | The dispatcher never writes to a row with a `Writer` | Binding | The claim rule, unchanged |
 | The header does not decide what "owner review" is. It uses `Status` and the `In Review at` mark | Binding | The dispatch skill holds that rule; a copy would drift |
-| The gate, the allowed pairs and the triage moves are the control room's code, shared | Binding | Two gates would drift |
 | No fact is shown as passed for another commit or during a run | Binding | The header must not make a case that is not true |
 | A run is known from `Writer`; on a ticket whose `Runner` is not Claude, a status of Rework or In Progress counts as a run too | Binding | A worker that Symphony starts cannot set `Writer` (NL-49), and `PR status` is written on its tickets (D4) |
-| The header asks for no update access to Tickets as a whole | Binding | It changes only the page it is on |
+| The header asks for no access to `containing_page` or `workspace` (D7, F25) | Binding | The first probably causes the prompt on every ticket. The second opens every page the owner can read |
+| The header has no buttons, and asks for no update access to anything (D9, F23) | Binding | To change its ticket it would need update access to all of Tickets |
 | Pure rules in one file, tested without Notion or React | Preference | As `model.ts` does now |
 | The 1,500 character limit | Preference | Short enough to read, with room for many paths. Another limit is fine if a real write passes |
 | Layout, colors and icons of the header | Preference | The owner judges the result |
@@ -68,6 +69,9 @@ New dependencies: none.
 - **Numbers instead of text for the tally.** Sortable, but the commit and the failed ids would need three more properties.
 - **Plain words in `PR status`.** Easier to read in a table, but the header would have to guess the facts back from prose. The header does the wording.
 - **The header reads GitHub itself.** Rejected: it would need a token in the browser, or be limited to public repositories.
+- **A relation from each ticket to itself, so that a query can find the row.** Rejected: a filter can match rows related to the containing page, but every ticket would need that relation kept by someone.
+- **One approval for everybody, in the workspace settings.** Not found. The documentation read has a workspace list for network domains, and none for page access.
+- **An inline block on each ticket.** Rejected in D6. Each ticket would also still be a different containing page.
 - **A formula for the header's sentence.** Rejected: the block gets only stored text for a formula, and the connector gets none.
 
 ## Trade-offs
@@ -80,4 +84,4 @@ New dependencies: none.
 
 ## Rollback
 
-Remove the module in the layout editor: every ticket page is as before. Revert the playbook changes: nothing writes the properties. The values left on tickets do no harm, and the owner can delete the two properties.
+Remove the module in the layout editor: every ticket page is as before. [plan.md](plan.md#if-the-second-trial-fails) has the steps for dropping the header for good. Revert the playbook changes: nothing writes the properties. The values left on tickets do no harm, and the owner can delete the two properties.
