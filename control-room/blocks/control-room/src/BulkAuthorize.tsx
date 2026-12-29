@@ -5,7 +5,7 @@
 // F50). The pragmas above let the plain-node tests render this file.
 import type { NotionPage } from "@notionhq/custom-blocks/pages"
 import { useContext, useEffect, useRef, useState, useSyncExternalStore } from "react"
-import { BulkRun, PAIRS, type BulkReport, type Pair } from "./bulk"
+import { BulkLock, BulkRun, PAIRS, type BulkReport, type Pair } from "./bulk"
 import { bulkStore, type Screen } from "./bulkStore"
 import type { Ticket } from "./model"
 import { TicketsSelected } from "./Tabs"
@@ -13,6 +13,9 @@ import { TicketsSelected } from "./Tabs"
 const keyOf = (t: Ticket) => t.key || t.title || "Untitled"
 const names = (tickets: Ticket[]) => tickets.map(keyOf).join(", ")
 const count = (n: number) => `${n} ${n === 1 ? "ticket" : "tickets"}`
+
+// Both views stay mounted, each with its own run, over the same tickets.
+const oneRun = new BulkLock()
 
 export function BulkBar({
   count: selected,
@@ -51,6 +54,7 @@ export function BulkPanel({
   dropped,
   pair,
   writing,
+  elsewhere,
   readOnly,
   onPair,
   onConfirm,
@@ -64,6 +68,8 @@ export function BulkPanel({
   dropped: Ticket[]
   pair: Pair | null
   writing: boolean
+  /** The other view's run is writing, so this one cannot start. */
+  elsewhere?: boolean
   readOnly: boolean
   onPair: (pair: Pair) => void
   onConfirm: () => void
@@ -101,6 +107,11 @@ export function BulkPanel({
       <p className="hint">
         One write per ticket, one at a time: Authorized, Runner, Route and Ready for Agent.
       </p>
+      {elsewhere && (
+        <p className="hint" role="status">
+          Another bulk authorize is writing. Wait for it to finish.
+        </p>
+      )}
       <div className="actions">
         <button type="button" className="act" disabled={writing} onClick={onCancel}>
           Cancel
@@ -108,7 +119,7 @@ export function BulkPanel({
         <button
           type="button"
           className="act primary"
-          disabled={locked || !pair || tickets.length === 0}
+          disabled={locked || elsewhere || !pair || tickets.length === 0}
           onClick={onConfirm}
         >
           {`Authorize ${count(tickets.length)}${pair ? ` for ${pair.runner} · ${pair.route}` : ""}`}
@@ -170,8 +181,9 @@ export function useBulk({
   /** A control was used that now goes away, or stops being enabled. */
   onLeave?: () => void
 }) {
-  const [run] = useState(() => new BulkRun())
+  const [run] = useState(() => new BulkRun(oneRun))
   const { writing, report } = useSyncExternalStore(run.subscribe, run.snapshot, run.snapshot)
+  const held = useSyncExternalStore(oneRun.subscribe, oneRun.snapshot, oneRun.snapshot)
   // The tickets seen in the open panel, so that one that drops out is named.
   const [seen, setSeen] = useState<Map<string, Ticket> | null>(null)
   const [picked, setPicked] = useState<Pair | null>(null)
@@ -234,6 +246,7 @@ export function useBulk({
         dropped={writing ? [] : [...seen.values()].filter((t) => !selected.has(t.id))}
         pair={pair}
         writing={writing !== null}
+        elsewhere={held && writing === null}
         readOnly={readOnly}
         onPair={setPicked}
         onConfirm={() => void confirm()}

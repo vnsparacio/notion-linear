@@ -69,9 +69,31 @@ export type BulkState = {
 }
 
 /** One bulk authorize at a time, with the state the screen shows. */
+/** Held while a run writes. Runs that share one never write at the same time. */
+export class BulkLock {
+  held = false
+  private listeners = new Set<() => void>()
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener)
+    return () => {
+      this.listeners.delete(listener)
+    }
+  }
+
+  snapshot = () => this.held
+
+  set(held: boolean) {
+    this.held = held
+    for (const listener of this.listeners) listener()
+  }
+}
+
 export class BulkRun {
   state: BulkState = { writing: null, report: null }
   private listeners = new Set<() => void>()
+
+  constructor(readonly lock = new BulkLock()) {}
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener)
@@ -94,11 +116,13 @@ export class BulkRun {
   /**
    * Writes the gate for each ticket in turn and stops at the first failure.
    * Nothing is undone. Returns null, having written nothing, if a run is under
-   * way. Throws, having written nothing, for a pair the gate does not allow.
+   * way, this one or another that shares its lock. Throws, having written nothing, for a pair the gate does not allow.
    */
   async start(tickets: Ticket[], pair: Pair, store: Store): Promise<BulkReport | null> {
-    if (this.state.writing) return null
+    if (this.state.writing || this.lock.held) return null
     const write = gateWrite(pair.runner, pair.route)
+    // Taken before the first await, so no other run can start in between.
+    this.lock.set(true)
     this.set({ writing: tickets, report: null })
     const report: BulkReport = {
       written: [],
@@ -131,6 +155,7 @@ export class BulkRun {
         break
       }
     }
+    this.lock.set(false)
     this.set({ writing: null, report })
     return report
   }

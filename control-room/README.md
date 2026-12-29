@@ -33,6 +33,8 @@ repository.
   opens on the recommended route when every ticked ticket shares it, none has
   another `Route`, and it pairs with the Runner they all have, or with Claude
   when none has one. From two ticks, the single gate is closed.
+  Only one bulk authorize writes at a time: while one view's run writes, the
+  other view's confirm button is disabled.
 - **Authorize** writes `Authorized`, `Runner`, `Route` and `Status` (Ready for
   Agent) in one update, and offers only the pairs in `docs/schema.md`.
 - **Triage** writes `Status` (Backlog, Watch, Duplicate or Canceled).

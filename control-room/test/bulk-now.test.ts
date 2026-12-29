@@ -7,7 +7,8 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { recommendedPair } from "../blocks/control-room/src/bulk.ts"
 import { ControlRoom } from "../blocks/control-room/src/ControlRoom.tsx"
 import type { Ticket } from "../blocks/control-room/src/model.ts"
-import { TabbedView, type Tab } from "../blocks/control-room/src/Tabs.tsx"
+import { NowSelected, TabbedView, TicketsSelected, type Tab } from "../blocks/control-room/src/Tabs.tsx"
+import { TicketsView } from "../blocks/control-room/src/TicketsView.tsx"
 
 function ticket(n: number, over: Partial<Ticket> = {}): Ticket {
   return {
@@ -453,4 +454,101 @@ test("the radios of the Now panel are their own group, apart from the Tickets ta
   const view = run(three(), [tick("ENG-1"), tick("ENG-2"), press("a")])
   assert.equal(view.radios.length, 6)
   assert.ok(view.radios.every((r) => r.props.name === "bulk-pair-now"))
+})
+
+// Both tabs stay mounted, so each view can confirm while the other's run writes.
+type Name = "now" | "tickets"
+type Both = Record<Name, Look>
+
+/**
+ * Both views over the same rows and pages, in one server render. Each context
+ * is on, as each confirm happens while its own tab is the chosen one.
+ */
+function runBoth(tickets: Ticket[], steps: ((both: Both) => void)[]) {
+  const writes: string[] = []
+  const pages = new Map(
+    tickets.map((t) => [
+      t.id,
+      {
+        updateByKey: async () => {
+          writes.push(t.id)
+          return { status: "success" }
+        },
+      } as never,
+    ])
+  )
+  let done = 0
+  let seen: Both | undefined
+  function Probe() {
+    const [, redraw] = useState(0)
+    const now = ControlRoom({ tickets, pages, readOnly: false }) as Element
+    const list = TicketsView({ tickets, pages, readOnly: false, workstreamMapped: true }) as Element
+    seen = { now: look(now), tickets: look(list) }
+    if (done < steps.length) {
+      steps[done++](seen)
+      redraw(done)
+    }
+    return createElement("div", null, now, list)
+  }
+  renderToStaticMarkup(
+    createElement(
+      NowSelected.Provider,
+      { value: true },
+      createElement(TicketsSelected.Provider, { value: true }, createElement(Probe))
+    )
+  )
+  assert.equal(done, steps.length)
+  assert.ok(seen)
+  return { ...seen, writes }
+}
+
+const on =
+  (view: Name, step: Step) =>
+  (both: Both) =>
+    step(both[view])
+
+/** Ticks both tickets, opens the panel and picks a pair. */
+const ready = (view: Name, keys: string[]) => [
+  ...keys.map((key) => on(view, tick(key))),
+  on(view, view === "now" ? press("a") : click(/^Authorize selected$/)),
+  on(view, pick(0)),
+]
+const confirm = (view: Name) => on(view, click(/^Authorize 2 tickets for/))
+
+for (const [first, second] of [
+  ["now", "tickets"],
+  ["tickets", "now"],
+] as [Name, Name][]) {
+  test(`while ${first} writes, a confirm on ${second} writes no ticket twice`, async () => {
+    const view = runBoth(three(), [
+      ...ready(second, ["ENG-2", "ENG-3"]),
+      ...ready(first, ["ENG-1", "ENG-2"]),
+      confirm(first),
+      confirm(second),
+    ])
+    await settle()
+    assert.deepEqual(view.writes, ["p1", "p2"])
+  })
+}
+
+test("while one view writes, the other's confirm is disabled and says why", async () => {
+  runBoth(three(), [
+    ...ready("tickets", ["ENG-2", "ENG-3"]),
+    ...ready("now", ["ENG-1", "ENG-2"]),
+    confirm("now"),
+    ({ tickets }) => {
+      assert.equal(tickets.button(/^Authorize 2 tickets for/)?.props.disabled, true)
+      assert.ok(text(tickets.panel).includes("Another bulk authorize is writing"))
+    },
+  ])
+  await settle()
+})
+
+test("once one view's run ends, the other view can start its own", async () => {
+  const first = runBoth(three(), [...ready("now", ["ENG-1", "ENG-2"]), confirm("now")])
+  await settle()
+  assert.deepEqual(first.writes, ["p1", "p2"])
+  const next = runBoth(three(), [...ready("tickets", ["ENG-2", "ENG-3"]), confirm("tickets")])
+  await settle()
+  assert.deepEqual(next.writes, ["p2", "p3"])
 })
