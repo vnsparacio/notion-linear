@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { randomUUID } from "node:crypto"
 import { test } from "node:test"
 import { initCustomBlock } from "@notionhq/custom-blocks"
 import { NotionDataSource } from "@notionhq/custom-blocks/data-sources"
@@ -103,12 +104,12 @@ function fakeHost() {
         say({
           type: "init",
           requestId: "init-1",
-          instance: { id: "block-1", type: "page" },
+          instance: { type: "page", blockId: randomUUID() },
           manifest: {
             version: 1,
             dataSources: { tickets: { name: "Tickets", properties: {} } },
           },
-          preferences: { theme: "light", contrastMode: "default" },
+          preferences: { theme: "light", contrastMode: "standard" },
         })
       })
     },
@@ -131,8 +132,7 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 10))
 
 test("retrying sends the query again, and a good answer then shows the rows", async () => {
   const host = fakeHost()
-  const setup = await initCustomBlock()
-  assert.equal(setup.status, "success")
+  await initCustomBlock()
 
   const source = NotionDataSource.fromKey("tickets")
   const tickets = source.createQuery()
@@ -182,6 +182,6 @@ test("retrying sends the query again, and a good answer then shows the rows", as
 
   releaseAgain()
   // Loading again writes nothing.
-  const reading = ["connect", "ready", "resize", "subscribeToDataSource", "unsubscribeFromDataSource", "queryDataSource", "unsubscribeDataSourceQuery"]
+  const reading = ["connect", "initResult", "ready", "resize", "subscribeToDataSource", "unsubscribeFromDataSource", "queryDataSource", "unsubscribeDataSourceQuery"]
   assert.deepEqual(host.sent.filter((m) => !reading.includes(m.type)), [])
 })

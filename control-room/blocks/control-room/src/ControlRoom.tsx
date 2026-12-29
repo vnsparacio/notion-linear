@@ -33,9 +33,12 @@ const SECTIONS: { kind: Kind; title: string; hint: string }[] = [
 export function ControlRoom({
   tickets,
   pages,
+  readOnly,
 }: {
   tickets: Ticket[]
   pages: Map<string, NotionPage>
+  /** The rows are from an earlier load, so nothing may be written. */
+  readOnly: boolean
 }) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -61,6 +64,7 @@ export function ControlRoom({
   const current = rows.find((r) => r.ticket.id === selected) ?? rows[0] ?? null
 
   function openGate(t: Ticket) {
+    if (readOnly) return
     const runner = RUNNERS.includes(t.runner) ? t.runner : RUNNERS[0]
     const route = allowedPair(runner, t.route) ? t.route : routesFor(runner)[0]
     setSelected(t.id)
@@ -69,7 +73,7 @@ export function ControlRoom({
 
   async function write(t: Ticket, properties: ReturnType<typeof statusProperty>) {
     const page = pages.get(t.id)
-    if (!page || busy) return
+    if (!page || busy || readOnly) return
     setBusy(t.id)
     setError("")
     const result = await page.updateByKey({ properties })
@@ -214,7 +218,11 @@ export function ControlRoom({
                             </button>
                           )}
                           {kind === "authorize" && !open && (
-                            <button className="act primary" onClick={() => openGate(t)}>
+                            <button
+                              className="act primary"
+                              disabled={readOnly}
+                              onClick={() => openGate(t)}
+                            >
                               Authorize
                             </button>
                           )}
@@ -224,7 +232,7 @@ export function ControlRoom({
                                 <button
                                   className="act"
                                   key={status}
-                                  disabled={busy !== null}
+                                  disabled={readOnly || busy !== null}
                                   onClick={() => void write(t, statusProperty(status))}
                                 >
                                   {status === "Canceled" ? "Cancel" : status} <kbd>{i + 1}</kbd>
@@ -277,7 +285,7 @@ export function ControlRoom({
                             </button>
                             <button
                               className="act primary"
-                              disabled={busy !== null}
+                              disabled={readOnly || busy !== null}
                               autoFocus
                               onClick={() => void authorize(t)}
                             >

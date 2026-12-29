@@ -18,6 +18,9 @@ repository.
 - **Authorize** writes `Authorized`, `Runner`, `Route` and `Status` (Ready for
   Agent) in one update, and offers only the pairs in `docs/schema.md`.
 - **Triage** writes `Status` (Backlog, Watch, Duplicate or Canceled).
+- A load that fails shows the error and a **Try again** button, which sends the
+  requests again. Rows already loaded stay below it, and nothing can be written
+  until a load succeeds.
 - Nothing else is written. The block runs with the viewer's own access, so only
   someone who can already edit a ticket can authorize it.
 
