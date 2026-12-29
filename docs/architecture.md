@@ -81,7 +81,7 @@ Triage / Watch ─► Backlog ─► Ready for Agent ─► In Progress ─► I
 | Rework | In progress | Owner | Changes wanted; next dispatch picks it up |
 | In Review | In progress | Dispatcher, or the worker where the repo has no CI | Merge-ready: checks green, review clean |
 | Merging | In progress | Owner | Merge under way |
-| Done | Complete | Merge, or the dispatcher until Notion's GitHub property is connected | Merged |
+| Done | Complete | Dispatcher, or the merge itself through Notion's GitHub property | Merged |
 | Canceled, Duplicate | Complete | Owner | Dropped |
 
 ## The dispatch gate

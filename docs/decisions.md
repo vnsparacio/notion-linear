@@ -117,9 +117,17 @@ Why: the owner's reason is not recorded in NL-13 or the pull request; to be conf
 
 What would change it: not recorded either. Proposed, pending the owner: a new runner or route, or a route shared between Local and the other runners, would need the allowed pairs and the formula changed together.
 
+### D18. The dispatcher may set Done, only for a merged pull request
+
+Decided by the owner on 2026-12-29, recorded on NL-21. This is the one exception to "agents never move a ticket to Done", stated in `AGENTS.md`, Workflow rules. Every other agent still never does.
+
+Why: `AGENTS.md` said that no agent sets Done, while `docs/workflow.md` and the dispatch skill had the dispatcher do it. The owner's reason for keeping the exception is not recorded.
+
+What would change it: not recorded.
+
 ## Proposed, not yet confirmed
 
-- **GitHub sync:** use Notion's GitHub pull requests property with status auto-update. Notion's help pages disagree on whether a merged PR marks the task done, so this needs one test ticket. Fallback: the dispatcher sets Done when `pr-status` reports the PR closed.
+- **GitHub sync:** use Notion's GitHub pull requests property with status auto-update. Notion's help pages disagree on whether a merged PR marks the task done, so this needs one test ticket. Without it, the dispatcher sets Done for a merged PR ([D18](#d18-the-dispatcher-may-set-done-only-for-a-merged-pull-request)).
 - **Migration:** move open tickets and active projects only. Closed history stays in Linear as a read-only archive. No usable Linear-to-Notion importer was found.
 - **Cycles:** dropped; they were never used in Linear.
 - **Triage:** kept, as the Triage and Watch statuses plus `Source`, because agents file findings into it.
