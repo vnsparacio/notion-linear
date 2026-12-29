@@ -66,11 +66,47 @@ sample data; edits made in the preview reset on reload.
 
 ## Deploy
 
-Needs a Business or Enterprise workspace with Workers turned on.
+Needs a Business or Enterprise workspace with Workers turned on. Sign in and
+check that `availability` names the workspace that holds the Engineering page:
 
 ```bash
+npm install
 npx ntn login
 npx ntn workers availability --json
+```
+
+Without a browser, sign in with `npx ntn login --no-browser`, confirm the
+printed link, then run `npx ntn login poll`.
+
+### Update the existing worker
+
+A checkout is linked to its worker by `control-room/workers.json`. Git ignores
+that file, so a fresh clone or worktree does not have it. **Do not pass `--name`
+there:** `--name` is for creating a worker, and without the link it creates a
+second one with the same name. Instead, point the deploy at the `workers.json`
+of the checkout that is already linked. From `control-room/` in a worktree of
+that checkout:
+
+```bash
+main="$(git rev-parse --path-format=absolute --git-common-dir)/.."
+npx ntn workers deploy --workers-config-file "$main/control-room/workers.json"
+```
+
+In a separate clone, give the path to the linked `workers.json` yourself. In the
+linked checkout, `npx ntn workers deploy` finds the file in the current
+directory.
+
+One deploy builds and uploads both custom blocks. Run
+`npx ntn workers list --json` before and after: there should be exactly one
+`control-room` worker, with a later `updatedAt` after the deploy. Leave out
+`--yes`, which skips the confirmation prompt for a deploy that may release
+databases.
+
+### First deploy only
+
+Do this only when the workspace has no `control-room` worker yet:
+
+```bash
 npx ntn workers deploy --name control-room
 npx ntn workers customblocks make --key controlRoom --json
 ```
@@ -80,10 +116,6 @@ option to create the page under a parent. Move the page under the Engineering
 page straight away, so that nothing is left at the top level. Then, in the
 block's **Data access** settings, choose the Tickets database and map the
 columns. The bindings survive the move.
-
-Without a browser, sign in with `npx ntn login --no-browser`, confirm the
-printed link, then run `npx ntn login poll`. Check that `availability` names
-the workspace that holds the Engineering page before deploying.
 
 ## Ticket header
 
@@ -111,11 +143,17 @@ reads GitHub. The owner acts in the control room or on the ticket's properties.
   the page that contains the block: with that, Notion asked for approval on
   every ticket.
 
-The command line cannot place a layout module, so the owner does it once, after
-a deploy. Open any ticket, choose **Customize layout** in the page's `•••`
-menu, add a module with the **Ticket header** custom block, and apply the layout
-to all pages. Then, in the block's **Data access** settings, choose Tickets and
-map the columns. To undo, remove the module in the same editor.
+The owner places it in Notion once, after a deploy:
+
+1. Choose **Customize layout** for a ticket's page.
+2. Choose the `+` under the properties, then **Custom blocks**, then **Ticket
+   header**.
+3. In the header's **Data access** settings, map its columns.
+
+After these steps, in the owner's second trial, the header no longer asked for
+access on each ticket. Not verified: where **Customize layout** and the **Data
+access** setting are found, whether the layout has to be applied to all pages or
+the Tickets database chosen by hand, and how to remove the module.
 
 `npm run dev` lists both blocks. Its preview page is not a ticket, so the header
 there says that the ticket cannot be read.
