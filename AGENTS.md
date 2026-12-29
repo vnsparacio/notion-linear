@@ -51,8 +51,9 @@ There is no app here. A change is done when:
 ## Workflow rules
 
 - One ticket, one branch, one PR. The branch contains the lowercase ticket id (`eng-12-short-title`), the PR title starts with it (`ENG-12: ...`), and the body ends `Closes ENG-12`.
-- Never push to `main`, never merge, never move a ticket to Done or Ready for Agent. The owner authorizes and merges.
-- One exception: the dispatcher (`/dispatch`) sets Done on a ticket whose `Writer` is empty, once GitHub shows its pull request as merged. No other agent sets Done.
+- Never push to `main`, never move a ticket to Done or Ready for Agent. The owner authorizes.
+- Never merge, with one exception: the session the owner is talking to may merge a pull request that the owner names there, under the conditions in `docs/workflow.md`, Merging for the owner. Workers, the dispatcher, reviewers, CI jobs and scheduled runs never merge.
+- On Done, one exception: the dispatcher (`/dispatch`) sets Done on a ticket whose `Writer` is empty, once GitHub shows its pull request as merged. No other agent sets Done.
 - In Review means finished, not approved. The dispatcher also sets it when all that is left is paths for the owner to inspect, including code with no risk class (`risk-unclassified:`). For any other open reason it does not.
 - Stay inside the ticket's scope. Discovered work becomes a follow-up ticket in Backlog.
 - Conventional commits (`feat(skills): ...`, `docs(playbooks): ...`).
