@@ -7,9 +7,15 @@
 // `--pr-status` adds a second line after each pull request's line: the value of the ticket's
 // `PR status` property, already in the inline code it is written as. Copy it as it is.
 //
+// `--json` also has `move`: which ticket the pull request may move, as
+// {"ticket": "ENG-12", "refused": null, "pulls": []}. `ticket` is null when it may move none,
+// and `refused` says why: fork, origin-unknown, no-ticket, ids-differ, nl-ticket, not-open,
+// several-open (`pulls` has their numbers), open-list-unreadable or unreadable. It is narrower
+// than the ticket on the line, which stays as it was.
+//
 // Tracker facts come from the file, or from piped stdin, as JSON keyed by ticket id:
 //   {"ENG-12": {"fixes": {"used": 1}, "writerActive": false, "transfer": false,
-//     "findings": ["F2"],
+//     "findings": ["F2"], "pr": "<the URL in the ticket's PR property, if any>",
 //     "spec": {"pin": "<full commit id>", "requirements": ["F1", "F2"], "changed": false,
 //       "coverage": [{"id": "F1", "check": "<test>", "result": "passed", "commit": "<full commit id>"}],
 //       "owners": {"F1": "worker", "F2": "worker, reviewer"}}}}
@@ -29,6 +35,7 @@ import { text } from 'node:stream/consumers';
 import { parseArgs, promisify } from 'node:util';
 import { collect } from './lib/pr-evidence.mjs';
 import { decide } from './lib/pr-decision.mjs';
+import { LIST_FIELDS, LIST_LIMIT, mayMove } from './lib/pr-match.mjs';
 import { OWNER_DECISION, applyPolicy } from './lib/review-policy.mjs';
 import { ownerRisks, reviewerPasses } from './lib/review-report.mjs';
 import { classify } from './lib/risk.mjs';
@@ -96,6 +103,7 @@ const isValidSpec = (spec) => isObject(spec)
 const isValidFacts = (facts) => isObject(facts)
   && optional(facts.writerActive, isFlag)
   && optional(facts.transfer, isFlag)
+  && optional(facts.pr, isString)
   && optional(facts.findings, isListOf(isString))
   && optional(facts.spec, isValidSpec)
   && optional(facts.fixes, (fixes) => isObject(fixes)
@@ -156,6 +164,24 @@ async function commentsOf(number) {
   }
 }
 
+// What cannot be read is null, and null never moves a ticket.
+const readJson = async (args) => {
+  try {
+    return JSON.parse(await gh(args));
+  } catch {
+    return null;
+  }
+};
+
+const listOpen = async (fields) =>
+  JSON.parse(await gh(['pr', 'list', '--state', 'open', '--limit', String(LIST_LIMIT), '--json', fields]));
+
+async function moveOf(number, openList, tracker, ticket) {
+  const pr = await readJson(['pr', 'view', String(number), '--json', `${LIST_FIELDS},state,url`]);
+  // A ticket it may move is always the one on its line, so those are the facts to use.
+  return mayMove(pr, openList, tracker[ticket]?.pr);
+}
+
 async function status(number, tracker) {
   const [collected, risk, comments] = await Promise.all([collect(number), riskOf(number), commentsOf(number)]);
   const facts = tracker[collected.ticket];
@@ -197,11 +223,6 @@ function formatValue({ pr, head, ci, review, threads, fixes, risk, policy, next,
   return cut(kept);
 }
 
-async function openPullRequests() {
-  const listed = JSON.parse(await gh(['pr', 'list', '--state', 'open', '--limit', '1000', '--json', 'number']));
-  return listed.map((pr) => pr.number).sort((a, b) => a - b);
-}
-
 async function main() {
   const { values } = parseArgs({
     options: {
@@ -219,13 +240,21 @@ async function main() {
     values.tracker === undefined ? await readStdin() : readFileSync(values.tracker, 'utf8'),
   );
 
-  const numbers = values.pr === undefined ? await openPullRequests() : [Number(values.pr)];
+  // With --pr the list serves only `move`, so failing to read it must not stop the run.
+  let openList = null;
+  if (values.pr === undefined) openList = await listOpen(LIST_FIELDS);
+  else if (values.json) openList = await listOpen(LIST_FIELDS).catch(() => null);
+  const numbers = values.pr === undefined
+    ? openList.map((pr) => pr.number).sort((a, b) => a - b)
+    : [Number(values.pr)];
   const rows = [];
   const checked = [];
   for (const number of numbers) {
     // When GitHub was read, to the minute: the start of the read, so it is never too new.
     checked.push(`${new Date().toISOString().slice(0, 16)}Z`);
-    rows.push(await status(number, tracker));
+    const row = await status(number, tracker);
+    // Only --json prints it, so the lines cost no extra read.
+    rows.push(values.json ? { ...row, move: await moveOf(number, openList, tracker, row.ticket) } : row);
   }
 
   if (values.json) console.log(JSON.stringify(rows, null, 2));
