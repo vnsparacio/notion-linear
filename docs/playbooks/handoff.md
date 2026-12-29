@@ -49,7 +49,7 @@ This is the incoming half. It is the same whichever app stopped.
    - the feedback ids: each open thread is on the feedback line or is new
    - the repair count: the Workpad's repairs used equals `Attempts` minus 1
 3. If any of these disagree, pause and report the difference. Do not pick the version you prefer. After an abrupt stop, use the recovery steps below first.
-4. Claim the ticket, leave `Attempts` as it is, and set `Agent status` to `<tool>: picked up from Workpad`.
+4. If the ticket has a `Spec` or `Spec revision`, run the [pin check](work-ticket.md#pin-check). If it stops you, report and write nothing. Then claim the ticket, leave `Attempts` as it is, and set `Agent status` to `<tool>: picked up from Workpad`.
 5. Continue on the **same branch** (`git switch <branch> && git pull --ff-only`). Never start a new one. Git allows a branch in only one worktree at a time, so if the old worktree still has it, work there.
 6. Run the next focused check from the Workpad, and verify its "completed" claims before you build on them. Then carry on with `work-ticket.md`, or with `address-review.md` if a fix round was interrupted.
 
