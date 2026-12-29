@@ -6,6 +6,7 @@ body {
   color: var(--content-primary);
   font: 13px/1.45 var(--font-sans, ui-sans-serif, system-ui, sans-serif);
   --accent: var(--blue-80);
+  --good: var(--green-80);
   --accent-bg: var(--blue-20);
 }
 [data-display-mode="dark"] body {
@@ -13,6 +14,7 @@ body {
 }
 [data-contrast-mode="high"] body {
   --accent: var(--blue-110);
+  --good: var(--green-110);
 }
 p {
   margin: 0;
@@ -42,4 +44,57 @@ p {
   background: var(--accent-bg);
   color: var(--content-primary);
   font-weight: 600;
+}
+.verdict {
+  padding: 4px 2px 8px;
+  max-height: 9em;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.verdict strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.unread {
+  padding: 4px 2px 8px;
+}
+.raw {
+  color: var(--content-secondary);
+  overflow-wrap: anywhere;
+}
+.panels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  padding-bottom: 6px;
+}
+.panels section {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+dl,
+dd {
+  margin: 0;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  padding: 2px;
+}
+.row dt {
+  flex: 0 0 84px;
+  color: var(--content-secondary);
+}
+.row dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.row[data-passed="true"] dd {
+  color: var(--good);
+}
+.row a {
+  color: var(--accent);
+}
+.evidence[data-dimmed="true"] {
+  opacity: 0.55;
 }

@@ -5,8 +5,8 @@ decisions (answer a blocked agent, merge, authorize, triage), the tickets in
 progress, and the queue waiting for a worker.
 
 It is a spike. It covers the Now view, the one-click gate, a tab bar with a
-Tickets list and a Waves view, and a trial of the
-[ticket header](#ticket-header-trial). The project header is not built.
+Tickets list and a Waves view, and the
+[ticket header](#ticket-header). The project header is not built.
 
 ## What it reads and writes
 
@@ -83,27 +83,37 @@ Without a browser, sign in with `npx ntn login --no-browser`, confirm the
 printed link, then run `npx ntn login poll`. Check that `availability` names
 the workspace that holds the Engineering page before deploying.
 
-## Ticket header (trial)
+## Ticket header
 
-A second block, **Ticket header**, sits at the top of a ticket's page as a
-module in the Tickets page layout. This is a trial (`specs/ENG-17`, step 3): it
-shows the lifecycle strip and nothing else, to find out whether a block in the
-layout asks for approval on every ticket (F12).
+A second block, **Ticket header**, sits at the top of every ticket's page as a
+module in the Tickets page layout. It shows where the ticket stands
+(`specs/ENG-17`). It is read only: it has no buttons, writes nothing and never
+reads GitHub. The owner acts in the control room or on the ticket's properties.
 
 - **Strip:** Backlog, Ready for Agent, In Progress, In Review, Done. Any other
   status takes the place of one of them under its own name.
-- **Columns:** `Status`. It is found through the Tickets binding, and its value
-  is read from the page the module is on.
-- **Access:** read on Tickets, and `github.com`. That is what the finished
-  header will use. It asks for no access to the page that contains it and no
-  update access. This trial writes nothing and opens no link. Whether it can
-  still read its ticket, without Notion asking on every one, is on trial (F12).
+- **Verdict:** one sentence from the table in `specs/ENG-17/spec.md`. The rules
+  are in `blocks/ticket-header/src/facts.ts`.
+- **Evidence:** pull request, spec, checks, CI, review and risk, as the
+  dispatcher and the worker last wrote them in `PR status` and `Checks`. A tally
+  for an older commit is marked. During a run the evidence is dimmed, and
+  nothing in it is styled as passed.
+- **Run panel:** runner and route, holder, agent line, fix rounds, branch, last
+  edit.
+- **Columns:** `Status`, `PR`, `PR status`, `Checks`, `Spec`, `Spec revision`,
+  `Risk`, `Runner`, `Route`, `Writer`, `Agent status`, `Attempts`, `Branch` and
+  `Updated`. They are found through the Tickets binding, and their values are
+  read from the page the module is on. Until all are mapped, the header shows
+  the strip and names the missing ones.
+- **Access:** read on Tickets, and `github.com` for the links. Add nothing on
+  the page that contains the block: with that, Notion asked for approval on
+  every ticket.
 
 The command line cannot place a layout module, so the owner does it once, after
 a deploy. Open any ticket, choose **Customize layout** in the page's `•••`
 menu, add a module with the **Ticket header** custom block, and apply the layout
 to all pages. Then, in the block's **Data access** settings, choose Tickets and
-map `Status`. To undo, remove the module in the same editor.
+map the columns. To undo, remove the module in the same editor.
 
 `npm run dev` lists both blocks. Its preview page is not a ticket, so the header
 there says that the ticket cannot be read.
