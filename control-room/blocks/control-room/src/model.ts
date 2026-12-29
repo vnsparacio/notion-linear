@@ -43,7 +43,7 @@ export const STAGES = [
   "Merging",
   "Done",
 ]
-const PRIORITY_ORDER = ["Urgent", "High", "Medium", "Low"]
+export const PRIORITY_ORDER = ["Urgent", "High", "Medium", "Low"]
 /** A worker that has written nothing for this long is flagged. */
 export const SILENT_AFTER_MINUTES = 45
 
