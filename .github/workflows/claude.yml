@@ -128,8 +128,9 @@ jobs:
             posted, say so in the report.
 
             Then post exactly one report comment. Use the playbook's template with every
-            heading, and "None" in an empty section. Post it with this command, no other
-            flag, and the end marker alone on its line:
+            heading, and "None" in an empty section. With no finding, `None` stands alone
+            on its line under Findings; put anything else under another heading. Post it
+            with this command, no other flag, and the end marker alone on its line:
 
             gh pr comment ${{ github.event.pull_request.number }} --body "$(cat <<'REPORT_END'
             <the report>

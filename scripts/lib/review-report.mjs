@@ -60,7 +60,8 @@ export function ownerRisks(comments, head) {
   const latest = comments.filter((comment) => counts(comment) && isReport(comment)).at(-1);
   if (!latest || !isReviewJob(latest)) return null;
 
-  // Line endings and trailing spaces change nothing.
+  // Line endings and trailing spaces change nothing. The query in step 3 of the dispatch skill
+  // lists the characters that trimEnd takes as trailing space: change the two together.
   const lines = latest.body.split('\n').map((line) => line.trimEnd());
   const commits = lines.filter((line) => line.startsWith('Commit:'));
   if (lines[0] !== '## Review: needs-owner') return null;

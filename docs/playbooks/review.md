@@ -130,6 +130,8 @@ If a command is refused, leave the threads open and give whoever asked their lin
 
 Keep every heading. Write "None" where a section is empty, so a skipped section is visible.
 
+Under Findings, when there is no finding, `None` stands alone on its line. Put anything else you want to say under another heading, such as Coverage or Suggestions: a sentence after `None`, on its line or below it, is read as a finding.
+
 Head each finding `#### RF<n>:`, numbered from 1 in each report, and use the same `RF<n>` in its inline comment and any later mention, whether or not the change under review has its own `F<n>` ids: `F<n>` means a requirement, and `R<n>` an owner risk.
 
 ```markdown

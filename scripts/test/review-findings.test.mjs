@@ -85,6 +85,23 @@ test('F9: line endings and trailing spaces change nothing', () => {
   }
 });
 
+// The characters the script trims, which are the ones JavaScript calls white space, and some
+// that look like space and are not among them. Both readers must agree on every one.
+const SPACES = [0x09, 0x0b, 0x0c, 0x0d, 0x20, 0xa0, 0x1680, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004,
+  0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200a, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000, 0xfeff];
+const NOT_SPACES = [0x1c, 0x1f, 0x85, 0x180e, 0x200b, 0x2060];
+
+test('F9: a no-break space is a trailing space', () => {
+  for (const word of ['None', 'None.']) none(report({ findings: [`${word}\u00a0`] }));
+});
+
+test('F9: both readers trim the same characters', () => {
+  for (const code of SPACES) none(report({ findings: [`None${String.fromCharCode(code)}`] }));
+  for (const code of NOT_SPACES) {
+    counted(report({ findings: [`None${String.fromCharCode(code)}`] }), ['unlabelled finding']);
+  }
+});
+
 test('F10: a mention of a label outside Findings is not a finding', () => {
   none(report({
     extra: {
