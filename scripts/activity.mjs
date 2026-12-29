@@ -27,13 +27,14 @@ function toMinute(time) {
 }
 
 // A backtick would end the code span, `|` would start a field, and `<` could
-// read back from Notion as the `<br />` that separates two lines.
+// read back from Notion as the `<br />` that separates two lines. The connector
+// turns `&lt;` into `<`, so it counts as one.
 function clean(text) {
   return String(text ?? '')
     .replace(/[\s\p{Cc}\u2028\u2029]+/gu, ' ')
     .replaceAll('`', "'")
     .replaceAll('|', '/')
-    .replaceAll('<', '‹')
+    .replace(/<|&lt;/gi, '‹')
     .trim();
 }
 
@@ -87,7 +88,10 @@ function actorOfContributor({ author, source, source_name: name }) {
 // History gives the net change between two moments, not the steps in between.
 export function historyEvents(history, row = {}) {
   const events = [];
-  for (const change of history.changes) {
+  const changes = [...history.changes].sort(
+    (a, b) => Date.parse(a.last_edit_time) - Date.parse(b.last_edit_time),
+  );
+  for (const change of changes) {
     const { type, before, after } = change;
     if (type !== 'properties' || !before || !after) continue;
     const changed = (name) => name in after && before[name] !== after[name];

@@ -167,7 +167,7 @@ node scripts/activity.mjs < .scratch/activity.json
 | `history` | Optional: what `notion-get-version-changes` returned for the ticket. The script makes the `gate` and `status` lines from it, with the net change only, and puts them before `events` |
 | `row` | `Authorized`, `Runner` and `Route` as they are now. Needed when `history` shows a change to one of them |
 
-A backtick, a line break, `|` and `<` in a text are replaced. If the script refuses the input it prints nothing to copy, and the property is left as it is.
+A backtick, a line break, `|`, `<` and `&lt;` in a text are replaced: the connector turns `&lt;` into `<`, and rows mode does not tell a `<br />` inside a line from the break between two. If the script refuses the input it prints nothing to copy, and the property is left as it is.
 
 ### Ticket body
 

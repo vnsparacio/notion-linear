@@ -68,6 +68,13 @@ test('F3: the nine lines are unchanged and the new one is last', () => {
   }
 });
 
+test('F3: what rows mode gave back for `>`, `&` and `\\` composes to what was written', () => {
+  // Recorded through the connector: the value written and the same value read back.
+  const { written, read } = fixture('rows-mode');
+  assert.equal(compose(read, []), written);
+  assert.equal(compose(read, [event]), `${written}\n\`${added}\``);
+});
+
 test('F3: a line that does not fit the form is kept as it is', () => {
   const value = `<code>${NINE[0]}</code><br />hello`;
   assert.equal(compose(value, [event]), `\`${NINE[0]}\`\nhello\n\`${added}\``);

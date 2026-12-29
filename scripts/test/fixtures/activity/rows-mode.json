@@ -1,0 +1,4 @@
+{
+  "written": "`2026-12-29T20:50Z | claude | status | Ready for Agent > In Progress`\n`2026-12-29T20:50Z | claude | run | R2: a & b, c && d, \"q\" 's' -> e >= f`\n`2026-12-29T20:50Z | claude | run | R2: &gt; &amp; ‹ ‹br /> x‹br />y`\n`2026-12-29T20:50Z | claude | run | R2: C:\\a\\_b \\* \\\\ $x$ [a](http://example.com) **b** ~~c~~ {d} ^e ‹br> @f`",
+  "read": "<code>2026-12-29T20:50Z | claude | status | Ready for Agent > In Progress</code><br /><code>2026-12-29T20:50Z | claude | run | R2: a & b, c && d, \"q\" 's' -> e >= f</code><br /><code>2026-12-29T20:50Z | claude | run | R2: &gt; &amp; ‹ ‹br /> x‹br />y</code><br /><code>2026-12-29T20:50Z | claude | run | R2: C:\\a\\_b \\* \\\\ $x$ [a](http://example.com) **b** ~~c~~ {d} ^e ‹br> @f</code>"
+}
