@@ -42,7 +42,7 @@ If the ticket is going to the other app, the owner also changes `Runner`. Agents
 
 This is the incoming half. It is the same whichever app stopped.
 
-1. Confirm that the prior writer stopped: `Writer` is empty. If it is not, stop and report, unless the owner has told you that the run is over. If `Runner` names the other app, ask the owner to change it before you claim.
+1. Confirm that the prior writer stopped: `Writer` is empty. If it is not, stop and report, unless the owner has told you that the run is over. If `Runner` names the other app, ask the owner to change it before you claim. If `Runner` and `Route` are not an [allowed pair](../schema.md#dispatch-gate), or either is empty, stop and report both values. Only the owner changes them.
 2. Reconcile before you change anything. Run `git fetch origin`, then compare the Workpad with what is there:
    - the branch: its remote sha equals the Workpad's
    - the pull request: its number, state and head commit

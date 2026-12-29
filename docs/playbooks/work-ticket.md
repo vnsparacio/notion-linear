@@ -6,9 +6,10 @@ One ticket end to end: plan, branch, checks first, build, verify, PR, hand off. 
 
 - Find and fetch the ticket: properties, body, `Blocked by`, `Parent`.
 - If `Writer` names another run, stop and report. Never take over, however quiet that run is.
+- If `Runner` and `Route` are not an [allowed pair](../schema.md#dispatch-gate), stop and report both values, whatever the status. An empty value is not allowed either. Only the owner changes them.
 - If it is In Progress and `Agent status` says `PR ready`, or it is blocked and the owner has not answered, stop and report: it is waiting for CI, a review or the owner, not for a worker.
 - If it is In Progress for any other reason, follow "Picking up an In Progress ticket" in `handoff.md` instead of starting fresh. A missing stop reason means the last run ended abruptly; use the recovery steps there.
-- It must be `Authorized`, have a `Route`, be Ready for Agent, Rework or In Progress, and have every `Blocked by` ticket Done, Canceled or Duplicate. If not, stop and report. Do not fix the gate yourself.
+- It must be `Authorized`, be Ready for Agent, Rework or In Progress, and have every `Blocked by` ticket Done, Canceled or Duplicate. If not, stop and report. Do not fix the gate yourself.
 - Read `AGENTS.md`, the project row's Vision section, and the files the ticket names.
 - If the ticket has a `Spec` or `Spec revision`, run the pin check below before you claim. If it stops you, report and write nothing.
 - Claim it as described in `tracker.md`: read `Writer` and `Claim generation`, stop if another run holds the ticket, set both, and read them back. Then fill in the Workpad, with the plan under it: 3 to 6 bullets, and how you will verify each acceptance check.
