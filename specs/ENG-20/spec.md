@@ -23,7 +23,7 @@
 | `None`, then `### RF1: a defect` | `RF1: a defect` |
 | `- RF1: a defect` | one, unnamed |
 
-- **The label rule** (proposed, see D1): a finding is headed `#### RF<n>: <the wrong behavior in one line>`, numbered from 1 in each report, whether or not the change under review has its own `F<n>` ids. Its inline comment and any later mention use the same `RF<n>`. `F<n>` means a requirement; `R<n>` still means an owner risk.
+- **The label rule** (D1): a finding is headed `#### RF<n>: <the wrong behavior in one line>`, numbered from 1 in each report, whether or not the change under review has its own `F<n>` ids. Its inline comment and any later mention use the same `RF<n>`. `F<n>` means a requirement; `R<n>` still means an owner risk.
 - **What a reader counts** (the same in both):
   - A Findings section starts at a line `### Findings` and ends at the next line `### Owner risks` or `### Suggestions (not blocking)`, or at the end of the report. No other heading ends it.
   - A report has no finding only if it has exactly one Findings section, that section's only non-blank line is `None` or `None.`, and no line outside it starts `#### RF<n>:` or `#### F<n>:`.
@@ -34,8 +34,8 @@
 
 | Id | Question | Options and cost | Recommendation | Decision (role) |
 | --- | --- | --- | --- | --- |
-| D1 | Which label does a finding carry? | (a) `RF<n>` always: never collides; changes the template, its example and the tests. (b) `RF<n>` only when the change has its own `F<n>` ids: two labels, and the reviewer must notice. (c) `F<n>` always: no template change; "F1: fixed" stays ambiguous, and a reviewer has already departed from it once | (a) | open (the owner) |
-| D2 | What is a missing or empty Findings section? | (a) a finding: the owner may be asked to look when there was nothing. (b) none, as the dispatcher does today: a cut-off report passes as clean of findings | (a) | open (the owner) |
+| D1 | Which label does a finding carry? | (a) `RF<n>` always: never collides; changes the template, its example and the tests. (b) `RF<n>` only when the change has its own `F<n>` ids: two labels, and the reviewer must notice. (c) `F<n>` always: no template change; "F1: fixed" stays ambiguous, and a reviewer has already departed from it once | (a) | (a): the owner, in the session, 2026-12-29 |
+| D2 | What is a missing or empty Findings section? | (a) a finding: the owner may be asked to look when there was nothing. (b) none, as the dispatcher does today: a cut-off report passes as clean of findings | (a) | (a): the owner, in the session, 2026-12-29 |
 
 ## Design
 
@@ -96,7 +96,7 @@ Negative cases:
 
 - **Work order**: one implementation ticket. Failing tests first (F3 to F10), then `review-report.mjs` (F3 to F10), the dispatch skill's query and `findings` bullet (F3 to F10), review.md (F1) and claude.yml (F2).
 - **Write boundaries**: `scripts/lib/review-report.mjs`, `scripts/test/`, `.claude/skills/dispatch/SKILL.md`, `docs/playbooks/review.md`, `.github/workflows/claude.yml`.
-- **Dependencies**: D1 and D2 answered and this spec merged. No new package; `jq` for the test.
+- **Dependencies**: This spec merged. No new package; `jq` for the test.
 - **Preferred method**: change the two readers together against one set of made-up reports. The worker chooses how the query marks finding lines.
 - **Risk**: low to medium. It changes what the owner is told about a review, and it edits files the owner inspects. The review of the implementation pull request runs under the playbook on `main`, so its own findings may still be `F<n>`; the new readers accept them.
 - **Validation commands**: `node --test $(git ls-files -- 'scripts/*.test.mjs')`, `node scripts/check-links.mjs`, and the step 3 query on pull request 50's report.
