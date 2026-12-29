@@ -103,6 +103,91 @@ test('a replaced assertion is not weakened, but a modified test is not eligible'
   assert.equal(result.class, 'unclassified');
 });
 
+// Added lines where the assertion never runs: it is only text.
+const NOT_A_REPLACEMENT = {
+  'trailing comment': ['+a(); // assert.ok(a);'],
+  'trailing block comment': ['+a(); /* assert.ok(a); */'],
+  'double-quoted string': ['+log("assert.ok(a)");'],
+  'single-quoted string with an escaped quote': ["+log('it\\'s assert.ok(a)');"],
+  'template literal': ['+log(`assert.ok(a)`);'],
+  'regular expression': ['+a(/assert.ok(a)/);'],
+  'comment after a string holding //': ["+a('http://x'); // assert.ok(a);"],
+  'comment line': ['+// assert.ok(a);'],
+  'block comment over several lines': ['+/*', '+assert.ok(a);', '+*/'],
+  'block comment opened on a context line': [' /*', '+assert.ok(a);', ' */'],
+  'doc comment opened before the hunk': ['+ * assert.ok(a);'],
+  'template literal over several lines': ['+log(`', '+assert.ok(a);', '+`);'],
+  'string continued on the next line': ["+log('\\", "+assert.ok(a)');"],
+};
+
+for (const [name, lines] of Object.entries(NOT_A_REPLACEMENT)) {
+  test(`weakened test: ${name} is not a replacement`, () => {
+    needsOwner([change(TEST_FILE, 'modified', hunk('-assert.ok(a);', ...lines))], 'weakened-test', TEST_FILE);
+  });
+}
+
+// Added lines with an assertion that does run, next to text that looks like a comment or a string.
+const REPLACEMENT = {
+  'trailing comment': ['+assert.equal(a, 1); // was assert.ok(a)'],
+  'leading block comment': ['+/* why */ assert.equal(a, 1);'],
+  'string arguments': ['+assert.equal(a, "b", \'message\');'],
+  'URL argument': ["+assert.equal(a, 'https://example.com/b');"],
+  'after a string holding //': ["+const u = 'http://x'; assert.equal(a, u);"],
+  'after a string holding /*': ["+const g = 'docs/**'; assert.equal(a, g);"],
+  'after a template literal holding //': ['+const u = `http://${h}`; assert.equal(a, u);'],
+  'inside a template placeholder': ['+log(`${assert.equal(a, 1)}`);'],
+  'after nested template literals': ['+const u = `${f({ b: `}` })}`; assert.equal(a, u);'],
+  'after a regular expression holding quotes': ['+const r = /["\'`]/;', '+assert.match(a, r);'],
+  'after a regular expression holding //': ['+const r = /[//]/; assert.match(a, r);'],
+  'after a division': ['+const h = w / 2; assert.equal(a, h / 2);'],
+  'after an apostrophe in a comment': ["+f(); // don't", '+assert.equal(a, 1);'],
+  'after a closed block comment': [' /*', '  * `note', '  */', '+assert.equal(a, 1);'],
+  'after a removed line that opens a comment': ['-/*', '+assert.equal(a, 1);'],
+  'expect with a string': ['+expect("a").toBe(a);'],
+  'should on a string': ["+'a'.should.equal(a);"],
+};
+
+for (const [name, lines] of Object.entries(REPLACEMENT)) {
+  test(`not weakened: assertion with ${name}`, () => {
+    const result = classify([change(TEST_FILE, 'modified', hunk('-assert.ok(a);', ...lines))]);
+    assert.deepEqual(result, { class: 'unclassified', reasons: [{ rule: 'unmatched', path: TEST_FILE }] });
+  });
+}
+
+test('an open comment in one hunk does not reach the next', () => {
+  const patch = `${hunk('+/*')}\n${hunk('-assert.ok(a);', '+assert.equal(a, 1);')}`;
+  assert.equal(classify([change(TEST_FILE, 'modified', patch)]).class, 'unclassified');
+});
+
+const FIXTURE_TEST = 'scripts/test/fixtures/a.test.mjs';
+
+test('a gutted test under fixtures is weakened', () => {
+  const patch = hunk('-assert.equal(f(1),2);', '+f(1); // assert.equal(f(1),2);');
+  needsOwner([change(FIXTURE_TEST, 'modified', patch)], 'weakened-test', FIXTURE_TEST);
+});
+
+const MODIFIED_FIXTURE_TESTS = {
+  'trivial assertion': change(FIXTURE_TEST, 'modified', hunk('-assert.equal(f(1),2);', '+assert.ok(true);')),
+  'skipped test': change(FIXTURE_TEST, 'modified', hunk("-test('x', () => {", "+test.skip('x', () => {")),
+  'code helper': change('tests/fixtures/helper.js'),
+  'renamed test': { ...change('tests/fixtures/b.test.js', 'renamed'), previousPath: 'tests/fixtures/a.test.js' },
+};
+
+for (const [name, c] of Object.entries(MODIFIED_FIXTURE_TESTS)) {
+  test(`a changed test file under fixtures is not eligible: ${name}`, () => {
+    assert.deepEqual(classify([c]), { class: 'unclassified', reasons: [{ rule: 'unmatched', path: c.path }] });
+  });
+}
+
+test('data fixtures and new test files under fixtures stay eligible', () => {
+  const data = 'scripts/test/fixtures/risk/a.json';
+  const renamed = { ...change('tests/fixtures/b.json', 'renamed', null), previousPath: 'tests/fixtures/a.json' };
+  const assertionText = change(data, 'modified', hunk('-"assert.ok(a)"', '+"a"'));
+  for (const c of [change(data), change(data, 'removed', null), renamed, assertionText, change(FIXTURE_TEST, 'added')]) {
+    assert.deepEqual(classify([c]), { class: 'eligible', reasons: [{ rule: 'test-fixture', path: c.path }] });
+  }
+});
+
 test('renamed test file moved out of the test runner is weakened', () => {
   const c = { ...change('scripts/test/a.mjs.bak', 'renamed', null), previousPath: TEST_FILE };
   needsOwner([c], 'weakened-test', 'scripts/test/a.mjs.bak');
