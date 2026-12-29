@@ -27,8 +27,10 @@ Two new text properties on Tickets, and a header on every ticket page that shows
 
 | Property | Writer | When |
 | --- | --- | --- |
-| `Checks` | The worker that holds the claim | At hand-off for review, in the call that releases the claim |
-| `PR status` | The dispatcher | On a run where the facts changed (D2), if `Writer` is empty |
+| `Checks` | The worker that holds the claim, if it writes through the Notion connector | At hand-off for review, in the call that releases the claim |
+| `PR status` | The dispatcher, for every authorized ticket with a pull request, whichever its `Runner` (D4) | On a run where something other than `checked` changed (D2), if `Writer` is empty |
+
+The first version covers workers that write through the connector, in Claude Code or Codex. A worker that Symphony starts writes through the adapter's `notion_api` tool, which cannot claim or release a ticket today. How it will is NL-49, an open ticket in Linear, and this spec does not decide it. Until then its tickets have no `Checks`, and the header says "None yet". They still get a `PR status`, because the dispatcher writes that.
 
 ### `Checks`
 
@@ -39,7 +41,7 @@ Two new text properties on Tickets, and a header on every ticket page that shows
 - **Total**: the ticket's requirement ids from `Spec revision`. With no pinned spec, its acceptance checks, numbered `A1`, `A2` and so on in the order of the ticket body.
 - **Commit**: the first 7 characters of the pull request's head at hand-off.
 - **Passed**: the check ran on that commit and passed. One that ran only on an earlier commit is `not run`.
-- **Groups**, in this order, each left out when empty: `failed`, `not run`, `owner`. `owner` is a check that only the owner can judge (D3).
+- **Groups**, in this order, each left out when empty: `failed`, `not run`, `owner`. `owner` is a check that only the owner can judge. It is in the total and never counts as passed (D3).
 - CI is not counted. It is in `PR status`.
 
 ### `PR status`
@@ -48,10 +50,12 @@ Two new text properties on Tickets, and a header on every ticket page that shows
 
 - The fields mean what they mean in the script's line and `--json` output. `checked` is when the script read GitHub, to the minute. `reason` is last, because it can hold spaces.
 - The script prints the whole value. The dispatcher copies it and composes nothing.
+- A run that finds only a newer `checked` writes nothing. So the age in the header means that nothing changed since, or that no dispatcher has run (D2).
+- On a ticket whose `Runner` is not Claude, the dispatcher writes `PR status` and nothing else (D4).
 
 ### The ticket header
 
-A layout module, so it is on every ticket page without being added to each one. From top to bottom:
+A layout module, so it is on every ticket page without being added to each one. The owner places it once, in the layout editor (D6). From top to bottom:
 
 | Part | Shows | Reads |
 | --- | --- | --- |
@@ -104,6 +108,7 @@ Authorize and the triage moves are the control room's own writes. Answer and Sen
 ## Non-goals
 
 - Building any of it here, and the project header.
+- The Symphony adapter: what its `notion_api` tool may write, and how a worker that uses it claims and releases (NL-49).
 - A history of tallies or status lines. Each property holds the latest value.
 - Reading GitHub from the block.
 - Letting the header or `PR status` clear a merge. The owner still decides, and a session that merges for the owner still runs the script again.
@@ -128,13 +133,13 @@ Authorize and the triage moves are the control room's own writes. Answer and Sen
 
 ## Decisions
 
-Every row is for the owner. The recommendation is not a decision.
+All six are decided. The owner delegated these decisions to the session and did not answer them one by one, so each may be revisited. "Recommended" marks what the planner advised; D5 was decided against that advice.
 
 | Disputed case | Options | Decision | Decided by |
 | --- | --- | --- | --- |
-| **D1.** A fact is stale: the tally is for an older commit, or an agent has taken the ticket again | (a) Show it, marked, with its age. Costs a second look to see that it is old. (b) Hide it until it is written again. Never misleads, but the header is empty during every fix round. Recommended: (a) | `open` | |
-| **D2.** When `PR status` is written | (a) Every run. `checked` is the true age, but every ticket's last-edited time moves each run, which scrambles the control room's Merge order. (b) Only when something other than `checked` changed. Quiet, but "read 3h ago" can mean unchanged for 3h, or that no dispatcher ran. (c) On a change, or after an hour. In between on both. Recommended: (b) | `open` | |
-| **D3.** A check that only the owner can judge | (a) In the total, listed under `owner`, never passed. A finished ticket can read 5/6. (b) Left out of the total. It reads 5/5, and nothing says that a check is left. Recommended: (a) | `open` | |
-| **D4.** Tickets of the other runners. The dispatcher reads only Claude's today | (a) Claude tickets only. A Codex ticket's header says "Not read yet". (b) Every authorized ticket with a pull request, writing only `PR status` on the others. One more query each run. Recommended: (b) | `open` | |
-| **D5.** Who adds the two properties to the live database | (a) The owner, in Notion: two text properties, exact names. (b) An agent through the connector, once the owner says so in a session. Recommended: (a), together with the property from ENG-16 | `open` | |
-| **D6.** Who places the header | (a) The owner, in the layout editor: once, for every ticket. The command line and the connector offer no way to do it. (b) No layout module: an inline block in the Ticket template. An agent could place it, but existing tickets would not get it. Recommended: (a) | `open` | |
+| **D1.** A fact is stale: the tally is for an older commit, or an agent has taken the ticket again | (a) Show it, marked, with its age. Costs a second look to see that it is old. (b) Hide it until it is written again. Never misleads, but the header is empty during every fix round. Recommended: (a) | **(a).** A stale fact is shown, marked, with its age | Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. |
+| **D2.** When `PR status` is written | (a) Every run. `checked` is the true age, but every ticket's last-edited time moves each run, which scrambles the control room's Merge order. (b) Only when something other than `checked` changed. Quiet, but "read 3h ago" can mean unchanged for 3h, or that no dispatcher ran. (c) On a change, or after an hour. In between on both. Recommended: (b) | **(b).** Written only when something other than `checked` changed | Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. |
+| **D3.** A check that only the owner can judge | (a) In the total, listed under `owner`, never passed. A finished ticket can read 5/6. (b) Left out of the total. It reads 5/5, and nothing says that a check is left. Recommended: (a) | **(a).** In the total, listed under `owner`, never passed | Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. |
+| **D4.** Tickets of the other runners. The dispatcher reads only Claude's today | (a) Claude tickets only. A Codex ticket's header says "Not read yet". (b) Every authorized ticket with a pull request, writing only `PR status` on the others. One more query each run. Recommended: (b) | **(b).** Every authorized ticket with a pull request is read. On the other runners' tickets only `PR status` is written | Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. |
+| **D5.** Who adds the two properties to the live database | (a) The owner, in Notion: two text properties, exact names. (b) An agent through the connector, once the owner says so in a session. Recommended: (a), together with the property from ENG-16 | **(b).** An agent adds both through the connector, once the owner says so in a session, together with the property from ENG-16, whose spec decides the same way. Reason: the owner asked the session to handle the work and not to leave manual steps where an agent can do one, and agents have changed this schema before on the owner's word | Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. |
+| **D6.** Who places the header | (a) The owner, in the layout editor: once, for every ticket. The command line and the connector offer no way to do it. (b) No layout module: an inline block in the Ticket template. An agent could place it, but existing tickets would not get it. Recommended: (a) | **(a).** The owner places it in the layout editor, once, because neither the command line nor the connector can | Decided by the session on the owner's delegation, 2026-12-29. The owner may revisit it. |

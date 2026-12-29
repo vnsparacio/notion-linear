@@ -17,16 +17,21 @@
 ## Write boundaries
 
 - Step 1: `scripts/` only.
-- Step 2: the files in the design's Playbooks and skills table, except `control-room/README.md`.
+- Step 2: the files in the design's Playbooks and skills table, except `control-room/README.md`. In the live database, only the two new properties, on the owner's word (D5).
 - Steps 3 to 5: `control-room/`. Rules may move to a shared file; the control room's behavior may not change.
-- Off limits in all: the dispatch gate, the claim rule, who may merge, and the other properties of Tickets.
+- Off limits in all: `docs/symphony-notion-adapter.md` and the adapter itself (NL-49), the dispatch gate, the claim rule, who may merge, and the other properties of Tickets.
 
 ## Dependencies
 
-- D1 to D6 answered. Each blocks these ids: D1 F15 and F16; D2 F5; D3 F2; D4 F14; D5 every id that writes to a real ticket (F1, F2, F5, F14, F19); D6 F12.
-- The two properties exist in Notion before step 2 is verified. Step 1's real write can use `Agent status` on its own ticket, as this spec's test did.
+- D1 to D6 are decided and block nothing. If the owner revisits one, these ids change: D1 F15 and F16; D2 F5; D3 F2; D4 F14; D5 none, only who does it; D6 F12.
+- The two properties exist in Notion before step 2 is verified (F1, F2, F5, F14, F19). An agent adds them through the connector, once the owner says so in a session (D5). A worker that finds them missing and does not have that word blocks the ticket and asks. Step 1's real write can use `Agent status` on its own ticket, as this spec's test did.
 - The ENG-16 spec merged and built, for step 5 only.
+- NL-49, in Linear, blocks no step. Only the follow-up below waits for it.
 - The ENG-15 spec describes the control room that steps 3 to 5 share code with. If it is merged by then, its requirements hold.
+
+## Follow-up after NL-49
+
+Not a step of this plan, and no ticket yet. NL-49 settles how a worker that writes through the Symphony adapter claims and releases a ticket. After that, a new ticket amends this spec so that such a worker sets `Checks` in its releasing call, and updates the `notion_api` allowlist in `docs/symphony-notion-adapter.md` to match. The amendment needs the owner's approval like any other.
 
 ## Preferred method
 
@@ -47,7 +52,7 @@ Write the failing test for each automated check first. The worker may choose the
 
 ## Release plan
 
-1. The owner adds the two properties (D5).
+1. Once the owner says so in a session, an agent adds the two properties through the connector, together with the property from ENG-16, and reads the schema back (D5).
 2. Merge steps 1 and 2. After the next dispatcher run, compare one ticket's `PR status` with its pull request.
 3. Merge step 3 and deploy. The owner places the module (D6) and does F12.
 4. Merge step 4 and deploy. The owner opens one ticket in review and compares the header with the pull request.
