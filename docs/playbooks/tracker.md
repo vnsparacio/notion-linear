@@ -27,6 +27,7 @@ SELECT t."Ticket ID" AS id, t."Title" AS title, t."Status" AS status,
        t."Route" AS route, t."Priority" AS priority, t."Attempts" AS attempts,
        t."Writer" AS writer, t."Agent status" AS agent_status,
        t."Agent blocked" AS blocked,
+       t."Spec" AS spec, t."Spec revision" AS spec_revision,
        t."Branch" AS branch, t."PR" AS pr, t.url AS url,
        (SELECT COUNT(*) FROM "<tickets>" b, json_each(t."Blocked by") j
          WHERE b.url = j.value
@@ -48,6 +49,24 @@ A row is startable when its status is Rework or In Progress, or when it is Ready
 A row with a `writer` is held by a run. Startable or not, leave it alone unless the run is yours (see Claim).
 
 If the workspace plan refuses a query over two data sources, drop the join, and filter by project instead: first list this repo's project URLs from Projects (rows mode, `Repo` equals the repo), then keep tickets whose `Project` is one of them, with the same `Authorized`, pair and status conditions.
+
+### Left out of the queue
+
+An authorized ticket whose `Runner` and `Route` are not an allowed pair is not in the queue, so nobody works it and nothing says why. This query lists those tickets for the owner, who is the only one to change either value:
+
+```sql
+SELECT t."Ticket ID" AS id, t."Title" AS title, t."Status" AS status,
+       t."Runner" AS runner, t."Route" AS route, t.url AS url
+FROM "<tickets>" t, json_each(t."Project") pj
+JOIN "<projects>" p ON p.url = pj.value
+WHERE p."Repo" = ?
+  AND t."Authorized" = '__YES__'
+  AND NOT ((COALESCE(t."Runner",'') IN ('Claude','Codex') AND COALESCE(t."Route",'') IN ('standard','deep'))
+    OR (COALESCE(t."Runner",'') = 'Local' AND COALESCE(t."Route",'') IN ('pi','swift')))
+  AND t."Status" IN ('Ready for Agent','Rework','In Progress')
+```
+
+The parameter is the repo. Keep the `COALESCE`: without it a ticket with an empty `Runner` or `Route` is missed, because SQL does not count a comparison with an empty value as false. If the allowed pairs change, change both queries.
 
 ## Claim
 
@@ -82,7 +101,7 @@ Then write the plan into the Workpad.
 
 **A silent worker is for the owner to inspect, never a reason to take over.** `Writer` stays set after a crash. No amount of elapsed time makes the claim free. Report the holder and the Workpad's last update, and stop. Only the owner frees the claim, by clearing `Writer` or by telling you that the run has stopped and you may claim over it. Then claim as above, with that go-ahead in place of the stop in step 1, and note it in the Workpad.
 
-The owner is not bound by the claim. The dispatcher does not claim: it changes only the status and the blocked flag of a ticket whose `Writer` is empty (see Hand off for review).
+The owner is not bound by the claim. The dispatcher does not claim: it changes only `Status`, `Agent blocked` and `Agent status`, and only on a ticket whose `Writer` is empty (see Hand off for review).
 
 ## Workpad
 
@@ -123,11 +142,14 @@ Bring the Workpad up to date, then set these in one call, which also releases th
 - `Status`: `In Review`, but only in a repository with no `scripts/pr-status.mjs`. Where that script exists, leave the status alone.
 - `Writer`: empty
 
-Where the script exists, the status follows its line for the pull request. The dispatcher applies it, and only while `Writer` is empty. `/dispatch` does only the first of these so far, and does not check `Writer` yet; until it does, the owner applies the rest:
+Where the script exists, the status follows its line for the pull request. `/dispatch` applies it to tickets with Runner `Claude`, and only while `Writer` is empty. For any other runner, the owner does.
 
-- `next=merge-ready`: set In Review. Nothing else does.
-- `next=needs-human`: tick `Agent blocked` and put the line's `reason` in `Agent status`, as under Blocked.
-- A new push, such as the owner's own, clears In Review, because the result was for the older commit: the ticket goes back to In Progress. In a fix round, the claim has already done this before the push.
+- **Finished**: set In Review and add `(In Review at <short commit>)` to `Agent status`. That is `next=merge-ready`, or `next=needs-human` when every reason is only that the change touches files the owner inspects. Nothing else sets In Review.
+- **Stuck**, which is any other `next=needs-human`: tick `Agent blocked` and set `Agent status` to `<tool>: PR ready, blocked: <reason and the exact owner action>`. The dispatcher unticks it again if the line stops saying so.
+- **Held by the review policy**, `next=hold`: the ticket does not change. The dispatcher lists it for the owner with the reason.
+- **A new push** to a ticket in In Review, such as the owner's own, puts it back to In Progress, because the result was for the older commit. The commit in `Agent status` shows it. In a fix round, the claim has already done this before the push. If the owner set In Review by hand, there is no such mark, and the owner takes it back.
+
+The exact reasons are in the [dispatch skill](../../.claude/skills/dispatch/SKILL.md), step 5.
 
 ## Blocked
 
@@ -136,7 +158,9 @@ Where the script exists, the status follows its line for the pull request. The d
 
 Record the same in the Workpad first, set these with the release (see Claim), then stop. Do not wait or poll for a reply.
 
-Untick `Agent blocked` when you pick the ticket up again.
+The owner answers by unticking `Agent blocked`, or, once there is a pull request, by moving the ticket to Rework. Until then `/dispatch` launches nothing on it. Write the reply on the ticket or the pull request, where the next worker reads it.
+
+Untick `Agent blocked`, if it is still set, when you pick the ticket up again.
 
 ## Follow-up ticket
 
