@@ -89,10 +89,11 @@ Triage / Watch ─► Backlog ─► Ready for Agent ─► In Progress ─► I
 
 ## The dispatch gate
 
-A ticket may be started when all of these hold:
+A ticket may be started, or worked on further, when all of these hold:
 
 - `Authorized` is ticked
 - `Runner` and `Route` are an [allowed pair](schema.md#dispatch-gate), not merely both set
+- its status is Ready for Agent, In Progress or Rework
 - every `Blocked by` ticket is Done, Canceled or Duplicate, while the ticket is waiting in Ready for Agent
 
 The `Dispatchable` formula computes this in the database, and the Symphony adapter is specified to read it there. Agents on the Notion connector, `/dispatch` included, cannot read formula values. They use the [queue query](playbooks/tracker.md#queue), which repeats the rule, so a change to the formula needs the same change in the query.

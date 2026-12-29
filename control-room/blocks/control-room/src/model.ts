@@ -78,7 +78,9 @@ export function dispatchable(t: Ticket, byId: Map<string, Ticket>) {
   return (
     t.authorized &&
     allowedPair(t.runner, t.route) &&
-    (!blocked || t.status !== "Ready for Agent")
+    ((t.status === "Ready for Agent" && !blocked) ||
+      t.status === "In Progress" ||
+      t.status === "Rework")
   )
 }
 
