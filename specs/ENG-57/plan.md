@@ -4,7 +4,7 @@
 
 ## Work order
 
-Tickets are created only after this spec is merged, and only for steps whose questions are answered. Each step ends with something the owner reads before the next is authorized.
+Tickets are created only after this spec is merged, and only for steps whose requirements wait on nothing [still open](spec.md#still-open). Each step ends with something the owner reads before the next is authorized.
 
 | Step | Ticket to create | Requirements | Can run alongside | How to reverse it |
 | --- | --- | --- | --- | --- |
@@ -13,12 +13,12 @@ Tickets are created only after this spec is merged, and only for steps whose que
 | 3 | Dry run: count, build the record, report | F15, F17 | none | Delete the record |
 | 4 | Run and verify | F1 to F8, F16 | none; dispatchers for both trackers are stopped | [Rollback](design.md#rollback) |
 
-F18 holds for every step. If Q11 is (b), step 2 has no write script, but still has the comparison and its tests.
+F18 holds for every step.
 
 **Between the steps, the owner:**
 
-- before step 2: adds the two date properties, and creates the token if Q11 is (a);
-- before step 3: gives the project mapping, with the repository of each project, and cancels NL-5 and NL-45 in Linear if Q12 is (a);
+- before step 2: adds the two date properties, and creates the token (Q11);
+- before step 3: confirms the pairs (P2), names the project rows and repositories (P3), and cancels NL-5 and NL-45 in Linear (Q12);
 - before step 4: approves the dry run, and adds the `Repo` and `Workstream` options;
 - after step 4: works through the re-authorization list, and revokes the token.
 
@@ -31,7 +31,8 @@ F18 holds for every step. If Q11 is (b), step 2 has no write script, but still h
 
 ## Dependencies
 
-- Every open question in [spec.md](spec.md#open) before step 1, because step 1 writes the answers down.
+- P1 before step 1, because step 1 writes the answer down.
+- P2 and P3 before step 3. The dry run stops without them.
 - The control room's project filter is not needed first, but 459 more rows make it more pressing.
 
 ## Preferred method
