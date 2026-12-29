@@ -75,14 +75,14 @@ Never weaken a check to make it pass.
 
 - Run the validation the ticket and `AGENTS.md` name. Keep tool output small.
 - For anything written to Notion, fetch it back and check each acceptance check against what is actually there.
-- With a pinned spec, record one line for each requirement id in the Workpad: `F1: <test or command>, <result>, on <full commit id>`. Name the commit it really ran on, even if you have pushed since. An id with no check that proves it is not done.
+- With a pinned spec, record one line for each requirement id in the Workpad: `F1: <test or command>, <result>, on <full commit id>`. Name the commit it really ran on, even if you have pushed since. An id with no check that proves it is not done. The exception is an id whose Owner column in the spec says `reviewer` alone: write no line for it, here or in the pull request body. Its result is the reviewer's, and it counts as not run in your tally. For `worker, reviewer`, write the line for your own result.
 - At hand-off, count the tally for [`Checks`](../schema.md#checks-and-pr-status) from those lines, against the head the pull request has then. Without a pinned spec, record the same line in the Workpad for each of the ticket's acceptance checks, under the ids `A1`, `A2` and so on in the order of the ticket body. Only a line that names the head counts as passed, so after your last push run the checks again where you can, and bring the lines up to date.
 - A step only the owner can do becomes an `owner-action:` checklist in the Workpad and the PR. Never claim it is done.
 
 ## 6. Ship and hand off
 
 - Conventional commits, then `git fetch origin && git merge origin/main`, then repeat the pin check if there is a pinned spec, check the claim and push.
-- Open the PR with the template in `.github/pull_request_template.md`. Title `ENG-<n>: <ticket title>`, with the stored title turned into plain text as [File names](tracker.md#file-names) says. The body ends `Closes ENG-<n>`. With a pinned spec, its Acceptance checks section names the spec path and commit and has the same line for each requirement id as the Workpad.
+- Open the PR with the template in `.github/pull_request_template.md`. Title `ENG-<n>: <ticket title>`, with the stored title turned into plain text as [File names](tracker.md#file-names) says. The body ends `Closes ENG-<n>`. With a pinned spec, its Acceptance checks section names the spec path and commit and has the same line for each requirement id as the Workpad. Name the reviewer's own ids in one sentence, such as `Left to the reviewer: F8`.
 - Hand off for review as described in `tracker.md`, which also releases the claim, then stop. No waiting, no polling.
 - Never push to a ticket that is In Review. More work goes through Rework.
 

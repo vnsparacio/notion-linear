@@ -125,6 +125,7 @@ const pinned = {
   requirements: ['F1'],
   coverage: [{ id: 'F1', check: 'made-up test', result: 'passed', commit: 'abcdef0123-made-up' }],
   changed: false,
+  owners: { F1: 'worker' },
 };
 const only107 = async (facts, world) =>
   (await run(['--pr', '107'], { input: JSON.stringify({ 'eng-107': facts }), world })).stdout.trimEnd();

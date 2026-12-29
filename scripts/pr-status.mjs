@@ -11,7 +11,10 @@
 //   {"ENG-12": {"fixes": {"used": 1}, "writerActive": false, "transfer": false,
 //     "findings": ["F2"],
 //     "spec": {"pin": "<full commit id>", "requirements": ["F1", "F2"], "changed": false,
-//       "coverage": [{"id": "F1", "check": "<test>", "result": "passed", "commit": "<full commit id>"}]}}}
+//       "coverage": [{"id": "F1", "check": "<test>", "result": "passed", "commit": "<full commit id>"}],
+//       "owners": {"F1": "worker", "F2": "worker, reviewer"}}}}
+// `owners` is the Owner cell of each pinned id. The reviewer's own results are not passed in:
+// they are read from the review report on the pull request.
 // `changed` is whether the spec on main differs from the pin. `findings` are confirmed review
 // findings still open. A ticket that needs no spec says so: "spec": {"required": false}.
 // Without either, the spec counts as missing and the pull request is held.
@@ -27,7 +30,7 @@ import { parseArgs, promisify } from 'node:util';
 import { collect } from './lib/pr-evidence.mjs';
 import { decide } from './lib/pr-decision.mjs';
 import { OWNER_DECISION, applyPolicy } from './lib/review-policy.mjs';
-import { ownerRisks } from './lib/review-report.mjs';
+import { ownerRisks, reviewerPasses } from './lib/review-report.mjs';
 import { classify } from './lib/risk.mjs';
 
 const FIX_CAP = 2;
@@ -88,7 +91,8 @@ const isValidSpec = (spec) => isObject(spec)
   && optional(spec.requirements, isListOf(isString))
   && optional(spec.changed, isFlag)
   && optional(spec.coverage, isListOf((entry) => isObject(entry)
-    && ['id', 'check', 'result', 'commit'].every((key) => optional(entry[key], isString))));
+    && ['id', 'check', 'result', 'commit'].every((key) => optional(entry[key], isString))))
+  && optional(spec.owners, (owners) => isObject(owners) && Object.values(owners).every(isString));
 const isValidFacts = (facts) => isObject(facts)
   && optional(facts.writerActive, isFlag)
   && optional(facts.transfer, isFlag)
@@ -155,7 +159,11 @@ async function commentsOf(number) {
 async function status(number, tracker) {
   const [collected, risk, comments] = await Promise.all([collect(number), riskOf(number), commentsOf(number)]);
   const facts = tracker[collected.ticket];
-  const evidence = { ...withFacts(collected, facts), ownerRisks: ownerRisks(comments, collected.head) };
+  const evidence = {
+    ...withFacts(collected, facts),
+    ownerRisks: ownerRisks(comments, collected.head),
+    reviewerPassed: reviewerPasses(comments, collected.head),
+  };
   const decision = decide(evidence);
   const { next, policy, reasons } = applyPolicy(evidence, decision, risk, facts?.spec);
   // The dispatcher matches on the reason of a decision that stands, so that one is printed alone.

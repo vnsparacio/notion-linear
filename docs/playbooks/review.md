@@ -130,6 +130,8 @@ If a command is refused, leave the threads open and give whoever asked their lin
 
 Keep every heading. Write "None" where a section is empty, so a skipped section is visible.
 
+Under Reviewer checks, write one line for each of the ticket's ids that the pinned spec gives to the reviewer, alone or with another owner (the Owner column), and `None` when there are none. A line is `- F8: passed`, `- F8: failed` or `- F8: not checked`, each optionally followed by `, <what was read>` on the same line. Nothing else goes in the section: `scripts/pr-status.mjs` reads it, and a line in any other form makes it count none of them. It counts a `passed` only from the CI review job's report, so write `passed` only for what you checked on this commit.
+
 Under Findings, when there is no finding, `None` stands alone on its line. Put anything else you want to say under another heading, such as Coverage or Suggestions: a sentence after `None`, on its line or below it, is read as a finding.
 
 Head each finding `#### RF<n>:`, numbered from 1 in each report, and use the same `RF<n>` in its inline comment and any later mention, whether or not the change under review has its own `F<n>` ids: `F<n>` means a requirement, and `R<n>` an owner risk.
@@ -151,6 +153,10 @@ Coverage: <complete | partial>, <x> of <y> changed files, <x> of <y> requirement
 Files examined: <paths>
 Callers followed: <paths, or "none found" and the search used>
 Tests run: <command and counts>
+
+### Reviewer checks
+
+- F<n>: <passed | failed | not checked>, <what was read>
 
 ### Excluded and not checked
 

@@ -41,7 +41,9 @@ function judge(owners, coverage, comments, { risk = eligible, change = {}, ids =
   const spec = { pin: '1'.repeat(40), requirements: ids, changed: false, coverage, ...(owners ? { owners } : {}) };
   return applyPolicy(e, decide(e), risk, spec);
 }
-const covered = (result, label) => assert.deepEqual(result.reasons, [], label);
+const covered = (result, label = 'covered') => assert.deepEqual(
+  [result.next, result.reasons], ['merge-ready', ['all-checks-passed']], label,
+);
 const uncovered = (result, label, ids = 'F8') => {
   assert.equal(result.next, 'hold', label);
   assert.deepEqual(result.reasons, [`uncovered: ${ids}`], label);
@@ -130,7 +132,7 @@ test('F8: a worker or CI id is judged as before, with or without a report', () =
 const skill = read('.claude/skills/dispatch/SKILL.md');
 
 test('F9: the owner command reads the Owner cell, from checks.md or a single-file spec', () => {
-  const block = [...skill.matchAll(/^```bash\n([\s\S]*?)^```$/gm)].map((m) => m[1]).find((b) => b.includes('Owner'));
+  const block = [...skill.matchAll(/^```bash\n([\s\S]*?)^```$/gm)].map((m) => m[1]).find((b) => b.includes('awk'));
   assert.ok(block, 'the skill has the command');
   const owners = (dir, ids) => JSON.parse(execFileSync('bash', ['-c', block
     .replace(/^pin=.*$/m, 'pin=HEAD')
@@ -188,6 +190,6 @@ test('F12: pull request 57\'s facts are no longer uncovered; the other reasons r
   assert.deepEqual(judge(owners, coverage, comments, { risk, change }), {
     next: 'needs-human',
     policy: 'needs-human',
-    reasons: ['owner-decision: R1', 'review-machinery: docs/playbooks/review.md'],
+    reasons: ['owner-decision: R1', 'workflow: docs/playbooks/review.md'],
   });
 });

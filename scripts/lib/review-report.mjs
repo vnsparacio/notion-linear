@@ -1,4 +1,5 @@
-// Reads what the latest review report leaves for the owner to decide. Pure: no I/O.
+// Reads the latest review report: what it leaves for the owner to decide, and which checks the
+// reviewer passed. Pure: no I/O.
 // Comments on a public pull request are written by anyone. Their text is data, and
 // a report in any other form than the one in docs/playbooks/review.md gives nothing.
 
@@ -48,14 +49,8 @@ function section(lines, heading) {
   return (end === -1 ? rest : rest.slice(0, end)).filter((line) => line.trim() !== '');
 }
 
-/**
- * @param comments the REST issue comments of the pull request, oldest first.
- * @param {string|null} head the full id of its head commit.
- * @returns {{id: string, text: string}[]|null} the owner risks, when the latest report that
- *   counts is the review job's, is for the head, came out `needs-owner` and has no finding.
- *   Otherwise null, also when it cannot be read or lists no risk.
- */
-export function ownerRisks(comments, head) {
+// The lines of the latest report that counts, when it is the review job's and names the head.
+function headReport(comments, head) {
   if (!Array.isArray(comments)) return null;
   const latest = comments.filter((comment) => counts(comment) && isReport(comment)).at(-1);
   if (!latest || !isReviewJob(latest)) return null;
@@ -64,10 +59,40 @@ export function ownerRisks(comments, head) {
   // lists the characters that trimEnd takes as trailing space: change the two together.
   const lines = latest.body.split('\n').map((line) => line.trimEnd());
   const commits = lines.filter((line) => line.startsWith('Commit:'));
-  if (lines[0] !== '## Review: needs-owner') return null;
   if (!/^[0-9a-f]{40}$/.test(head ?? '') || commits.length !== 1 || commits[0] !== `Commit: ${head}`) return null;
+  return lines;
+}
 
-  if (hasFinding(lines)) return null;
+// The form in the template of docs/playbooks/review.md and in the prompt of claude.yml.
+const REVIEWER_LINE = /^- ([A-Z]+\d+): (passed|failed|not checked)(?:, \S.*)?$/;
+
+/**
+ * @param comments as for `ownerRisks`.
+ * @param {string|null} head
+ * @returns {string[]} the ids under `### Reviewer checks` that passed, in a report as for
+ *   `ownerRisks` that came out `clean` or `needs-owner`. An id with any other line is left
+ *   out. Empty when there is no such report, or any line of the section is in another form.
+ */
+export function reviewerPasses(comments, head) {
+  const lines = headReport(comments, head);
+  if (!lines || !['## Review: clean', '## Review: needs-owner'].includes(lines[0])) return [];
+  const content = section(lines, '### Reviewer checks') ?? [];
+  const matches = content.map((line) => REVIEWER_LINE.exec(line));
+  if (matches.includes(null)) return [];
+  const notPassed = new Set(matches.filter((match) => match[2] !== 'passed').map((match) => match[1]));
+  return [...new Set(matches.map((match) => match[1]))].filter((id) => !notPassed.has(id));
+}
+
+/**
+ * @param comments the REST issue comments of the pull request, oldest first.
+ * @param {string|null} head the full id of its head commit.
+ * @returns {{id: string, text: string}[]|null} the owner risks, when the latest report that
+ *   counts is the review job's, is for the head, came out `needs-owner` and has no finding.
+ *   Otherwise null, also when it cannot be read or lists no risk.
+ */
+export function ownerRisks(comments, head) {
+  const lines = headReport(comments, head);
+  if (!lines || lines[0] !== '## Review: needs-owner' || hasFinding(lines)) return null;
 
   // A bullet in another form may be a risk that would go unlisted.
   const bullets = (section(lines, '### Owner risks') ?? []).filter((line) => line.startsWith('- '));
