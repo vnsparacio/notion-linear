@@ -5,6 +5,7 @@ import type {
   NotionPagePropertyWrites,
 } from "@notionhq/custom-blocks/pages"
 import type { GateWrite, Ticket } from "./model"
+import { UNKNOWN } from "./projects"
 
 /** Columns the block cannot work without, with the label shown when unbound. */
 export const REQUIRED: Record<string, string> = {
@@ -14,6 +15,9 @@ export const REQUIRED: Record<string, string> = {
   runner: "Runner",
   route: "Route",
 }
+
+/** The same for the Projects database, which the block works without. */
+export const PROJECTS_REQUIRED: Record<string, string> = { name: "Name" }
 
 function text(items: NotionRichTextItem[] | null | undefined) {
   return (items ?? []).map((item) => item.plainText ?? "").join("")
@@ -44,6 +48,8 @@ export function readTicket(
   const blockedBy = get("blockedBy")
   const agentStatus = get("agentStatus")
   const attempts = get("attempts")
+  const project = data.getPropertyByKey("project")
+  const projectHidden = Boolean(project && "restricted" in project && project.restricted)
   const note = data.getPropertyByKey("ownerNote")
   const noteHidden = note !== null && note !== undefined && "restricted" in note && note.restricted
   const pr = get("pr")
@@ -69,9 +75,21 @@ export function readTicket(
     source: select("source"),
     pr: pr?.type === "url" ? (pr.url ?? "") : "",
     workstream: select("workstream"),
+    project: projectHidden
+      ? UNKNOWN
+      : project?.type === "relation"
+        ? (project.relation?.[0]?.id ?? "")
+        : "",
     ownerNote: noteHidden ? null : note?.type === "rich_text" ? text(note.richText) : "",
     updated: data.lastEditedTime,
   }
+}
+
+/** A project's name, or null when the viewer may not read it. */
+export function readProjectName(data: Pick<NotionPageData, "getPropertyByKey">) {
+  const name = data.getPropertyByKey("name")
+  if (name?.type !== "title" || ("restricted" in name && name.restricted)) return null
+  return text(name.title)
 }
 
 export function gateProperties(write: GateWrite): NotionPagePropertyWrites {
