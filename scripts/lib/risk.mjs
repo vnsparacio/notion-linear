@@ -55,10 +55,25 @@ const TEST_FILES = [
 const CODE_EXTENSIONS = ['js', 'mjs', 'cjs', 'jsx', 'ts', 'mts', 'cts', 'tsx'];
 
 // A deleted line counts if it so much as mentions an assertion; an added line
-// only replaces it if it actually calls one and is not a comment.
+// only replaces it if it actually calls one, outside comments and strings.
 const DELETED_ASSERTION = /assert|expect|should/i;
 const ADDED_ASSERTION = /\b(assert|expect)\w*(\.\w+)*\s*\(|\.should\b/;
-const COMMENT_LINE = /^\s*(\/\/|\/\*|\*)/;
+// A doc comment may have been opened above the hunk.
+const DOC_COMMENT_LINE = /^\s*\*/;
+
+// Comments and quoted strings. An unclosed block comment runs to the end.
+const COMMENT_OR_STRING = /\/\/.*|\/\*[^]*?(?:\*\/|$)|'(?:\\[^]|[^'\\\n])*'|"(?:\\[^]|[^"\\\n])*"/y;
+const REGEX_LITERAL = /\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\[\n])+\//y;
+// Whether a slash starts a regular expression or is a division depends on the
+// code before it. After these an expression follows: a slash starts a regular
+// expression, and a brace opens an object literal rather than a block.
+const BEFORE_EXPRESSION = /(?:[(,=:[!&|?+\-*%~^]|\b(?:return|typeof|case|await|yield|of|in))$/;
+// After these a statement follows, so a slash starts a regular expression too.
+const BEFORE_STATEMENT = /(?:^|[{;]|=>|\b(?:else|do))$/;
+// A parenthesis after these holds a condition or loop head, not a value.
+const BEFORE_HEAD = /(?:^|[^.\w$])(?:if|while|with|for|for\s+await)$/;
+// Enough of the preceding code for the three patterns above.
+const TAIL_LENGTH = 16;
 
 const STATUSES = ['added', 'modified', 'removed', 'renamed'];
 
@@ -82,23 +97,101 @@ const isTestFile = (path) => matches(TEST_FILES, path, 'i');
 const isCanonical = (path) =>
   path !== '' && !path.includes('\\') && path.split('/').every((s) => s !== '' && s !== '.' && s !== '..');
 
+const blank = (text) => text.replace(/[^\n]/g, ' ');
+
+// Blanks comments, strings and regular expressions, keeping line breaks and the
+// code inside template placeholders. A hunk does not say whether it starts
+// inside a template literal, so it is read as starting in code.
+function codeOnly(source) {
+  // Each unclosed `(`, `{` or `${`, and whether a statement follows its closer.
+  const open = [];
+  let statementFollows = false; // the same, for the last closer
+  let inTemplate = false;
+  let code = '';
+  // The last code characters up to a non-blank one, kept apart because slicing
+  // `code` at every slash is slow on a large hunk.
+  let tail = '';
+  let gap = '';
+  let i = 0;
+
+  const matchAt = (regex) => {
+    regex.lastIndex = i;
+    return regex.exec(source)?.[0];
+  };
+
+  const extendTail = (token) => {
+    tail = (tail + gap + token).slice(-TAIL_LENGTH);
+    gap = '';
+  };
+  const startsRegex = () =>
+    /[)}]$/.test(tail) ? statementFollows : BEFORE_EXPRESSION.test(tail) || BEFORE_STATEMENT.test(tail);
+
+  while (i < source.length) {
+    let token = source[i];
+    if (inTemplate) {
+      if (token === '\\') token = source.slice(i, i + 2);
+      else if (source.startsWith('${', i)) token = '${';
+      if (token === '`' || token === '${') inTemplate = false;
+      if (token === '${') open.push({ token, statementFollows: false });
+      code += blank(token);
+    } else {
+      const skipped =
+        matchAt(COMMENT_OR_STRING) ?? (token === '/' && startsRegex() ? matchAt(REGEX_LITERAL) : undefined);
+      if (skipped) {
+        // Keep the opening quote, so a slash after a string is a division.
+        if (token === '/') gap = ' ';
+        else extendTail(token);
+        code += (token === '/' ? ' ' : token) + blank(skipped.slice(1));
+        token = skipped;
+      } else {
+        if (token === '`') inTemplate = true;
+        else if (token === '(') open.push({ token, statementFollows: BEFORE_HEAD.test(tail) });
+        else if (token === '{') open.push({ token, statementFollows: !BEFORE_EXPRESSION.test(tail) });
+        else if (token === ')') {
+          // Opened before the hunk: most likely a call or a group.
+          statementFollows = open.at(-1)?.token === '(' ? open.pop().statementFollows : false;
+        } else if (token === '}') {
+          while (open.at(-1)?.token === '(') open.pop();
+          const opener = open.pop();
+          // Opened before the hunk: most likely a block.
+          statementFollows = opener?.statementFollows ?? true;
+          inTemplate = opener?.token === '${';
+        }
+        code += token;
+        if (/\s/.test(token)) gap = ' ';
+        else extendTail(token);
+      }
+    }
+    i += token.length;
+  }
+  return code;
+}
+
+function hunkDeletesAssertion(lines) {
+  const deleted = lines.filter((line) => line.startsWith('-') && DELETED_ASSERTION.test(line.slice(1)));
+  // Context lines are kept: a comment or string may open or close on one.
+  const after = lines.filter((line) => !line.startsWith('-') && !line.startsWith('\\'));
+  const code = codeOnly(after.map((line) => line.slice(1)).join('\n')).split('\n');
+  const added = after.filter(
+    (line, i) => line.startsWith('+') && ADDED_ASSERTION.test(code[i]) && !DOC_COMMENT_LINE.test(line.slice(1)),
+  );
+  return deleted.length > added.length;
+}
+
 // True if any hunk of a unified diff removes more assertions than it adds.
 function deletesAssertion(patch) {
-  let balance = 0;
+  const hunks = [[]];
   let inHunk = false;
   for (const line of patch.split('\n')) {
     if (line.startsWith('@@') || line.startsWith('diff --git ')) {
-      if (balance > 0) return true;
-      balance = 0;
+      hunks.push([]);
       inHunk = line.startsWith('@@');
       continue;
     }
     if (!inHunk && (line.startsWith('--- ') || line.startsWith('+++ '))) continue;
-    const text = line.slice(1);
-    if (line.startsWith('-') && DELETED_ASSERTION.test(text)) balance += 1;
-    if (line.startsWith('+') && ADDED_ASSERTION.test(text) && !COMMENT_LINE.test(text)) balance -= 1;
+    hunks.at(-1).push(line);
   }
-  return balance > 0;
+  return hunks.some(hunkDeletesAssertion);
 }
 
 function weakensTest({ path, previousPath, status, patch }) {
@@ -127,6 +220,8 @@ function ownerReasons(change) {
 
 function eligibleCategory(path, status) {
   if (typeof path !== 'string' || !isCanonical(path)) return undefined;
+  // Wherever it lives, only a new test file can be eligible.
+  if (status !== 'added' && isTestFile(path)) return undefined;
   const found = Object.entries(ELIGIBLE).find(
     ([, category]) => (!category.status || category.status === status) && matches(category.paths, path),
   );

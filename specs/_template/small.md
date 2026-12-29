@@ -4,7 +4,7 @@ One file for a small fix. Copy it to `specs/<ticket-id>/spec.md`. Answer every l
 
 ## Spec
 
-> Could two reasonable engineers build different things?
+> Owner's test: could two reasonable engineers build different things?
 
 - **User**:
 - **Problem**:
@@ -17,7 +17,7 @@ One file for a small fix. Copy it to `specs/<ticket-id>/spec.md`. Answer every l
 
 ## Design
 
-> Which component owns this? What breaks for old clients? What new dependency is accepted?
+> Owner's test: which component owns this? What breaks for old clients? What new dependency is accepted?
 
 - **State owner**:
 - **Interfaces**:
@@ -29,7 +29,7 @@ One file for a small fix. Copy it to `specs/<ticket-id>/spec.md`. Answer every l
 
 ## Checks
 
-> Would each check fail on a plausible wrong implementation? What still needs judgment?
+> Owner's test: would each check fail on a plausible wrong implementation? What still needs judgment?
 
 Ids are permanent. Never renumber or reuse one.
 
@@ -47,7 +47,7 @@ Negative cases:
 
 ## Plan
 
-> Can it be reversed? Which choices may the worker make?
+> Owner's test: can it be reversed? Which choices may the worker make?
 
 - **Work order**: <steps, each with its requirement ids>
 - **Write boundaries**:
