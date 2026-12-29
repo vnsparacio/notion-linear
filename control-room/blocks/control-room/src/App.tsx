@@ -6,6 +6,7 @@ import { connect, feedsFor, freshFeeds, isMapped, readLoad, rowsToShow } from ".
 import type { Ticket } from "./model"
 import { readTicket, REQUIRED } from "./notion"
 import { TabbedView, TABS, type Tab } from "./Tabs"
+import { Waves } from "./WavesView"
 import { TicketsView } from "./TicketsView"
 
 const source = NotionDataSource.fromKey("tickets")
@@ -119,6 +120,7 @@ export function App() {
             />
           )
         }
+        waves={shown && <Waves tickets={shown.tickets} pages={shown.pages} />}
       />
     </>
   )
