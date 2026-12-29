@@ -189,8 +189,10 @@ h3.authorize {
   text-align: left;
   font-weight: 500;
 }
-.title:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .title:hover {
+    text-decoration: underline;
+  }
 }
 .chip {
   font-size: 12px;
@@ -219,8 +221,10 @@ h3.authorize {
   font-weight: 500;
   white-space: nowrap;
 }
-.act:hover:not(:disabled) {
-  background: var(--bg-hover);
+@media (hover: hover) {
+  .act:hover:not(:disabled) {
+    background: var(--bg-hover);
+  }
 }
 .act.primary {
   background: var(--accent);
@@ -286,7 +290,7 @@ h3.authorize {
 .gate fieldset button[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent-bg);
-  color: var(--accent);
+  color: var(--content-primary);
 }
 .gate p {
   flex: 1 1 200px;
@@ -321,4 +325,155 @@ h3.authorize {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+/* Touch: every control is at least 44px tall, and the key hints go, since
+   there is no keyboard to use them with. */
+@media (pointer: coarse) {
+  .keys {
+    display: none;
+  }
+  .act,
+  .gate fieldset button {
+    min-height: 44px;
+    padding-inline: 14px;
+    font-size: 14px;
+  }
+  .title {
+    padding-block: 4px;
+  }
+}
+
+/* Narrow: a phone, or a side peek. Each row stacks in reading order (number
+   and age, title, facts, action) instead of wrapping wherever it runs out. */
+@container (max-width: 560px) {
+  .room {
+    gap: 16px;
+    padding: 12px 12px 112px; /* room for Notion's floating bar on a phone */
+  }
+  .keys {
+    display: none;
+  }
+  .stages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .stages li {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+  }
+  .stages strong {
+    font-size: 13px;
+  }
+  .columns {
+    gap: 24px;
+  }
+  .queue,
+  aside {
+    flex: 1 1 100%;
+  }
+  h3 {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+  .row {
+    padding: 12px 8px;
+  }
+  .line {
+    gap: 6px 8px;
+  }
+  .line > .key {
+    order: 1;
+  }
+  .line > .age {
+    order: 2;
+    margin-left: auto;
+  }
+  .line > .title {
+    order: 3;
+    flex: 1 1 100%;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .line > .chip {
+    order: 4;
+  }
+  /* The action sits at the end of the facts line, and drops below them,
+     still at the right edge, when they leave no room. */
+  .line > .act {
+    order: 5;
+    margin-left: auto;
+  }
+  .line > .moves {
+    order: 5;
+    flex: 1 1 100%;
+    margin-top: 4px;
+  }
+  .act {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .moves {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .moves .act {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+  .moves kbd {
+    display: none;
+  }
+  .ask,
+  .status {
+    margin-top: 6px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .gate {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 14px;
+  }
+  .gate fieldset {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .gate legend {
+    grid-column: 1 / -1;
+  }
+  .gate fieldset button {
+    min-height: 44px;
+    padding-inline: 6px;
+    font-size: 14px;
+  }
+  .gate p {
+    flex: none;
+  }
+  .gate > .act {
+    order: 2;
+    width: 100%;
+  }
+  .gate > .act.primary {
+    order: 1;
+  }
+  .cards li {
+    padding: 12px;
+  }
+  .cards .title {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .meta {
+    gap: 4px 10px;
+    font-size: 13px;
+  }
 }
