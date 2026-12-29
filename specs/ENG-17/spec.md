@@ -4,12 +4,12 @@
 
 ## Amendment: the header after its trial (ENG-54)
 
-The header was built as a trial and failed F12: Notion asked for access on every ticket. This amendment says what can become of it. `Checks` and `PR status` are built, and nothing about them changes.
+The header was built as a trial and failed F12: Notion asked for access on every ticket. This amendment says what becomes of it. `Checks` and `PR status` are built, and nothing about them changes.
 
-**The owner has answered none of D7 to D9.** Until then no ticket for the header may be created or started. The sections below describe the header as recommended: still a layout module, but it no longer asks for access to the page it is on (D7 (a)), and it has no buttons (D9 (a)). [What each answer means](#what-each-answer-means) says what changes otherwise.
+The owner has answered D7 to D9. The header stays a layout module, but it no longer asks for access to the page it is on, and it has no buttons. A second trial comes before anything more is built. If that fails too, the content moves to the control room. [What follows from the answers](#what-follows-from-the-answers) says what that means for each id and ticket.
 
-- **Changed ids:** F12 and F23. **New:** F25, F26. **Waiting for D9:** F10, F11, F21, F26.
-- **Open tickets that cite the old text:** ENG-45 and ENG-46. Neither may start on it.
+- **Changed ids:** F12 and F23. **New:** F25. **Withdrawn:** F10, F11, F21, and F26, which was drafted for a header with buttons and never approved.
+- **Open tickets that cite the old text:** ENG-45 and ENG-46. Neither may start on it. ENG-45 is rewritten and pinned again; ENG-46 is for the owner to cancel.
 
 ### What is known about the prompt
 
@@ -96,7 +96,6 @@ A layout module, so it is on every ticket page without being added to each one. 
 | Evidence: Review | Its state and the number of open threads | `PR status` (`review`, `threads`) |
 | Evidence: Risk | The ticket's estimate beside the class of the changed files | `Risk`, `PR status` (`risk`) |
 | Run panel | Runner and route, who holds the ticket, the agent's line, fix rounds used of 2, branch, last edit | `Runner`, `Route`, `Writer`, `Agent status`, `Attempts`, `Branch`, `Updated` |
-| Owner's actions, only with D9 (b) | The buttons for this status | `Status`, `Agent blocked`, `Authorized`, `Runner`, `Route`, `Blocked by`, `PR`, `Writer` |
 
 **Lifecycle strip.** Backlog, Ready for Agent, In Progress, In Review, Done. A status outside the five takes the place of one, under its own name: Triage and Watch replace Backlog, Rework replaces In Progress, Merging replaces In Review, Canceled and Duplicate replace Done.
 
@@ -120,21 +119,7 @@ A layout module, so it is on every ticket page without being added to each one. 
 
 **During a run.** On either "An agent" row, the evidence is dimmed and nothing in it is styled as passed. The second of those rows is there because `Writer` does not show every run: a worker that Symphony starts cannot set it (NL-49), and the ticket does not say how its worker was started. Only a Claude ticket is sure to have a `Writer` during a run. So on any other ticket, an empty `Runner` included, the status decides. The cost is that a finished Codex or Local ticket shows this sentence until the owner moves it to In Review.
 
-**Owner's actions.** Only if D9 is (b). With D9 (a) the header has no buttons: the pull request number is a link, and the owner acts in the control room or on the ticket's own properties. An unanswered `Agent blocked` comes first, in any open status but Rework.
-
-| Status | Actions |
-| --- | --- |
-| Agent blocked | Answer; Open PR if there is one |
-| Triage, Watch | Backlog, Duplicate, Cancel; from Triage also Watch |
-| Backlog | Authorize, with the control room's gate |
-| Ready for Agent | Authorize if it is not authorized; else none, and the reason it waits |
-| In Progress | Open PR if there is one; Send to rework when `next=fix` and `Writer` is empty |
-| Rework | None: "Fix round, waiting for a worker" |
-| In Review | Open PR to merge; Send to rework |
-| Merging | Open PR |
-| Done, Canceled, Duplicate | None |
-
-Authorize and the triage moves are the control room's own writes. Answer and Send to rework are what ENG-16 specifies, and wait for it. The header never merges.
+**No buttons (D9).** The header writes nothing. The pull request number is a link, and the owner acts in the control room or on the ticket's own properties. The header never merges.
 
 ## Non-goals
 
@@ -146,7 +131,7 @@ Authorize and the triage moves are the control room's own writes. Answer and Sen
 
 ## Examples
 
-- **Ready to merge.** `Checks` is `6/6 at 1a2b3c4` and `PR status` has `head=1a2b3c4 ... next=merge-ready`. The strip is on In Review, the verdict is "CI and the review passed. Ready for your merge decision." and the pull request number links to it. With D9 (b) there is also a button, "Open PR to merge".
+- **Ready to merge.** `Checks` is `6/6 at 1a2b3c4` and `PR status` has `head=1a2b3c4 ... next=merge-ready`. The strip is on In Review, the verdict is "CI and the review passed. Ready for your merge decision." and the pull request number links to it.
 - **Finished, with something to inspect.** `next=needs-human reason=workflow: docs/playbooks/tracker.md`, In Review. The verdict is "Finished. Before merging, inspect or decide: workflow: docs/playbooks/tracker.md".
 - **A Codex ticket sent back to Rework.** `Writer` is empty and `PR status` still has `next=merge-ready`. The verdict is "An agent may be working on this. The facts below may be from before its run."
 - **Rework.** The strip reads Backlog, Ready for Agent, **Rework**, In Review, Done.
@@ -161,13 +146,12 @@ Authorize and the triage moves are the control room's own writes. Answer and Sen
 - **`PR status` cannot be read**, or names another pull request than `PR`. "The PR status could not be read." with the raw text below. No verdict, and CI and Review say "Unknown".
 - **The script fails.** The dispatcher writes no `PR status`. The old value stays, with its age.
 - **The value is too long.** Whole reasons are dropped from the end, and it ends `; +3 more`.
-- **Notion asks for access on every ticket, or the header cannot read its ticket without the `containing_page` grant.** The second trial fails, and D8 says what happens. The header is not built further.
-- **A write from the header fails** (only with D9 (b)). The message is shown, and the ticket and the button stay as they were.
+- **Notion asks for access on every ticket, or the header cannot read its ticket without the `containing_page` grant.** The second trial fails. The header is not built further, and its content moves to the control room (D8).
 - **A column is not connected, or the viewer cannot read the page.** The header names the columns, or says that the ticket cannot be read. It shows no verdict and no buttons.
 
 ## Decisions
 
-The owner answered D1 to D6 in the session on 2026-12-29. D7 to D9, from ENG-54, are **open**. "Recommended" marks what the planner advised.
+The owner answered all nine in the session on 2026-12-29; D7 to D9 are from ENG-54. "Recommended" marks what the planner advised.
 
 | Disputed case | Options | Answer | Answered by |
 | --- | --- | --- | --- |
@@ -177,21 +161,19 @@ The owner answered D1 to D6 in the session on 2026-12-29. D7 to D9, from ENG-54,
 | **D4.** Tickets of the other runners. The dispatcher reads only Claude's today | (a) Claude tickets only. A Codex ticket's header says "Not read yet". (b) Every authorized ticket with a pull request, writing only `PR status` on the others. One more query each run. Recommended: (b) | **(b).** Every authorized ticket with a pull request is read. On the other runners' tickets only `PR status` is written | The owner, in the session, 2026-12-29 |
 | **D5.** Who adds the two properties to the live database | (a) The owner, in Notion: two text properties, exact names. (b) An agent through the connector, once the owner says so in a session. Recommended: (a), together with the property from ENG-16 | **(b).** An agent adds both through the connector, once the owner says so in a session. The planner recommended (a); the owner chose (b) | The owner, in the session, 2026-12-29 |
 | **D6.** Who places the header | (a) The owner, in the layout editor: once, for every ticket. The command line and the connector offer no way to do it. (b) No layout module: an inline block in the Ticket template. An agent could place it, but existing tickets would not get it. Recommended: (a) | **(a).** The owner places it in the layout editor, once, because neither the command line nor the connector can | The owner, in the session, 2026-12-29 |
-| **D7.** What becomes of the header, now that Notion asks on every ticket | (a) One more trial: the same strip, without the `containing_page` grants. Costs one small ticket, one deploy and one look by the owner, and it may fail. (b) The same content in the control room block, and no header. That block stays on one page, so its page does not change under it. Costs a new spec, and the case for merging is then not on the ticket. (c) Drop steps 4 and 5. No more work. The owner reads `Checks` and `PR status` as raw text, with no sentence, and nothing marks a tally for an older commit. The layout can [pin properties](https://www.notion.com/help/layouts) under the title. (d) Keep the header and accept the prompt: at least one approval on each ticket, new ones included. Whether it is asked again later on the same ticket is not known. (e) Ask for read access to the whole workspace instead. The block could then read every page the owner can, private ones included, and it may still ask on every ticket. Recommended: (a), the cheapest way to learn whether the header can work | **open** | |
-| **D8.** If the second trial also fails | (a) Move the content to the control room, as D7 (b), through a new spec. (b) Drop it, as D7 (c). (c) Accept the prompt, as D7 (d). (d) Try workspace access, as D7 (e). Costs as in D7. Recommended: (a). The rules for the sentence and the evidence do not depend on where they are shown. Asked now, so that a failed trial does not wait for another decision | **open**; needed only with D7 (a) | |
-| **D9.** Does the header have buttons? To change its ticket without the `containing_page` grant, it must ask for update access to all of Tickets, which this spec forbids today | (a) No buttons, read access only. The rule stays. Costs a trip to the control room to authorize, triage, answer or send back; step 5 is dropped. (b) Buttons, with update access to all of Tickets, as the control room has already. The rule is replaced by F26: the code writes only to the ticket it is on. Costs a second block that Notion allows to change any ticket. Recommended: (a) | **open**; needed with D7 (a). With D7 (d) the buttons can keep the access they have today | |
+| **D7.** What becomes of the header, now that Notion asks on every ticket | (a) One more trial: the same strip, without the `containing_page` grants. Costs one small ticket, one deploy and one look by the owner, and it may fail. (b) The same content in the control room block, and no header. That block stays on one page, so its page does not change under it. Costs a new spec, and the case for merging is then not on the ticket. (c) Drop steps 4 and 5. No more work. The owner reads `Checks` and `PR status` as raw text, with no sentence, and nothing marks a tally for an older commit. The layout can [pin properties](https://www.notion.com/help/layouts) under the title. (d) Keep the header and accept the prompt: at least one approval on each ticket, new ones included. Whether it is asked again later on the same ticket is not known. (e) Ask for read access to the whole workspace instead. The block could then read every page the owner can, private ones included, and it may still ask on every ticket. Recommended: (a), the cheapest way to learn whether the header can work | **(a).** One more trial, without the `containing_page` grants | The owner, in the session, 2026-12-29 |
+| **D8.** If the second trial also fails | (a) Move the content to the control room, as D7 (b), through a new spec. (b) Drop it, as D7 (c). (c) Accept the prompt, as D7 (d). (d) Try workspace access, as D7 (e). Costs as in D7. Recommended: (a). The rules for the sentence and the evidence do not depend on where they are shown. Asked now, so that a failed trial does not wait for another decision | **(a).** The content moves to the control room, through a new spec | The owner, in the session, 2026-12-29 |
+| **D9.** Does the header have buttons? To change its ticket without the `containing_page` grant, it must ask for update access to all of Tickets, which this spec forbids today | (a) No buttons, read access only. The rule stays. Costs a trip to the control room to authorize, triage, answer or send back; step 5 is dropped. (b) Buttons, with update access to all of Tickets, as the control room has already. The rule is replaced by F26: the code writes only to the ticket it is on. Costs a second block that Notion allows to change any ticket. Recommended: (a) | **(a).** No buttons, read access only | The owner, in the session, 2026-12-29 |
 
-### What each answer means
+### What follows from the answers
 
-| Answer | The header | F12 | Other ids | ENG-45 | ENG-46 | The trial block and module |
-| --- | --- | --- | --- | --- | --- | --- |
-| **D7 (a), D9 (a)** | As described here, if the second trial passes | Tried again, without `containing_page` | F10, F11, F21 and F26 withdrawn | Rewritten without the actions, re-pinned, and blocked by the second trial | Canceled | Stay. The trial's deploy replaces the block, and the module is used again |
-| **D7 (a), D9 (b)** | The same, with buttons | The same | F10, F11, F21 and F26 apply | Re-pinned with F25 and F26 added, and blocked by the second trial | Re-pinned | The same |
-| **D7 (b)** | Dropped | Withdrawn, failed | F6 to F11, F15 to F18 and F21 to F26 withdrawn. The new spec takes over the rules it keeps under its own ids | Canceled | Canceled | Removed |
-| **D7 (c)** | Dropped | Withdrawn, failed | As D7 (b), with no new spec | Canceled | Canceled | Removed |
-| **D7 (d)** | As approved before ENG-54 | Withdrawn: the owner accepts the prompt | F25 and F26 withdrawn; F23 as before | Re-pinned | Re-pinned | Stay |
-| **D7 (e)** | As described here, reading through workspace access | Tried again, with that access | F25 names `workspace` instead; D9 is needed here too | As D7 (a) | As D7 (a) | As D7 (a) |
+| | Until the second trial | If it passes | If it fails (D8) |
+| --- | --- | --- | --- |
+| **The header** | The trial strip only | Built as described above | Dropped. A new spec moves its content to the control room |
+| **F12** | Failed once, tried again without the `containing_page` grants | Passed | Failed. The new spec marks it `withdrawn` |
+| **Other header ids** | F6, F22 and F25 are checked with the trial | F7 to F9, F15 to F18 and F23 to F25 apply | None is built here. The new spec marks them `withdrawn` and takes over the rules it keeps |
+| **ENG-45** | Rewritten without the actions, pinned to the merged amendment, and blocked by the second trial | May start, once authorized | For the owner to cancel |
+| **ENG-46** | For the owner to cancel: its only id, F11, is withdrawn | | |
+| **The trial block and module** | Stay. The trial's deploy replaces the block, and the module is used again | Stay. Step 4 replaces the block | Removed, as in [plan.md](plan.md#if-the-second-trial-fails) |
 
-If the second trial fails, D8 (a) reads as D7 (b), D8 (b) as D7 (c), D8 (c) as D7 (d) and D8 (d) as D7 (e).
-
-"Removed" is in [plan.md](plan.md#if-the-header-is-dropped). Re-pinning and canceling wait until this amendment is merged with the answers in it, and only the owner cancels a ticket.
+ENG-45 is rewritten only after this amendment is merged. Only the owner cancels a ticket.
