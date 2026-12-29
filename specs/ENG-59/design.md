@@ -2,7 +2,7 @@
 
 > Owner's test: which component owns this? What breaks for old clients? What new dependency is accepted?
 
-This describes the recommended answers. The decisions in [spec.md](spec.md#decisions) are open.
+This follows the owner's answers under [Decisions](spec.md#decisions).
 
 ## State owner
 
@@ -51,7 +51,8 @@ The history call has no filter for properties, and also returns every changed bl
 | The actor comes from the run itself or from page history, never from a guess | Binding | A guess would put words in the owner's mouth |
 | A script composes the value | Preference | A composed value drifts. Another way is fine if F2 and F3 hold |
 | Each line is its own inline code, as `PR status` is | Preference | Notion changes bare `_`, `*` and file names |
-| 100 lines, 200 characters in a line | Preference | The numbers may change with what the first step finds. That there is a limit is D9 |
+| The latest 100 lines are kept (D9) | Binding | The owner's answer |
+| 200 characters in a line | Preference | The number may change with what the first step finds |
 | Look of the part | Preference | The owner judges it |
 
 New dependencies: none.

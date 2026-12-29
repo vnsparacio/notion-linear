@@ -2,7 +2,7 @@
 
 > Owner's test: can each step be reversed? Which tickets may run together? Which choices may the worker make?
 
-No ticket is created before the owner has answered the decisions and merged this spec. If an answer differs from the recommendation, the spec is changed first.
+No ticket is created before the owner has merged this spec.
 
 ## Work order
 
@@ -25,14 +25,15 @@ Recommended routes: `standard` for 1 and 3, `deep` for 2, because it changes the
 
 ## Dependencies
 
-- **Open decisions and what they block.** D1 and D2: every id. D3: F9, F10, F11, F14, F15. D4: F5, F12, F13. D5: F8. D6: F9. D7: none, but answer (b) adds a step. D8: F1, only who does it. D9: F1, F19.
+- The owner has answered D1 to D9, so they block nothing. These ids rest on the answers: D1 and D2 every id; D3 F9, F10, F11, F14 and F15; D4 F5, F12 and F13; D5 F8; D6 F9; D7 none, because nothing is filled in; D8 none, only who adds the property; D9 F1 and F19.
+- The property exists in Notion before F1 runs. An agent adds it once the owner says so in a session (D8). A worker that finds it missing and does not have that word blocks the ticket and asks.
 - Steps 2 and 3 need step 1.
 - Step 3 waits for any other open ticket in `control-room/`, such as ENG-43.
 - ENG-57 owns Linear's history. If it wants to put that history in `Activity`, it follows this form.
 
 ## Preferred method
 
-As in the design. The worker may choose differently on: the script's name and arguments, how lines are parsed, the look of the part, and the two numbers for the limit. The worker may not change anything marked binding in [design.md](design.md).
+As in the design. The worker may choose differently on: the script's name and arguments, how lines are parsed, the look of the part, and the longest line. The worker may not change anything marked binding in [design.md](design.md).
 
 ## Risk
 
