@@ -22,13 +22,13 @@
 - **Non-goals**: unticking `Authorized` on finished tickets; changing which tickets the queue query returns; changing views; the `Open blockers` formula.
 - **Examples**: ENG-4 is Done with `Authorized` still ticked: it reads false. A Rework ticket with a reopened blocker reads true, so its fix round is not stopped.
 - **Failure states**: a status added to the schema later reads false until the formula names it. If the formula and the queue query drift apart, `/dispatch` follows the query and the adapter follows the formula.
-- **Decisions**: all three are `open`. Each row of the table and of the checks states the recommendation. Approving this revision as written chooses the recommendations; for another option, ask for a change.
+- **Decisions**: the owner answered all three in the session on 2026-12-29. The table and the checks state the answered behavior.
 
 | Id | Question | Options and cost | Recommendation | Decision |
 | --- | --- | --- | --- | --- |
-| D1 | Are In Review and Merging dispatchable? | **No**: matches the queue query, which takes neither; the adapter profile lists Merging as active and has to drop it. **Yes**: smaller change, but a ticket waiting for the owner, or being merged, reads as open to a worker | No | open |
-| D2 | Are Triage, Watch and Backlog dispatchable when ticked and paired? The ticket does not ask for this to change | **No**: the formula names the three statuses the queue takes, one rule for all. **Yes**: only finished and review statuses are excluded, and a blocked Backlog ticket still reads true | No | open |
-| D3 | Who changes the live formula? It is a schema change in the owner's workspace | **The owner**, pasting the text below in the Notion app: a manual step. **An agent**, through the connector's data source update: no manual step, but a mistake can damage other properties | The owner | open |
+| D1 | Are In Review and Merging dispatchable? | **No**: matches the queue query, which takes neither; the adapter profile lists Merging as active and has to drop it. **Yes**: smaller change, but a ticket waiting for the owner, or being merged, reads as open to a worker | No | No. The owner, in the session, 2026-12-29 |
+| D2 | Are Triage, Watch and Backlog dispatchable when ticked and paired? The ticket does not ask for this to change | **No**: the formula names the three statuses the queue takes, one rule for all. **Yes**: only finished and review statuses are excluded, and a blocked Backlog ticket still reads true | No | No. The owner, in the session, 2026-12-29 |
+| D3 | Who changes the live formula? It is a schema change in the owner's workspace | **The owner**, pasting the text below in the Notion app: a manual step. **An agent**, through the connector's data source update: no manual step, but a mistake can damage other properties | The owner | An agent, through the connector, on the owner's word in a session; it then reads the formula text back and checks every row of the results table through a rows-mode query filtered on the formula's result. The planner recommended the owner; the owner chose the agent. The owner, in the session, 2026-12-29 |
 
 ## Design
 
@@ -39,7 +39,7 @@
 
 | Place | Change |
 | --- | --- |
-| 1. The live formula in Notion | The text below |
+| 1. The live formula in Notion | The text below. An agent writes it through the connector's data source update, on the owner's word in a session (D3) |
 | 2. Its text in [docs/schema.md](../../docs/schema.md#dispatch-gate) | The same text, and the sentence after it about blockers |
 | 3. The queue query in [docs/playbooks/tracker.md](../../docs/playbooks/tracker.md#queue) | No SQL change: it already takes Ready for Agent, Rework and In Progress. The paragraph that calls the status filter the queue's own, not the formula's, is corrected |
 | Also: `dispatchable()` in `control-room/blocks/control-room/src/model.ts` | A copy the ticket does not name. Same status rule, with tests |
@@ -58,17 +58,18 @@ Dispatchable =
    prop("Status") == "Rework")
 ```
 
+- **Changing the live formula** (D3): the worker of the implementation ticket waits for the owner's word in a session, then updates the formula through the connector. It reads the formula text back and compares it with `docs/schema.md`, then checks every row of the results table, including the rule below it, through a rows-mode query filtered on the formula's result.
 - **Data flow**: unchanged.
-- **Constraints**: the results in the table above (binding); every place listed changes in one ticket (binding); the formula is written as above (preference: an equivalent expression with the same results is fine).
-- **Alternatives**: exclude only the complete group, `and prop("Status") != "Done"` and so on. It is the narrowest fix, and it is what answering Yes to D1 and D2 gives. Unticking `Authorized` on merge is rejected: the gate belongs to the owner.
+- **Constraints**: the results in the table above (binding); every place listed changes in one ticket (binding); the live formula is changed and verified as under Changing the live formula (binding); the formula is written as above (preference: an equivalent expression with the same results is fine).
+- **Alternatives**: exclude only the complete group, `and prop("Status") != "Done"` and so on. It is the narrowest fix, and the owner's answers to D1 and D2 rule it out. Unticking `Authorized` on merge is rejected: the gate belongs to the owner.
 - **Trade-offs**: the formula now repeats the queue's status list, so a new working status needs both.
-- **Rollback**: paste the previous formula, which is the text now in `docs/schema.md`, and revert the pull request.
+- **Rollback**: an agent writes back the previous formula, which is the text now in `docs/schema.md`, by the same route as D3, reads it back, and the pull request is reverted.
 
 ## Checks
 
 > Owner's test: would each check fail on a plausible wrong implementation? What still needs judgment?
 
-Ids are permanent. Never renumber or reuse one. "Ticked and paired" means `Authorized` ticked with an allowed pair. For F1 to F6 the result is the live formula's, read in Notion, and `dispatchable()` in the control room gives the same in a unit test. Agents do not set the gate, so the owner sets up the rows the worker cannot find among real tickets, on a throwaway ticket.
+Ids are permanent. Never renumber or reuse one. "Ticked and paired" means `Authorized` ticked with an allowed pair. For F1 to F6 the result is the live formula's, read by the worker through a rows-mode query filtered on the formula's result, and `dispatchable()` in the control room gives the same in a unit test. Agents do not set the gate, so the owner sets up the rows the worker cannot find among real tickets, on a throwaway ticket.
 
 | Id | Input | Expected output | Wrong version it catches | Evidence type | Owner |
 | --- | --- | --- | --- | --- | --- |
@@ -77,7 +78,7 @@ Ids are permanent. Never renumber or reuse one. "Ticked and paired" means `Autho
 | F3 | In Review and Merging, ticked and paired | false | Only the complete group excluded | unit test, throwaway ticket | worker, owner |
 | F4 | Done, Canceled and Duplicate, ticked and paired | false. ENG-4 and ENG-6 no longer appear in a rows-mode query for true | Only Done excluded | unit test, rows-mode query, throwaway ticket | worker, owner |
 | F5 | Triage, Watch and Backlog, ticked and paired, with and without an open blocker | false | Only review and complete statuses excluded | unit test, throwaway ticket | worker, owner |
-| F7 | The merged pull request and the live formula | Every place in the Design table states the same rule, and the text in `docs/schema.md` is the live formula | Only Notion changed, or only the docs | review of the diff, fetch of the formula code | reviewer |
+| F7 | The merged pull request and the live formula | Every place in the Design table states the same rule, and the text in `docs/schema.md` is the live formula | Only Notion changed, or only the docs | review of the diff; the formula text the worker read back, recorded in the pull request | worker, reviewer |
 | F8 | The queue query, run before and after the formula change with no ticket edited between | The same rows | A change to the query's statuses; ticket properties edited to get the result | the two query results | worker |
 
 Negative cases:
@@ -92,7 +93,7 @@ Negative cases:
 
 > Owner's test: can it be reversed? Which choices may the worker make?
 
-- **Work order**: one implementation ticket. (1) Tests for `dispatchable()`, F1 to F6, failing first. (2) `model.ts`. (3) The documents, F7. (4) Run the queue query, have the formula changed as D3 decides, run it again, F8. (5) Read the live results, F1 to F7.
+- **Work order**: one implementation ticket. (1) Tests for `dispatchable()`, F1 to F6, failing first. (2) `model.ts`. (3) The documents, F7. (4) Run the queue query, on the owner's word in a session, change the formula through the connector, read its text back, run the queue query again, F8. (5) Check every row of the results table through rows-mode queries filtered on the formula's result, F1 to F6, with the owner setting up the rows no real ticket covers. (6) Record the formula text read back and compare the places, F7.
 - **Write boundaries**: `control-room/`, `docs/schema.md`, `docs/playbooks/tracker.md`, `docs/symphony-notion-adapter.md`, `docs/workflow.md`, `docs/architecture.md`, and the one formula in Notion.
 - **Dependencies**: none new. The ENG-15 spec, still an open pull request when this was written, states the current rule in its F10 ("passes only if") and binds `model.ts`, `schema.md` and the query to change together. F10 stays true under this spec but is no longer the whole rule; the status condition comes from here. If an approved revision of it says more, this conflicts and the worker stops.
 - **Preferred method**: the worker may choose the test layout and the wording of the documents.
