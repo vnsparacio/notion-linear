@@ -1,0 +1,54 @@
+# Plan: checks and PR status on the ticket row, and the ticket header
+
+> Owner's test: can each step be reversed? Which tickets may run together? Which choices may the worker make?
+
+## Work order
+
+| Step | Ticket to create | Requirements | Can run alongside | How to reverse it |
+| --- | --- | --- | --- | --- |
+| 1 | Print the `PR status` value from the status script | F3, F4, F20 | 3 | Revert the PR. Nothing reads the new form yet |
+| 2 | Write `Checks` and `PR status`: schema, playbooks and the dispatch skill | F1, F2, F5, F13, F14, F19 | None, it needs step 1 | Revert the PR. The values left behind do no harm |
+| 3 | Trial: a header with the lifecycle strip, as a layout module | F6, F12, F22 | 1 | Remove the module in the layout editor |
+| 4 | The verdict, the evidence table, the run panel and the actions that exist today | F7, F8, F9, F10, F15, F16, F17, F18, F21, F23 | None, it needs steps 2 and 3 | Revert the PR and deploy again |
+| 5 | Answer and Send to rework in the header | F11 | None, it needs step 4 and the ENG-16 implementation | Revert the PR and deploy again |
+
+**Step 3 is a gate.** The SDK's documentation says that Notion can ask for approval again when a block wants access to a different containing page. If that means a prompt on every ticket, F12 fails, and the header goes back to spec review before step 4.
+
+## Write boundaries
+
+- Step 1: `scripts/` only.
+- Step 2: the files in the design's Playbooks and skills table, except `control-room/README.md`.
+- Steps 3 to 5: `control-room/`. Rules may move to a shared file; the control room's behavior may not change.
+- Off limits in all: the dispatch gate, the claim rule, who may merge, and the other properties of Tickets.
+
+## Dependencies
+
+- D1 to D6 answered. Each blocks these ids: D1 F15 and F16; D2 F5; D3 F2; D4 F14; D5 every id that writes to a real ticket (F1, F2, F5, F14, F19); D6 F12.
+- The two properties exist in Notion before step 2 is verified. Step 1's real write can use `Agent status` on its own ticket, as this spec's test did.
+- The ENG-16 spec merged and built, for step 5 only.
+- The ENG-15 spec describes the control room that steps 3 to 5 share code with. If it is merged by then, its requirements hold.
+
+## Preferred method
+
+Write the failing test for each automated check first. The worker may choose the option's name, file and function names, the header's look, and whether to use the local preview for F21. The worker may not change anything marked binding in [design.md](design.md).
+
+## Risk
+
+- **An approval prompt on every ticket.** Unknown until the trial. Step 3 is there to find out cheaply.
+- **The dispatcher skips the write, or the worker miscounts.** Likely at some point, since both follow prose. It shows as an old age, or a tally that differs from the pull request. The owner is asked to accept this.
+- **Facts are old when no dispatcher runs.** Certain at times. The age is always shown. The owner is asked to accept this.
+- **The header reads as permission to merge.** Possible. The sentence says "your merge decision", and the button only opens the pull request.
+
+## Validation commands
+
+- Root: `node --test $(git ls-files -- 'scripts/*.test.mjs')` and `node scripts/check-links.mjs`. No failures.
+- In `control-room/`: `npm ci`, `npm test`, `npm run check`. No failures.
+- Rows marked command output: the calls made and the row read back, in the pull request.
+
+## Release plan
+
+1. The owner adds the two properties (D5).
+2. Merge steps 1 and 2. After the next dispatcher run, compare one ticket's `PR status` with its pull request.
+3. Merge step 3 and deploy. The owner places the module (D6) and does F12.
+4. Merge step 4 and deploy. The owner opens one ticket in review and compares the header with the pull request.
+5. Step 5, after ENG-16 is built.
