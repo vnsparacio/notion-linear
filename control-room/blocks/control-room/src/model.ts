@@ -20,6 +20,7 @@ export type Ticket = {
   risk: string
   source: string
   pr: string
+  workstream: string // "" when the column is not mapped
   updated: string | null
 }
 

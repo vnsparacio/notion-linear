@@ -1,6 +1,9 @@
+/** @jsxRuntime automatic */
+/** @jsxImportSource react */
+// The pragmas above let the plain-node tests render this file.
 import { openExternalUrl, openPage } from "@notionhq/custom-blocks/navigation"
 import type { NotionPage } from "@notionhq/custom-blocks/pages"
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
+import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import {
   ago,
   allowedPair,
@@ -19,6 +22,7 @@ import {
   type Ticket,
 } from "./model"
 import { gateProperties, statusProperty } from "./notion"
+import { NowSelected } from "./Tabs"
 
 type Kind = "blocked" | "merge" | "authorize" | "triage"
 type Row = { kind: Kind; ticket: Ticket }
@@ -40,6 +44,7 @@ export function ControlRoom({
   /** The rows are from an earlier load, so nothing may be written. */
   readOnly: boolean
 }) {
+  const selectedTab = useContext(NowSelected)
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60_000)
@@ -73,7 +78,7 @@ export function ControlRoom({
 
   async function write(t: Ticket, properties: ReturnType<typeof statusProperty>) {
     const page = pages.get(t.id)
-    if (!page || busy || readOnly) return
+    if (!page || busy || readOnly || !selectedTab) return
     setBusy(t.id)
     setError("")
     const result = await page.updateByKey({ properties })
@@ -111,6 +116,11 @@ export function ControlRoom({
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (!selectedTab) {
+      // A button left focused here must not be pressed. Tab still moves away.
+      if (event.key === "Enter" || event.key === " ") event.preventDefault()
+      return
+    }
     if (event.metaKey || event.ctrlKey || event.altKey) return
     const target = event.target as HTMLElement
     if (target.closest("button, a, input, select, textarea") && event.key !== "Escape") return

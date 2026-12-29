@@ -34,6 +34,7 @@ function ticket(over: Partial<Ticket>): Ticket {
     risk: "",
     source: "",
     pr: "",
+    workstream: "",
     updated: null,
     ...over,
   }

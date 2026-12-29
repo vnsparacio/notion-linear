@@ -65,6 +65,7 @@ export function readTicket(
     risk: select("risk"),
     source: select("source"),
     pr: pr?.type === "url" ? (pr.url ?? "") : "",
+    workstream: select("workstream"),
     updated: data.lastEditedTime,
   }
 }

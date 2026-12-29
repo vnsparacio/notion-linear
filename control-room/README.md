@@ -4,9 +4,9 @@ A Notion custom block for the owner of the Tickets database: one queue of
 decisions (answer a blocked agent, merge, authorize, triage), the tickets in
 progress, and the queue waiting for a worker.
 
-It is a spike. It covers the Now view, the one-click gate and a trial of the
-[ticket header](#ticket-header-trial); the Tickets and Waves views and the
-project header are not built.
+It is a spike. It covers the Now view, the one-click gate, a tab bar for the
+Tickets and Waves views, which are not built, and a trial of the
+[ticket header](#ticket-header-trial). The project header is not built.
 
 ## What it reads and writes
 
@@ -14,6 +14,8 @@ The block is bound to the Tickets database in Notion's **Data access** settings.
 It refers to columns by the keys in `src/index.ts`, so no Notion ID is in this
 repository.
 
+- **Tabs:** Now (shown first), Tickets and Waves. Only Now is built so far.
+  `Workstream` is an optional column: map it in **Data access** after deploying.
 - **Reads** every ticket through one live query (at most 999 rows) and joins
   `Blocked by` in the browser.
 - **Authorize** writes `Authorized`, `Runner`, `Route` and `Status` (Ready for
@@ -31,7 +33,8 @@ query in `docs/playbooks/tracker.md` does.
 
 ## Keys
 
-Click the block first; keys reach it only while it has focus.
+Click the block first; keys reach it only while it has focus. They do nothing
+unless the Now tab is chosen.
 
 | Key | Action |
 | --- | --- |
