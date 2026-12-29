@@ -77,7 +77,7 @@ A Linear project does not become a row. It is kept as text in two places:
 
 ### The "From Linear" section
 
-It is text in the body of the project row's page, at the end. No page is created for a Linear project, and the rest of the page is not touched. A team with no Linear project gets no section.
+It is one collapsed section in the body of the project row's page, at the end. No page is created for a Linear project, and the rest of the page is not touched. A team with no Linear project gets no section.
 
 It opens with the same ["Copied from Linear" line](#the-linear-history-section) as a ticket's history. Then comes one heading for each Linear project of the team, with its name, and under it what exists of:
 
@@ -153,7 +153,7 @@ In this order:
 
 **A Linear cross-reference tag** (`<issue ... />`) is written as the plain identifier, such as `ABC-12`. Notion stores the tag as literal text otherwise. 231 descriptions, and comments on 196 tickets, hold one.
 
-**Outside code and links**, a file name (`notes.md`), an address without `https://` (`www.example.com`) and a name in double underscores (`__init__`) are written as inline code, and other bold text as `**x**`. Notion [changes them](#what-the-test-showed) otherwise.
+**Outside code and links**, a file name (`notes.md`), an address without `https://` (`www.example.com`) and a name in double underscores (`__init__`) are written as inline code, and other bold text as `**x**`. Notion [changes them](#what-the-test-showed) otherwise. A `$` and the `<` of a tag get a backslash, because Notion reads formulas and tags there. A code block that never ends is closed, so that it cannot take in the sections below it.
 
 ### The Linear history section
 
@@ -193,6 +193,8 @@ The run writes the list beside the record, by `Linear ID`, with the Linear statu
 
 **A script does it**, with a Notion token that the owner creates for this work and revokes afterwards. Text is copied by code and compared by code; an agent would have to retype 1.74 million characters. This has not been tried yet: the [trial](#the-trial) proves it before anything else is written.
 
+The script is `scripts/migrate-linear.mjs`; its header lists the commands. It writes bodies with Notion's Markdown endpoints. It has no command for the run, only for the trial: creating project rows and writing the "From Linear" section wait for a rule that allows them, and the run waits for the owner. The functions for the section and its removal exist and are tested on saved pages.
+
 ### The record
 
 The dry run saves one entry per ticket and per Notion project, with the full body. It is the only source the run writes from. It is kept in a git-ignored folder that is not inside the worktree that made it, such as `.scratch/` in the main checkout, and its checksum is noted when it is made. For the run, that is the checksum of the record the owner approved (F25).
@@ -205,6 +207,10 @@ The record, the run record and all output that names a ticket hold identifiers, 
 - **Only the script reads the file.** Its only token input is the path of the file. It takes no value as an argument, from the environment or from a pipe, and prints the token nowhere (F22, F28). No agent opens the file or handles the value.
 - **The session records are searched** for the token before each step is handed over, and again before it is revoked (F29).
 - **It is revoked when the work ends**, after the run or at whatever earlier step it stops. The owner revokes it, the script confirms that Notion refuses it, and then the owner deletes the file (F23). If anything shows that the token was exposed, the work stops and the owner revokes it at once.
+
+The file is `.scratch/notion-migration-token` in the main checkout, which git ignores. Only its owner may read it (`chmod 600`), and the script refuses it otherwise.
+
+The first and the third point have a limit each. Notion says that its search is not a complete inventory, so the script's list can miss something, and the owner's reading of the access settings is the other half of F21. The search for the token does not see a command that reaches the file without naming it, such as one with a wildcard.
 
 The reasons are in [the design](../specs/ENG-57/design.md#the-token).
 
@@ -223,7 +229,7 @@ It comes before the dry run. The script creates throwaway rows the way the run w
 
 It also proves a stopped and restarted run (F14), the record read from another worktree (F25) and undo (F19). What Notion returns for each case is recorded here afterwards. The rows are created in Backlog, because the exception for other statuses is the run's only. They are never authorized, and end in the trash.
 
-**Result:** not run yet.
+**Result:** not run yet. The script is built and tested against a stand-in with invented data, `scripts/test/fixtures/notion-migration/trial-source.json`. The trial itself waits for the two properties and the token. The fixture has every case above except the longest ticket.
 
 ## Dry run
 
@@ -297,7 +303,7 @@ To keep a real difference visible:
 | **Content** | A word, number or character of text missing, added, changed or out of order. Any change inside code, line breaks included. A link target missing or changed. A checkbox whose checked or unchecked state can no longer be read. A "Related", "Duplicate of", "Linear project" or "Linear labels" line that is not exactly as recorded. A Workpad or Linear history section that is missing, out of place, or has its text in its title | Stops |
 | **Formatting** | Everything else: bold, italic or a heading lost; a list, quote or table that became plain text with its words in order; a different nesting level; a code block's language; a link that Notion added to a file name | Lists the ticket and the place, and goes on |
 
-To compare content, both texts lose their formatting marks and their spacing outside code, and must then be equal. A difference that fits neither row clearly is content. Do not widen the rule during a run to make a row pass.
+To compare content, both texts lose their formatting marks and their spacing outside code, and must then be equal. A list item whose number reads differently is content, because other text may refer to it. A difference that fits neither row clearly is content. Do not widen the rule during a run to make a row pass.
 
 ### What the test showed
 
