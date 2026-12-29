@@ -218,7 +218,7 @@ A line goes in the same call as the change it describes, never in a call of its 
 `Status` should be what the last `status` line ends with, and `Authorized`, `Runner` and `Route` what the last `gate` line says.
 
 - **They agree:** add nothing, and do not call for page history.
-- **There is no line of that kind:** on the ticket's first claim (`Claim generation` is empty), read page history from the ticket's `Created` time. Otherwise add nothing: a timeline is not filled in for the time before it began.
+- **There is no line of that kind:** on the ticket's first claim (`Claim generation` is empty), read page history from the minute after the ticket's `Created` time. From `Created` itself, history shows the row as added, with no old values, and the script makes no line of it. Otherwise add nothing: a timeline is not filled in for the time before it began.
 - **One differs:** read page history from the minute after the latest time in any line.
 
 To read it, call `notion-get-version-changes` with the ticket and that `start_time`. Its result can be long, because it also lists every changed block. Put its records of type `properties` in the script's input as `history`, and the row's three gate values as `row`. The script makes the lines, with the time and actor from history, and puts them before your own events. Never use the time you noticed or your own name for a change that history shows.
