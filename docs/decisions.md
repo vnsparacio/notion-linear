@@ -133,9 +133,38 @@ Why: most code has no risk class, so a finished and passing pull request would o
 
 What would change it: not recorded.
 
+### D20. The Notion pilot passed
+
+Decided by the owner on 2026-12-29, by merging the pull request that adds this entry. The ticket is NL-3. Two tickets went from authorized in Notion to a merged pull request with no ticket in Linear: ENG-4, a one-line documentation ticket (#34), and ENG-6, a README change (#39). This is the pass that [D10](#d10-linear-stays-the-tracker-for-this-project-until-the-pilot-passes) and [D13](#d13-this-project-is-dispatched-from-linear-until-the-notion-pilot-passes) wait for: this project's work is authorized and dispatched from Notion from here on, and `/dispatch` may run more than one worker.
+
+What the two runs showed:
+
+- **The gate held.** With `Authorized` ticked, `Runner` Claude and the status Ready for Agent, but `Route` empty, the `Dispatchable` formula read unticked and the queue query returned no row, so no worker was launched. Once the owner set `Route`, both returned the ticket. The two unauthorized seed tickets were never returned.
+- **One worker, one branch, one pull request.** The worker claimed the ticket (`Writer`, claim generation 1), set In Progress and `Attempts` 1, pushed `eng-4-list-specs-in-agents`, opened the pull request and released the claim. ENG-6 went the same way on `eng-6-readme-status-table`.
+- **Review of ENG-4.** CI passed. The review job reported `needs-owner` with one owner risk, because the change touches `AGENTS.md`. The dispatcher started no fix round and changed nothing.
+- **In Review, on ENG-6.** The change touched `README.md` only, which has no owner-only risk class. CI passed and the review job reported `clean`, with no thread. The status line read `merge-ready`, so the dispatcher set the ticket to In Review and marked `Agent status` with the head commit. The ticket went Ready for Agent, In Progress, In Review with no edit by hand.
+- **Merge to Done.** The GitHub pull requests property's status auto-update set it. The owner read the ticket's version history in Notion: the GitHub connection changed the status from In Progress to Done at 04:17:45 UTC on 2026-12-29, two seconds after the merge. No person and no agent set it, so the fallback in [D18](#d18-the-dispatcher-may-set-done-only-for-a-merged-pull-request) was not needed. The ticket's last-edited time did not move, so that property does not show the change. ENG-6 read Done on the dispatcher's next read, within half a minute of its merge, again with no agent write.
+- **No clutter.** The synced pull request rows are stored inside the Tickets database. By the worker's own record, its Notion calls were reads of the ticket and the project row and writes to its own ticket.
+
+What the runs did not exercise, so the pass is narrower than the acceptance list on NL-3:
+
+- **A blocked ticket, a failed check and a fix round.** The dispatcher has not met an authorized ticket with an open blocker, a failing check or a ticket in Rework. The formula's blocker rows were checked on a throwaway ticket, not through the dispatcher.
+- **More than one worker,** and Codex with Symphony (NL-4).
+
+Gaps the runs found, to be ticketed:
+
+- A Done ticket with `Authorized` still ticked reads as `Dispatchable`. The queue query filters on status; a view that filters only on the formula does not.
+- A finished ticket that waits for the owner still reads In Progress, with an `Agent status` written before CI reported (NL-47).
+- The status line reads `fix` when the review outcome is `needs-owner` and nothing is to be fixed.
+- Notion turns a file name ending in `.md` into a web link when it is written outside code formatting. One Workpad edit then failed to match.
+
+Why: [D10](#d10-linear-stays-the-tracker-for-this-project-until-the-pilot-passes) set the condition, a ticket gone end to end in Notion, and ENG-4 met it. ENG-6 added the In Review step, which ENG-4 went past: with a `needs-owner` outcome its status line read `fix`, which moves nothing.
+
+What would change it: a run from Notion that loses work or acts on a ticket the owner did not authorize. Dispatch would go back to one worker until the cause is fixed.
+
 ## Proposed, not yet confirmed
 
-- **GitHub sync:** use Notion's GitHub pull requests property with status auto-update. Notion's help pages disagree on whether a merged PR marks the task done, so this needs one test ticket. Without it, the dispatcher sets Done for a merged PR ([D18](#d18-the-dispatcher-may-set-done-only-for-a-merged-pull-request)).
+- **GitHub sync:** use Notion's GitHub pull requests property with status auto-update. Notion's help pages disagree on whether a merged PR marks the task done. Confirmed for a merge ([D20](#d20-the-notion-pilot-passed)): the property set the ticket to Done two seconds after its pull request was merged. Opening a pull request linked it to the ticket and left the status as it was. Not yet confirmed: what the property does when a pull request is closed without a merge. The dispatcher still sets Done for a merged PR that is not Done ([D18](#d18-the-dispatcher-may-set-done-only-for-a-merged-pull-request)), as the fallback.
 - **Migration:** move open tickets and active projects only. Closed history stays in Linear as a read-only archive. No usable Linear-to-Notion importer was found.
 - **Cycles:** dropped; they were never used in Linear.
 - **Triage:** kept, as the Triage and Watch statuses plus `Source`, because agents file findings into it.

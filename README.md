@@ -8,14 +8,14 @@ Recreating my Linear workflow in Notion, so Notion becomes the ticket tracker an
 |---|---|
 | Notion skeleton: hub page, Projects and Tickets databases, templates, views, sidebar tab | Built 2026-12-28 |
 | Symphony tracker adapter for Notion | Built and merged on the owner's fork of Symphony. Tested against stubs only: no live call to Notion, smoke test not run |
-| Claude Code skills and playbooks, pointed at Notion | On `main`. One ticket, ENG-4 (pull request 34), has run end to end from Notion: authorized, worked by one dispatched worker, reviewed, merged and Done |
+| Claude Code skills and playbooks, pointed at Notion | On `main`. The pilot passed on 2026-12-29: two tickets, ENG-4 (pull request 34) and ENG-6 (pull request 39), ran end to end from Notion, each authorized, worked by one dispatched worker, reviewed, merged and Done |
 | CI: tests, JSON validity, Notion ID check, relative links | On `main` |
 | Claude review GitHub Action | On `main`. The review job has run on pull requests; the `@claude` mention job has not been exercised |
 | PR status script | On `main`: `scripts/pr-status.mjs` joins the decision table, evidence collector and risk classifier, and `/dispatch` uses it |
-| GitHub pull request linking in Notion and merge-to-Done | The GitHub pull requests property is connected on the Tickets database and linked pull request 34 to ENG-4. Merge-to-Done was seen once and is not confirmed: ENG-4 read Done within a minute of the merge with no agent write, but whether the property's auto-update set it is not known |
+| GitHub pull request linking in Notion and merge-to-Done | The GitHub pull requests property is connected on the Tickets database and links a pull request to its ticket. Merge-to-Done is confirmed: the property set ENG-4 to Done two seconds after its pull request was merged. What it does when a pull request is closed without a merge has not been seen |
 | Migration of open Linear tickets | Not started |
 
-Until the pilot passes, Linear remains the tracker for this project.
+The pilot passed on 2026-12-29 ([D20](docs/decisions.md#d20-the-notion-pilot-passed)), so Notion is the tracker for this project's new work. Tickets still open in Linear stay there until they are migrated.
 
 ## Docs
 
