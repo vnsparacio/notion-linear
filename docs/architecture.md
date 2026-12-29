@@ -66,7 +66,7 @@ Single-select properties enforce "exactly one route" and "exactly one workstream
 
 ```
 Triage / Watch ─► Backlog ─► Ready for Agent ─► In Progress ─► In Review ─► Done
-                               (owner)            (worker)      (merge-ready)  (merge)
+                               (owner)            (worker)      (finished)     (merge)
                                                       ▲              │
                                                       └── Rework ◄───┘  (owner asks for changes)
 ```
@@ -79,7 +79,7 @@ Triage / Watch ─► Backlog ─► Ready for Agent ─► In Progress ─► I
 | Ready for Agent | To-do | Owner | Queued for dispatch |
 | In Progress | In progress | Worker | Claimed, or its PR is waiting on CI or review |
 | Rework | In progress | Owner | Changes wanted; next dispatch picks it up |
-| In Review | In progress | Dispatcher, or the worker where the repo has no CI | Merge-ready: checks green, review clean |
+| In Review | In progress | Dispatcher, or the worker where the repo has no CI | Finished: checks green, review passed, no open thread. The owner may still have paths to inspect |
 | Merging | In progress | Owner | Merge under way |
 | Done | Complete | Dispatcher, or the merge itself through Notion's GitHub property | Merged |
 | Canceled, Duplicate | Complete | Owner | Dropped |
@@ -100,7 +100,7 @@ The `Dispatchable` formula computes this once, in the database. Dispatchers read
 |---|---|---|
 | `/decompose` | Create issues in Backlog with blockers and a suggested route | Create rows in Tickets from the Ticket template: Status Backlog, `Authorized` unticked, `Project`, `Type`, `Route`, `Workstream`, `Blocked by` |
 | `/dispatch` | Query Ready for Agent and Rework with one route label and no open blockers | Query the Dispatch queue view with `Runner` = Claude, skip rows where `Dispatchable` is false, launch workers up to the cap |
-| `/dispatch` shepherding | Move a merge-ready ticket to In Review | Set `Status` to In Review; `scripts/pr-status.mjs` is unchanged because it reads GitHub |
+| `/dispatch` shepherding | Move a finished ticket to In Review | Set `Status` to In Review; `scripts/pr-status.mjs` is unchanged because it reads GitHub |
 | `/work-ticket` | Move to In Progress, comment the plan, branch with the ticket id | Set `Status` to In Progress, write the plan in the Workpad, set `Branch`, `PR`, `Agent status`, increment `Attempts` |
 | `/address-review` | One fix round from PR threads | Unchanged except status and Workpad updates go to Notion |
 | Blocked worker | Comment and stop | Tick `Agent blocked`, write the reason in `Agent status` and the Workpad, stop |
