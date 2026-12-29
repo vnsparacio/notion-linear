@@ -28,7 +28,7 @@ SELECT t."Ticket ID" AS id, t."Title" AS title, t."Status" AS status,
        t."Writer" AS writer, t."Agent status" AS agent_status,
        t."Agent blocked" AS blocked, t."Owner note" AS owner_note,
        t."Spec" AS spec, t."Spec revision" AS spec_revision,
-       t."Branch" AS branch, t."PR" AS pr, t.url AS url,
+       t."Branch" AS branch, t."PR" AS pr, t."PR status" AS pr_status, t.url AS url,
        (SELECT COUNT(*) FROM "<tickets>" b, json_each(t."Blocked by") j
          WHERE b.url = j.value
            AND b."Status" NOT IN ('Done','Canceled','Duplicate')) AS open_blockers
@@ -70,6 +70,26 @@ WHERE p."Repo" = ?
 
 The parameter is the repo. Keep the `COALESCE`: without it a ticket with an empty `Runner` or `Route` is missed, because SQL does not count a comparison with an empty value as false. If the allowed pairs change, change both queries.
 
+### Other tickets with a pull request
+
+The dispatcher writes [`PR status`](../schema.md#checks-and-pr-status) for every authorized ticket with a pull request, whatever its `Runner`. This query returns those the queue does not, such as another runner's:
+
+```sql
+SELECT t."Ticket ID" AS id, t."Status" AS status, t."Attempts" AS attempts,
+       t."Writer" AS writer, t."Spec" AS spec, t."Spec revision" AS spec_revision,
+       t."PR" AS pr, t."PR status" AS pr_status, t.url AS url
+FROM "<tickets>" t, json_each(t."Project") pj
+JOIN "<projects>" p ON p.url = pj.value
+WHERE p."Repo" = ?
+  AND t."Authorized" = '__YES__'
+  AND COALESCE(t."PR",'') <> ''
+  AND COALESCE(t."Status",'') NOT IN ('Done','Canceled','Duplicate')
+  AND NOT (COALESCE(t."Runner",'') = 'Claude' AND COALESCE(t."Route",'') IN ('standard','deep')
+    AND COALESCE(t."Status",'') IN ('Ready for Agent','Rework','In Progress','In Review'))
+```
+
+The parameter is the repo. The last condition is what the dispatcher's queue returns: runner `Claude`, with `'In Review'` added. If that changes, change this with it. A row here gets `PR status` and nothing else: it is not sorted, launched or moved.
+
 ## Claim
 
 One run at a time writes to a ticket: its row, its Workpad and its branch. `Writer` names that run and `Claim generation` counts the claims.
@@ -103,7 +123,7 @@ Then write the plan into the Workpad.
 
 **A silent worker is for the owner to inspect, never a reason to take over.** `Writer` stays set after a crash. No amount of elapsed time makes the claim free. Report the holder and the Workpad's last update, and stop. Only the owner frees the claim, by clearing `Writer` or by telling you that the run has stopped and you may claim over it. Then claim as above, with that go-ahead in place of the stop in step 1, and note it in the Workpad.
 
-The owner is not bound by the claim. The dispatcher does not claim: it changes only `Status`, `Agent blocked` and `Agent status`, and only on a ticket whose `Writer` is empty (see Hand off for review).
+The owner is not bound by the claim. The dispatcher does not claim: it changes only `Status`, `Agent blocked`, `Agent status` and `PR status`, and only on a ticket whose `Writer` is empty (see Hand off for review).
 
 ## Owner note
 
@@ -181,9 +201,12 @@ An edit can fail with `No matches found`, or a call with several replacements ca
 Bring the Workpad up to date, then set these in one call, which also releases the claim:
 
 - `PR`: the pull request URL
+- `Checks`: the [tally](../schema.md#checks-and-pr-status), counted as [work-ticket.md](work-ticket.md#5-verify) says. It goes in this call, because after the release you may not write. If the ticket has no acceptance checks, or a fix round pushed nothing, leave it as it is
 - `Agent status`: `<tool>: PR ready` plus anything the owner should look at
 - `Status`: `In Review`, but only in a repository with no `scripts/pr-status.mjs`. Where that script exists, leave the status alone.
 - `Writer`: empty
+
+A worker never writes [`PR status`](../schema.md#checks-and-pr-status). Read `Checks` and `Writer` back after the call.
 
 Where the script exists, the status follows its line for the pull request. `/dispatch` applies it to tickets with Runner `Claude`, and only while `Writer` is empty. For any other runner, the owner does.
 
