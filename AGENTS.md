@@ -14,7 +14,7 @@ Done means a ticket can go from authorized to a merged pull request with Notion 
 | --- | --- |
 | **Notion**, the Engineering page | The Projects and Tickets databases. Tickets are `ENG-n`. Source of truth for what is current. |
 | **GitHub** `vnsparacio/notion-linear` | Versioned docs, playbooks, skills, and PRs. Public. |
-| **Linear**, team `notion-linear` (`NL-n`) | This repo's own work, until the pilot ticket is Done. See Transition. |
+| **Linear**, team `notion-linear` (`NL-n`) | The `NL-n` tickets filed before the pilot passed, until they are migrated. No new tickets. See Transition. |
 
 ```
 docs/architecture.md   layout in Notion, lifecycle, the dispatch gate
@@ -73,4 +73,6 @@ In Claude Code these are slash commands; in Codex, say them in plain words and f
 
 ## Transition
 
-Until the pilot ticket is Done, this repo's own work is tracked as `NL-n` in Linear and started on the owner's direct instruction. The playbooks apply to `ENG-n` tickets in Notion. Do not copy tickets between the two trackers.
+The pilot passed on 2026-12-29 (D20 in `docs/decisions.md`). This repo's new work is filed as `ENG-n` in Notion and goes through the gate like any other ticket. The playbooks apply to `ENG-n` tickets.
+
+`NL-n` tickets still open in Linear stay there until the migration in `docs/migration-plan.md` moves them. Until then they are started only on the owner's direct instruction, as before. File no new `NL-n` ticket. Outside that migration, do not copy tickets between the two trackers.
