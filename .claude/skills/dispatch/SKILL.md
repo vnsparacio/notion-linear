@@ -1,13 +1,21 @@
 ---
 name: dispatch
 description: Claude-only. Find authorized Notion tickets for this repo (Runner Claude, a Route set, Ready for Agent, Rework or In Progress, blockers closed) and launch up to N parallel background ticket-workers, each in its own worktree, on the model its Route selects. Use when asked to dispatch or run the queue.
-argument-hint: "[max-workers, default 3]"
+argument-hint: "[max-workers, default 3; always 1 until the Notion pilot has passed]"
 disable-model-invocation: true
 ---
 
 # Dispatch ready tickets
 
-Cap: `$ARGUMENTS` if given, else **3**. Lifecycle is in `docs/workflow.md`; Notion operations are in `docs/playbooks/tracker.md`.
+Cap: `$ARGUMENTS` if given, else **3**. **Until the Notion pilot has passed, the cap is at most 1**, even if `$ARGUMENTS` is higher (D13 in the notion-linear decision log). Check on every run, before launching anything:
+
+```bash
+gh api -H 'Accept: application/vnd.github.raw' repos/vnsparacio/notion-linear/contents/docs/decisions.md
+```
+
+This prints the log on `main`. The pilot has passed only if an entry there records that it was run and passed; that entry lifts the cap. D10 and D13 say "until the pilot passes", which is not such an entry. If there is none, if it is unclear, or if the command fails, the pilot has not passed. Do not infer a pass from anything else, such as a ticket that is Done. Say in the report when this cap holds back a ready ticket.
+
+Lifecycle is in `docs/workflow.md`; Notion operations are in `docs/playbooks/tracker.md`.
 
 1. `git fetch origin`. Remove worktrees whose PR is merged and which have no uncommitted work.
 2. Run the queue query from `tracker.md` with this repo and runner `Claude`. Read the rows only; never fetch a ticket body. Then, if `scripts/pr-status.mjs` exists, check every pull request:
@@ -31,7 +39,7 @@ Cap: `$ARGUMENTS` if given, else **3**. Lifecycle is in `docs/workflow.md`; Noti
    - **Ready for Agent** with `open_blockers` = 0: new candidates.
 4. List under "needs owner", and skip, any Ready for Agent row with `open_blockers` above 0, and any ticket whose `Attempts` has reached 3 (one build plus two fix rounds).
 5. Order: In Progress continuations, then Rework, then priority (Urgent, High, Medium, Low).
-6. Slots = cap minus workers this session already has running. Launch up to that many in one message:
+6. Slots = cap minus workers this session already has running, never below 0. With the pilot cap of 1, launch nothing while a worker is running. Launch up to that many in one message:
    - `subagent_type: "ticket-worker"`, `isolation: "worktree"`, `run_in_background: true`
    - `model`: `"sonnet"` for Route `standard`, `"opus"` for Route `deep`
    - prompt: `Work Notion ticket ENG-<n> (<url>) following docs/playbooks/work-ticket.md.` For Rework: `... following docs/playbooks/address-review.md.`
