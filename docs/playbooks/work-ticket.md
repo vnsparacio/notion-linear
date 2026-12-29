@@ -6,7 +6,7 @@ One ticket end to end: plan, branch, checks first, build, verify, PR, hand off. 
 
 - Find and fetch the ticket: properties, body, `Blocked by`, `Parent`.
 - If `Writer` names another run, stop and report. Never take over, however quiet that run is.
-- If `Runner` and `Route` are not an [allowed pair](../schema.md#dispatch-gate), stop and report both values, whatever the status. An empty value is not allowed either. Only the owner changes them.
+- If `Runner` and `Route` are not an [allowed pair](../schema.md#dispatch-gate), stop and report both values, whatever the status. An empty value is not allowed either. If `Runner` is not your own app (`Claude` in Claude Code, `Codex` in Codex), stop and report it, even if the pair is allowed. Only the owner changes them.
 - If it is In Progress and `Agent status` says `PR ready`, or it is blocked and the owner has not answered, stop and report: it is waiting for CI, a review or the owner, not for a worker.
 - If it is In Progress for any other reason, follow "Picking up an In Progress ticket" in `handoff.md` instead of starting fresh. A missing stop reason means the last run ended abruptly; use the recovery steps there.
 - It must be `Authorized`, be Ready for Agent, Rework or In Progress, and have every `Blocked by` ticket Done, Canceled or Duplicate. If not, stop and report. Do not fix the gate yourself.

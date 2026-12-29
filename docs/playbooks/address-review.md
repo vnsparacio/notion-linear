@@ -5,7 +5,7 @@ One round of owner feedback, then hand back. Notion operations are in `tracker.m
 1. Find the feedback: PR comments and inline threads (`gh pr view <n> --comments`, `gh api repos/{owner}/{repo}/pulls/<n>/comments`), and comments on the ticket page in Notion. A thread is open when its latest comment is not the agent's.
 2. Check the claim and the cap.
    - If `Writer` names another run, stop and report (Claim in `tracker.md`).
-   - If `Runner` and `Route` are not an [allowed pair](../schema.md#dispatch-gate), or either is empty, stop and report both values. Only the owner changes them.
+   - If `Runner` and `Route` are not an [allowed pair](../schema.md#dispatch-gate), or either is empty, stop and report both values. If `Runner` is not your own app, stop and report it too. Only the owner changes them.
    - `Attempts` counts the first build and each fix round, whichever app ran it. There are two fix rounds per ticket, shared by Claude and Codex: a change of app, session or writer never adds one. If the Workpad's repair count and `Attempts` minus 1 disagree, pause and report.
    - If an earlier run was interrupted in the middle of a fix round, follow "Picking up an In Progress ticket" in `handoff.md`. It is the same round, so `Attempts` does not change and the next line does not apply.
    - When a new round would start and `Attempts` is already 3 or more, do not fix. Claim the ticket without changing `Status` or `Attempts`, reply to each open thread, then mark the ticket blocked with the remaining decisions, which releases the claim, and stop.
