@@ -467,13 +467,13 @@ const reasonsOf = async (world) =>
 const STATED = JSON.stringify({ 'ENG-107': { spec: { required: false } } });
 
 test('the value keeps every path as it is, and escapes a backtick so the code formatting holds', async () => {
-  const world = changed(['specs/_template/_x_.md', 'AGENTS.md', 'a*b.js', 'made`up.js']);
+  const world = changed(['specs/_template/_x_.md', 'AGENTS.md', 'scripts/lib/a*b.js', 'scripts/lib/made`up.js']);
   const [today, value] = await valueRun(['--pr', '107'], { input: STATED, world });
   const reason = fields(value).at(-1);
   for (const path of ['specs/_template/_x_.md', 'AGENTS.md', 'a*b.js']) assert.ok(reason.includes(path), path);
-  assert.ok(reason.includes('"made\\u0060up.js"'), reason);
+  assert.ok(reason.includes('"scripts/lib/made\\u0060up.js"'), reason);
   // The line keeps the backtick as it prints it today.
-  assert.ok(today.includes('"made`up.js"'), today);
+  assert.ok(today.includes('"scripts/lib/made`up.js"'), today);
   assert.equal(reason, today.split(' reason=')[1].replaceAll('`', '\\u0060'));
 });
 
