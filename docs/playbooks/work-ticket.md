@@ -76,6 +76,7 @@ Never weaken a check to make it pass.
 - Run the validation the ticket and `AGENTS.md` name. Keep tool output small.
 - For anything written to Notion, fetch it back and check each acceptance check against what is actually there.
 - With a pinned spec, record one line for each requirement id in the Workpad: `F1: <test or command>, <result>, on <full commit id>`. Name the commit it really ran on, even if you have pushed since. An id with no check that proves it is not done.
+- At hand-off, count the tally for [`Checks`](../schema.md#checks-and-pr-status) from those lines, against the head the pull request has then. Without a pinned spec, record the same line in the Workpad for each of the ticket's acceptance checks, under the ids `A1`, `A2` and so on in the order of the ticket body. Only a line that names the head counts as passed, so after your last push run the checks again where you can, and bring the lines up to date.
 - A step only the owner can do becomes an `owner-action:` checklist in the Workpad and the PR. Never claim it is done.
 
 ## 6. Ship and hand off

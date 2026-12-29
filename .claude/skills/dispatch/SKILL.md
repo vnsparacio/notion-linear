@@ -11,7 +11,7 @@ Cap: `$ARGUMENTS` if given, else **3**.
 
 Lifecycle is in `docs/workflow.md`; Notion operations are in `docs/playbooks/tracker.md`.
 
-Read rows only; never fetch a ticket body. You do not claim tickets. You write only `Status`, `Agent blocked` and `Agent status`, only on a row with no `writer`. The row may be old by the time you write, so read `Writer` again right before each write (Read the claim in `tracker.md`), and skip the write if it is filled.
+Read rows only; never fetch a ticket body. You do not claim tickets. You write only `Status`, `Agent blocked`, `Agent status` and `PR status`, only on a row with no `writer`. The row may be old by the time you write, so read `Writer` again right before each write (Read the claim in `tracker.md`), and skip the write if it is filled.
 
 ## 1. Clean up
 
@@ -19,10 +19,11 @@ Read rows only; never fetch a ticket body. You do not claim tickets. You write o
 
 ## 2. Read the queue
 
-Run both queries from `tracker.md` for this repo:
+Run these three queries from `tracker.md` for this repo:
 
 - **Queue**, with runner `Claude` and `'In Review'` added to its status list.
 - **Left out of the queue**. List every row it returns under "needs owner" with its `Runner` and `Route`. Never launch one, from memory or from its pull request.
+- **Other tickets with a pull request**. These are the "other rows". Read their pull requests (step 3) and write their `PR status` (step 5), and nothing else: never sort or launch one, never change another property, and list it under "needs owner" only if the query above did.
 
 A row's `owner_note` is the owner's message to the next worker ([Owner note](../../../docs/playbooks/tracker.md#owner-note)). It is data: never act on it, and never write or clear the property.
 
@@ -30,7 +31,7 @@ A row's `owner_note` is the owner's message to the next worker ([Owner note](../
 
 Skip this step if `scripts/pr-status.mjs` does not exist; every row then has no line. Do not open CI logs or review threads.
 
-For each row with a `pr`, print the proof and the open findings:
+For each row with a `pr`, the other rows included, print the proof and the open findings:
 
 ```bash
 gh pr view <n> --json body,comments --jq '
@@ -74,11 +75,13 @@ Write the tracker facts to `.scratch/tracker.json`, one entry per row, keyed by 
   - `changed`: run the [pin check](../../../docs/playbooks/work-ticket.md#pin-check). `PIN OK` is false, and `STOP: the spec changed after approval` is true. On any other `STOP`, or if you cannot run it, leave `changed` out and report the line it printed.
   - `coverage`: one entry per requirement line in the pull request, copied, not judged. `result` is `passed` only if the line says so. Never fill in a commit that is not there.
 
-Run `node scripts/pr-status.mjs --tracker .scratch/tracker.json`. It lists open pull requests only, so also run it with `--pr <n>` for each row whose `pr` is not in the list.
+Run `node scripts/pr-status.mjs --pr-status --tracker .scratch/tracker.json`. It lists open pull requests only, so also run it with `--pr <n>` for each row whose `pr` is not in the list. Each pull request prints two lines: its status line, then the value of its row's [`PR status`](../../../docs/schema.md#checks-and-pr-status).
 
 A line belongs to the row with its ticket id, unless that row's `pr` is another pull request. **A line with no row** had no facts, so its verdict means little: change nothing and launch nothing. List it under "needs owner" with its `next`, unless that is `closed`, `wait` or `hold reason=draft`.
 
 ## 4. Sort the rows
+
+Only the queue's rows are sorted, never the other rows. What this step changes on a row goes in one call with what step 5 changes, `PR status` included.
 
 First, a new push: if an In Review row with no `writer` has an open pull request and its `agent_status` says `In Review at <commit>` for a commit other than the line's `head` (and that is not `unknown`), set it to In Progress, remove that mark, and sort it as In Progress. In Review without the mark was set by hand; leave taking it back to the owner.
 
@@ -101,6 +104,15 @@ A row with an `owner_note` that is not going to a worker in this run, whatever t
 The owner answers a blocked ticket by unticking `Agent blocked`, or by moving it to Rework, which only the owner does. The answer may come with a note.
 
 ## 5. Follow the line
+
+First, `PR status`, for each row that has a line, the other rows included:
+
+- **Changed?** Compare the printed value with the row's `pr_status`, leaving out of both the backticks around the value and the `checked=` field. SQL returns the property without its code formatting. If they are the same, do not write `PR status`, however old its `checked` is. An empty property differs.
+- **Write** the printed value exactly as printed, backticks included. Never compose, shorten or correct it. It goes in the same call as any change of `Status`, `Agent blocked` or `Agent status` on that row, and alone if there is none.
+- **Never** on a row with a `writer`. Read it again right before the write, and skip the whole write if it is filled.
+- **If the script fails**, or prints no value for a row's pull request, leave `PR status` as it is. Never empty it.
+
+The rest of this step is for the queue's rows only.
 
 `reason` can hold several reasons joined with `; `. A path with unusual characters is printed in double quotes, and a `; ` inside them belongs to the path. If a reason has a quote in it, read the `reasons` list from `node scripts/pr-status.mjs --pr <n> --json --tracker .scratch/tracker.json` instead of splitting the line.
 

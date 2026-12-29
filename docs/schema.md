@@ -78,11 +78,49 @@ Blockers only gate a ticket that is waiting to start, which is one in Ready for 
 | Writer | Text | The one app and run that may write: `<tool> / <run id>` |
 | Claim generation | Number | Incremented on every claim; an older generation must not write |
 | Branch | Text | |
+| Checks | Text | The tally of the acceptance checks at the last hand-off, written by the worker ([form](#checks-and-pr-status)) |
+| PR status | Text | What GitHub said about the pull request, written by the dispatcher ([form](#checks-and-pr-status)) |
 | PR | URL | The pull request the worker opened. The queue query reads it |
 | GitHub Pull Requests | Relation, from Notion's GitHub connection | The linked pull requests. Its status auto-update sets Done on a merge ([D20](decisions.md#d20-the-notion-pilot-passed)) |
 | Created, Updated | Created time, last edited time | |
 
 `Writer` and `Claim generation` hold the claim that a run makes before it writes to a ticket. The procedure is [Claim](playbooks/tracker.md#claim) in `tracker.md`. It is a convention that agents check: Notion does not enforce it.
+
+### `Checks` and `PR status`
+
+Two summaries, so that the ticket row shows where its pull request stands. GitHub holds the truth about the pull request, and the Workpad and the pull request hold the result of each check. These are the only definitions of the two forms.
+
+| Property | Writer | When |
+|---|---|---|
+| `Checks` | The worker that holds the claim, if it writes through the Notion connector | At hand-off for review, in the call that releases the claim |
+| `PR status` | The dispatcher, for every authorized ticket with a pull request, whatever its `Runner` | On a run where something other than `checked` changed, if `Writer` is empty |
+
+A worker that writes through the Symphony adapter does not set `Checks`, so its tickets have none.
+
+**`Checks`** is `<passed>/<total> at <commit>`, then the ids that did not pass, grouped by reason:
+
+```
+4/6 at 1a2b3c4; failed: F2; owner: F6
+3/6 at 1a2b3c4; failed: F2; not run: F5; owner: F6
+4/5 at 1a2b3c4; owner: A5
+```
+
+- **Total**: the requirement ids in `Spec revision`. With no pinned spec, the ticket's acceptance checks, numbered `A1`, `A2` and so on in the order of the ticket body.
+- **Commit**: the first 7 characters of the pull request's head at hand-off.
+- **Passed**: the check ran on that commit and passed. A check that ran only on an earlier commit, or did not run, is `not run`.
+- **Groups**, in this order, each left out when empty: `failed`, `not run`, `owner`. `owner` is a check that only the owner can judge. It is in the total and never counts as passed.
+- CI is not counted. It is in `PR status`.
+
+**`PR status`** is one line in inline code:
+
+```
+PR #<n> head=<commit> checked=<UTC time> ci=<state> review=<state> threads=<open> fixes=<used>/<cap> risk=<class> policy=<verdict> next=<step> reason=<reasons>
+```
+
+- The fields mean what they mean in the output of `scripts/pr-status.mjs`. `checked` is when the script read GitHub, to the minute. `reason` is last, because it can hold spaces.
+- `node scripts/pr-status.mjs --pr-status` prints the whole value, inline code included. It is copied as printed, never composed or edited.
+- It has at most 1,500 characters. A longer one loses whole reasons from the end and ends `; +<n> more`.
+- A run that finds only a newer `checked` writes nothing. So an old `checked` means that nothing changed since, or that no dispatcher has run.
 
 ### Ticket body
 
