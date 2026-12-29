@@ -57,7 +57,7 @@ Known gap: ticket pages still appear in Notion search and Recents.
 | Issue identifier (`ABC-12`) | `Ticket ID`, one prefix for the whole database |
 | Workpad and plan comments | Workpad section in the ticket body |
 | Issue templates | Database templates |
-| GitHub integration | GitHub pull requests property (not yet connected) |
+| GitHub integration | `GitHub Pull Requests` property on Tickets ([D20](decisions.md#d20-the-notion-pilot-passed)) |
 | Cycles, estimates | Dropped: unused |
 
 Single-select properties enforce "exactly one route" and "exactly one workstream" by type, which Linear needed label groups for.
@@ -98,7 +98,7 @@ The `Dispatchable` formula computes this in the database, and the Symphony adapt
 
 | Command | Linear today | Notion |
 |---|---|---|
-| `/decompose` | Create issues in Backlog with blockers and a suggested route | Create rows in Tickets from the Ticket template: Status Backlog, `Authorized` unticked, `Project`, `Type`, `Route`, `Workstream`, `Blocked by` |
+| `/decompose` | Create issues in Backlog with blockers and a suggested route | Create rows in Tickets from the Ticket template: Status Backlog, `Authorized`, `Runner` and `Route` unset, `Project`, `Type`, `Workstream`, `Blocked by`, and a recommended route in the body |
 | `/dispatch` | Query Ready for Agent and Rework with one route label and no open blockers | Run the [queue query](playbooks/tracker.md#queue) with `Runner` = Claude, leave rows with a `Writer` alone, launch workers up to the cap |
 | `/dispatch` shepherding | Move a finished ticket to In Review | Set `Status` to In Review; `scripts/pr-status.mjs` is unchanged because it reads GitHub |
 | `/work-ticket` | Move to In Progress, comment the plan, branch with the ticket id | [Claim](playbooks/tracker.md#claim) the ticket (`Writer`, `Claim generation`), set `Status` to In Progress, write the plan in the Workpad, set `Branch`, `PR`, `Agent status`, increment `Attempts`, release the claim at hand-off |
@@ -114,12 +114,12 @@ These were found while building and need a manual step or a different path:
 
 - **Formula values are not readable.** Row queries return a reference for formula and rollup properties, not the value. The Notion REST API is expected to return the value; the connector does not.
 - **Formula filters cannot be set on a view.** The Dispatch queue view filters on `Authorized`, `Runner`, `Route` and `Status`, but the "no open blockers" condition has to be added in the Notion app (filter: `Dispatchable` is checked).
-- **The GitHub pull requests property cannot be created.** It needs the Notion GitHub connection, set up in the app.
+- **The GitHub pull requests property cannot be created.** It needs the Notion GitHub connection, set up in the app. This is done for Tickets.
 
 ## Rollout
 
 1. Skeleton in Notion. Done.
-2. Manual steps in the Notion app: add the `Dispatchable` filter to the Dispatch queue view, connect GitHub and add the pull requests property.
+2. Manual steps in the Notion app: connect GitHub and add the pull requests property (done), and add the `Dispatchable` filter to the Dispatch queue view (not done).
 3. Port the Claude Code skills and run one small project end to end.
 4. Symphony adapter: built on the owner's fork, tested against stubs only. Still to do: a run against a live Notion and the smoke test.
 5. Move open tickets from Linear, following the [migration plan](migration-plan.md). Closed history stays in Linear as an archive.

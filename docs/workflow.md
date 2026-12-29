@@ -31,7 +31,7 @@ In Review -- owner merges --> Done
 
 - **In Review** means "owner, look at this". In a repository with CI and a review bot, only the dispatcher sets it, after `scripts/pr-status.mjs` reports the PR merge-ready, or finished with nothing left but paths for the owner to inspect: files on the owner's list, or files with no risk class, as in most code changes. The dispatcher reports the reasons, and the owner inspects before merging. In a repository without that script, the worker sets it when the PR is open.
 - **Blocked**: the agent ticks `Agent blocked`, writes the reason and the exact owner action in `Agent status` and the Workpad, and stops. It shows up in the Needs me view.
-- **Done**: the dispatcher sets it for a merged PR while `Writer` is empty. Once Notion's GitHub pull requests property is connected, the merge should set it first, and the dispatcher then has nothing to do. This is the one exception in `AGENTS.md`, Workflow rules; no other agent sets Done.
+- **Done**: the dispatcher sets it for a merged PR while `Writer` is empty. The merge sets it first, through Notion's `GitHub Pull Requests` property ([D20](decisions.md#d20-the-notion-pilot-passed)), so the dispatcher's write is only the fallback. This is the one exception in `AGENTS.md`, Workflow rules; no other agent sets Done.
 
 Statuses, properties and views are defined in `docs/schema.md`.
 
