@@ -4,9 +4,9 @@ A Notion custom block for the owner of the Tickets database: one queue of
 decisions (answer a blocked agent, merge, authorize, triage), the tickets in
 progress, and the queue waiting for a worker.
 
-It is a spike. It covers the Now view and the one-click gate, and has a tab bar
-for the Tickets and Waves views, which are not built. Neither are the ticket and
-project headers.
+It is a spike. It covers the Now view, the one-click gate, a tab bar for the
+Tickets and Waves views, which are not built, and a trial of the
+[ticket header](#ticket-header-trial). The project header is not built.
 
 ## What it reads and writes
 
@@ -77,3 +77,27 @@ columns. The bindings survive the move.
 Without a browser, sign in with `npx ntn login --no-browser`, confirm the
 printed link, then run `npx ntn login poll`. Check that `availability` names
 the workspace that holds the Engineering page before deploying.
+
+## Ticket header (trial)
+
+A second block, **Ticket header**, sits at the top of a ticket's page as a
+module in the Tickets page layout. This is a trial (`specs/ENG-17`, step 3): it
+shows the lifecycle strip and nothing else, to find out whether a block in the
+layout asks for approval on every ticket (F12).
+
+- **Strip:** Backlog, Ready for Agent, In Progress, In Review, Done. Any other
+  status takes the place of one of them under its own name.
+- **Columns:** `Status`. It is found through the Tickets binding, and its value
+  is read from the page the module is on.
+- **Access:** read and update on the page that contains it, read on Tickets, and
+  `github.com`. That is what the finished header will use. This trial writes
+  nothing and opens no link.
+
+The command line cannot place a layout module, so the owner does it once, after
+a deploy. Open any ticket, choose **Customize layout** in the page's `•••`
+menu, add a module with the **Ticket header** custom block, and apply the layout
+to all pages. Then, in the block's **Data access** settings, choose Tickets and
+map `Status`. To undo, remove the module in the same editor.
+
+`npm run dev` lists both blocks. Its preview page is not a ticket, so the header
+there says that the ticket cannot be read.
