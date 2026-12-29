@@ -23,6 +23,7 @@
       "Bash(gh pr diff*)",
       "Bash(gh pr checks*)",
       "Bash(gh pr comment * --body-file .scratch/pr-*.md)",
+      "Bash(gh pr ready *)",
       "Bash(gh api repos/*/pulls/*)",
       "mcp__Notion__notion-fetch",
       "mcp__Notion__notion-search",
@@ -51,6 +52,12 @@
       "Bash(gh pr comment *--body-file*--body-file*)",
       "Bash(gh pr comment *.scratch/pr-*/*.md)",
       "Bash(gh pr comment *..*)",
+      "Bash(gh pr ready *-R*)",
+      "Bash(gh pr ready *--repo*)",
+      "Bash(gh pr ready *:/*)",
+      "Bash(gh pr ready -h*)",
+      "Bash(gh pr ready * -h*)",
+      "Bash(xargs *gh pr ready*)",
       "Read(./.env.local)",
       "Read(./.env)"
     ]
