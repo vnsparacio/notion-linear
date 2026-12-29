@@ -504,3 +504,12 @@ test('--pr-status and --json cannot be combined', async () => {
   assert.equal(stdout, '');
   assert.match(stderr, /^pr-status: /);
 });
+
+test('a reviewer check is covered by the review job\'s report, read by the script', async () => {
+  const head = 'c'.repeat(40);
+  const body = ['## Review: clean', '', `Commit: ${head}`, '', '### Reviewer checks', '', '- F1: passed'].join('\n');
+  const comments = [{ user: { login: 'github-actions[bot]', type: 'Bot' }, author_association: 'NONE', body }];
+  const facts = { spec: { ...pinned, coverage: [], owners: { F1: 'reviewer' } } };
+  assert.match(await only107(facts, with107({ head, comments })), / next=merge-ready reason=all-checks-passed$/);
+  assert.match(await only107(facts, with107({ head })), / next=hold reason=uncovered: F1$/);
+});
