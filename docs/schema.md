@@ -73,7 +73,8 @@ Blockers only gate a ticket that is waiting to start. A ticket already in progre
 | Writer | Text | The one app and run that may write: `<tool> / <run id>` |
 | Claim generation | Number | Incremented on every claim; an older generation must not write |
 | Branch | Text | |
-| PR | URL | Fallback until the GitHub pull requests property is connected |
+| PR | URL | The pull request the worker opened. The queue query reads it |
+| GitHub Pull Requests | Relation, from Notion's GitHub connection | The linked pull requests. Its status auto-update sets Done on a merge ([D20](decisions.md#d20-the-notion-pilot-passed)) |
 | Created, Updated | Created time, last edited time | |
 
 `Writer` and `Claim generation` hold the claim that a run makes before it writes to a ticket. The procedure is [Claim](playbooks/tracker.md#claim) in `tracker.md`. It is a convention that agents check: Notion does not enforce it.
@@ -117,5 +118,4 @@ The Project template gives each project a Vision section, a Docs section for sub
 
 ## Not yet in the schema
 
-- **GitHub pull requests property** with status auto-update. Added in the Notion app once GitHub is connected.
 - **Cost or token count per ticket.** Deferred until there is a reliable source for the number.
