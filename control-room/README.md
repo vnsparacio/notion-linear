@@ -94,9 +94,10 @@ layout asks for approval on every ticket (F12).
   status takes the place of one of them under its own name.
 - **Columns:** `Status`. It is found through the Tickets binding, and its value
   is read from the page the module is on.
-- **Access:** read and update on the page that contains it, read on Tickets, and
-  `github.com`. That is what the finished header will use. This trial writes
-  nothing and opens no link.
+- **Access:** read on Tickets, and `github.com`. That is what the finished
+  header will use. It asks for no access to the page that contains it and no
+  update access. This trial writes nothing and opens no link. Whether it can
+  still read its ticket, without Notion asking on every one, is on trial (F12).
 
 The command line cannot place a layout module, so the owner does it once, after
 a deploy. Open any ticket, choose **Customize layout** in the page's `•••`
