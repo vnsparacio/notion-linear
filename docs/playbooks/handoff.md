@@ -8,8 +8,8 @@ Claude Code and Codex take turns. Neither remembers the other's chat, so **Notio
 2. Read the latest session-log comment on the project row. It is the last session's summary.
 3. Run the queue query for this repo. It returns one line per ticket; do not fetch ticket bodies yet.
    - A row with a `writer` is held by another run. Leave it. If that run looks silent, tell the owner; never take over (Claim in `tracker.md`).
-   - **In Progress**: someone stopped mid-ticket. Read that ticket's Workpad. Two exceptions to leave alone: `agent_status` says `PR ready` (waiting for CI or a review), or `blocked` is ticked and the owner has not answered yet.
-   - **Rework**: owner feedback waiting.
+   - **In Progress**: someone stopped mid-ticket. Read that ticket's Workpad. Two exceptions to leave alone: `agent_status` says `PR ready` (waiting for CI or a review), or `blocked` is ticked: the owner has not answered yet, even if there is an `owner_note`.
+   - **Rework**: owner feedback waiting, on the pull request, on the ticket or in `owner_note`.
    - **Ready for Agent** with no open blockers: the authorized queue.
 4. Also list tickets in the Needs me view. Those are the owner's, not yours; just mention them.
 5. Pick the next ticket: In Progress first, then Rework, then Ready for Agent by priority.
@@ -42,16 +42,18 @@ If the ticket is going to the other app, the owner also changes `Runner`. Agents
 
 This is the incoming half. It is the same whichever app stopped.
 
-1. Confirm that the prior writer stopped: `Writer` is empty. If it is not, stop and report, unless the owner has told you that the run is over. If `Runner` names the other app, ask the owner to change it before you claim. If `Runner` and `Route` are not an [allowed pair](../schema.md#dispatch-gate), or either is empty, stop and report both values. Only the owner changes them.
+1. Confirm that the prior writer stopped: `Writer` is empty. If it is not, stop and report, unless the owner has told you that the run is over. If `Runner` names the other app, ask the owner to change it before you claim. If `Runner` and `Route` are not an [allowed pair](../schema.md#dispatch-gate), or either is empty, stop and report both values. Only the owner changes them. If it is In Progress and `Agent blocked` is still ticked, stop without claiming: the owner has not answered, and a note does not change that. Leave the note where it is.
 2. Reconcile before you change anything. Run `git fetch origin`, then compare the Workpad with what is there:
    - the branch: its remote sha equals the Workpad's
    - the pull request: its number, state and head commit
    - the feedback ids: each open thread is on the feedback line or is new
    - the repair count: the Workpad's repairs used equals `Attempts` minus 1
+
+   If the last run stopped with a question, also read [`Owner note`](tracker.md#owner-note) and the comments on the ticket and the pull request since then. A reply there is not a disagreement.
 3. If any of these disagree, pause and report the difference. Do not pick the version you prefer. After an abrupt stop, use the recovery steps below first.
-4. If the ticket has a `Spec` or `Spec revision`, run the [pin check](work-ticket.md#pin-check). If it stops you, report and write nothing. Then claim the ticket, leave `Attempts` as it is, and set `Agent status` to `<tool>: picked up from Workpad`.
+4. If the ticket has a `Spec` or `Spec revision`, run the [pin check](work-ticket.md#pin-check). If it stops you, report and write nothing. Then claim the ticket, leave `Attempts` as it is, and set `Agent status` to `<tool>: picked up from Workpad`. Then [take the note](tracker.md#take-the-note). If the last run stopped with a question, there is no reply anywhere (no note and no new comment) and what it asked for has not visibly been done, such as access that now works, [block](tracker.md#blocked) the ticket again and ask for the reply, leaving `Attempts` as it was.
 5. Continue on the **same branch** (`git switch <branch> && git pull --ff-only`). Never start a new one. Git allows a branch in only one worktree at a time, so if the old worktree still has it, work there.
-6. Run the next focused check from the Workpad, and verify its "completed" claims before you build on them. Then carry on with `work-ticket.md`, or with `address-review.md` if a fix round was interrupted.
+6. Act on the note first: the Workpad's next action was written before the answer. Run the next focused check from the Workpad, and verify its "completed" claims before you build on them. Then carry on with `work-ticket.md`, or with `address-review.md` if a fix round was interrupted.
 
 **The repair budget is never reset.** A new app, session or claim gets what is left of the same two rounds.
 

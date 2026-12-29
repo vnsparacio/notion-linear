@@ -95,6 +95,7 @@ One tool, executed on the host. The worker never sees the token.
 Allowed:
 
 - Update the current ticket's properties, limited to `Status`, `Agent status`, `Agent blocked`, `Attempts`, `Branch` and `PR`
+- Clear the current ticket's `Owner note`, after the worker has copied it to the Workpad ([Owner note](playbooks/tracker.md#owner-note))
 - Read and append blocks in the current ticket's page body (the Workpad)
 - Read and add comments on the current ticket
 - Create a ticket in the same data source, forced to Status Backlog with `Authorized` unticked (follow-up work)
@@ -103,6 +104,7 @@ Allowed:
 Refused:
 
 - Any write to `Authorized`, `Runner`, `Route`, `Project` or `Blocked by`
+- Writing text in `Owner note`
 - Setting `Status` to Done, Canceled or Duplicate
 - Any page, database or data source outside the Tickets data source
 - Archiving or deleting

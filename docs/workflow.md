@@ -14,7 +14,7 @@ The agent workbench with Notion in place of Linear. The owner authorizes tickets
 
 1. **Authorize**: tick `Authorized`, set `Runner` and `Route` to an [allowed pair](schema.md#dispatch-gate), and move the ticket to **Ready for Agent**.
 2. **Merge** the PR in GitHub, or tell a session to merge it, as described in [Merging for the owner](#merging-for-the-owner).
-3. **Rework**: comment on the PR or the ticket, then move the ticket to Rework.
+3. **Rework**: say what should change in [`Owner note`](playbooks/tracker.md#owner-note) or in a comment on the PR or the ticket, then move the ticket to Rework.
 
 Agents never do 1 or 3. They do 2 only as described there.
 
@@ -52,7 +52,7 @@ In Review -- owner merges, or has a session merge --> Done
 ```
 
 - **In Review** means "owner, look at this". In a repository with CI and a review bot, only the dispatcher sets it, after `scripts/pr-status.mjs` reports the PR merge-ready, or finished with nothing left but paths for the owner to inspect: files on the owner's list, or files with no risk class, as in most code changes. The dispatcher also sets it when the review of the current commit found nothing wrong and left only risks for the owner to decide; the threads that raise them are still open. The dispatcher reports the reasons, and the owner inspects those paths and decides those risks before merging. In a repository without that script, the worker sets it when the PR is open.
-- **Blocked**: the agent ticks `Agent blocked`, writes the reason and the exact owner action in `Agent status` and the Workpad, and stops. It shows up in the Needs me view.
+- **Blocked**: the agent ticks `Agent blocked`, writes the reason and the exact owner action in `Agent status` and the Workpad, and stops. It shows up in the Needs me view. The owner replies in [`Owner note`](playbooks/tracker.md#owner-note), on the ticket or on the pull request, and unticks `Agent blocked`; the note alone releases nobody.
 - **Done**: the dispatcher sets it for a merged PR while `Writer` is empty. The merge sets it first, through Notion's `GitHub Pull Requests` property ([D20](decisions.md#d20-the-notion-pilot-passed)), so the dispatcher's write is only the fallback. This is the one exception in `AGENTS.md`, Workflow rules; no other agent sets Done.
 
 Statuses, properties and views are defined in `docs/schema.md`.

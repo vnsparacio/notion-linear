@@ -107,7 +107,7 @@ The `Dispatchable` formula computes this in the database, and the Symphony adapt
 | `/dispatch` shepherding | Move a finished ticket to In Review | Set `Status` to In Review; `scripts/pr-status.mjs` is unchanged because it reads GitHub |
 | `/work-ticket` | Move to In Progress, comment the plan, branch with the ticket id | [Claim](playbooks/tracker.md#claim) the ticket (`Writer`, `Claim generation`), set `Status` to In Progress, write the plan in the Workpad, set `Branch`, `PR`, `Agent status`, increment `Attempts`, release the claim at hand-off |
 | `/address-review` | One fix round from PR threads | Unchanged except status and Workpad updates go to Notion |
-| Blocked worker | Comment and stop | Tick `Agent blocked`, write the reason in `Agent status` and the Workpad, stop |
+| Blocked worker | Comment and stop | Tick `Agent blocked`, write the reason in `Agent status` and the Workpad, stop. The owner replies in [`Owner note`](playbooks/tracker.md#owner-note) or a comment and unticks it |
 | Codex via Symphony | Symphony polls Linear | Symphony polls the Tickets data source through a Notion tracker adapter ([profile and status](symphony-notion-adapter.md)). Not yet run against a live Notion |
 
 Branch and PR naming keep the ticket id (`eng-12-short-title`, `ENG-12: ...`), which is also what Notion's GitHub linking keys on.
