@@ -7,6 +7,7 @@ import {
   ALL,
   narrow,
   NONE,
+  outsideNotice,
   picker,
   recall,
   remember,
@@ -247,4 +248,12 @@ test("F35: storage that throws, or is not there, remembers nothing and raises no
     assert.equal(recall(storage), null)
     assert.equal(remember(storage, "alpha"), false)
   }
+})
+
+test("F52 (specs/ENG-15): the notice counts hidden Needs you rows, not hidden tickets", () => {
+  const all = [...fixtureP(), ticket(107, { project: "beta", status: "Done" })]
+  const under = (choice: string) => outsideNotice(all, narrow(all, choice, names))
+  assert.equal(under(ALL), "")
+  assert.equal(under("alpha"), "4 more need you outside this project.")
+  assert.equal(outsideNotice(all.slice(0, 2), all.slice(0, 1)), "1 more needs you outside this project.")
 })
