@@ -72,9 +72,9 @@ worker.customBlock("ticketHeader", {
   },
   pages: {},
   grants: [
-    { action: "page.read", resource: "containing_page" },
-    { action: "page.update", resource: "containing_page" },
     // To tell which column is Status, and later the names of open blockers.
+    // None on the containing page: that probably made Notion ask on every
+    // ticket. Whether this one covers reading the ticket is on trial.
     { action: "page.read", resource: "data_source:tickets" },
     // For the pull request link.
     { action: "network.fetch", resource: "https://github.com" },
