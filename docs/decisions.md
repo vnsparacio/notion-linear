@@ -187,10 +187,47 @@ Why: the CLI's `ntn workers customblocks make` takes no parent.
 
 What would change it: `customblocks make`, or another way to deploy the block, taking a parent. The page would then be created under the Engineering page and the exception would end. Removing the Control room would end it too.
 
+### D23. Every Linear ticket moves to Notion, closed ones included
+
+Decided by the owner on 2026-12-29, in a session, and recorded in the spec [ENG-57](../specs/ENG-57/spec.md#decisions), which holds the options and what each costs. The rules that follow from it are in the [migration plan](migration-plan.md). Nothing has been moved.
+
+This replaces the proposed item "Migration", which said that only open tickets and active projects move and that closed history stays in Linear. That no longer holds.
+
+Two answers in the owner's words:
+
+- **Closed tickets:** "they should come over as done rows... I may pick those projects back up, and it'll be helpful to have the context present as "normal" tickets instead of a separated archive"
+- **Formatting:** "it's ok if formatting gets a little mungled"
+
+The other questions. The owner was shown Q1 to Q12 with a recommendation for each and adopted all twelve, then gave a different rule for Q5 the same day, which stands. The owner chose P1 and P2 in a question dialog, and accepted the recommendations for P4 and P5 when each was put as a question.
+
+| Id | Question | Decision |
+|---|---|---|
+| Q1 | Status of Canceled and Duplicate tickets | Their own: Canceled or Duplicate |
+| Q2 | Comments | In the body, word for word with date and author, in a collapsed "Linear history" section above an empty Workpad |
+| Q3 | Dates and status history | Two new date properties, `Linear created` and `Linear closed`, and the status changes as lines in Linear history |
+| Q4 | Relations to and from closed tickets | All kept: `Blocked by`, `Parent`, a "Related" line and a "Duplicate of" line |
+| Q5 | Which Notion project a ticket goes to | Each Linear team maps to one Notion project. The pairs are on the ENG-57 ticket in Notion |
+| Q6 | This repository's `NL-n` tickets | All of them move, into this repository's project |
+| Q7 | Which differences still stop the run | Lost or changed content. Any other difference is listed, and the run goes on |
+| Q8 | Labels with no property | New `Workstream` options only for the lanes open tickets use. Every other label goes in a "Linear labels" line in the body |
+| Q9 | Pull request links | `PR` gets the newest and Linear history lists all, if the trial shows that setting `PR` changes nothing else on the row. Otherwise they are only listed |
+| Q10 | Files stored in Linear | The link is kept, and the owner gets the list |
+| Q11 | How the tickets are written | A script, with a Notion token that the owner creates for the two databases and revokes afterwards |
+| Q12 | NL-5 and NL-45 | The spec replaces both, and the owner cancels them in Linear |
+| P1 | A ticket's Linear project | A line in the ticket body |
+| P2 | Which Linear team the fourth pair means | Confirmed as the planner proposed. It is recorded on the ENG-57 ticket in Notion |
+| P4 | What a Linear project itself holds | On the page of its team's Notion project, under a heading for each Linear project. Its updates are dropped |
+| P5 | A Linear project's status, priority, lead and target date, and the milestone of closed tickets | As text: under the project's heading, and at the end of the ticket's "Linear project" line |
+
+**Still open: P3**, which Notion project rows are to be used and the repository of each project. The owner chose to supply them later, before the dry run.
+
+Why: for closed tickets, the owner's reason is in the quote above. The owner gave no reasons for the other answers; the planner's are in the spec. A script is needed because no usable Linear-to-Notion importer was found.
+
+What would change it: the trial on throwaway rows. The dry run waits for it, and it can show that the script does not hold for long bodies, or that `PR` cannot be set (Q9).
+
 ## Proposed, not yet confirmed
 
 - **GitHub sync:** use Notion's GitHub pull requests property with status auto-update. Notion's help pages disagree on whether a merged PR marks the task done. Confirmed for a merge ([D20](#d20-the-notion-pilot-passed)): the property set the ticket to Done two seconds after its pull request was merged. Opening a pull request linked it to the ticket and left the status as it was. Not yet confirmed: what the property does when a pull request is closed without a merge. The dispatcher still sets Done for a merged PR that is not Done ([D18](#d18-the-dispatcher-may-set-done-only-for-a-merged-pull-request)), as the fallback.
-- **Migration:** move open tickets and active projects only. Closed history stays in Linear as a read-only archive. No usable Linear-to-Notion importer was found.
 - **Cycles:** dropped; they were never used in Linear.
 - **Triage:** kept, as the Triage and Watch statuses plus `Source`, because agents file findings into it.
 
