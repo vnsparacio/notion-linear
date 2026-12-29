@@ -121,11 +121,11 @@ Bring the Workpad up to date, then set these in one call, which also releases th
 - `Status`: `In Review`, but only in a repository with no `scripts/pr-status.mjs`. Where that script exists, leave the status alone.
 - `Writer`: empty
 
-Where the script exists, the status follows its line for the pull request. The dispatcher applies it, and only while `Writer` is empty:
+Where the script exists, the status follows its line for the pull request. The dispatcher applies it, and only while `Writer` is empty. `/dispatch` does only the first of these so far, and does not check `Writer` yet; until it does, the owner applies the rest:
 
 - `next=merge-ready`: set In Review. Nothing else does.
 - `next=needs-human`: tick `Agent blocked` and put the line's `reason` in `Agent status`, as under Blocked.
-- A new push clears In Review, because the result was for the older commit: the ticket goes back to In Progress. In a fix round, the claim has already done this before the push.
+- A new push, such as the owner's own, clears In Review, because the result was for the older commit: the ticket goes back to In Progress. In a fix round, the claim has already done this before the push.
 
 ## Blocked
 
@@ -154,4 +154,4 @@ Post a comment on the project's row page. One comment per session, using the tem
 
 ## Never
 
-Tick `Authorized`. Set `Runner` or `Route`. Set `Status` to Ready for Agent, Done, Canceled or Duplicate (one exception: the dispatcher sets Done for a merged pull request). Clear or replace another run's `Writer` without the owner's word. Create a page without a parent. Create a page outside the two databases, other than a doc under your project's row. Assign a ticket to a person.
+Tick `Authorized`. Set `Runner` or `Route`. Set `Status` to Ready for Agent, Done, Canceled or Duplicate. Clear or replace another run's `Writer` without the owner's word. Create a page without a parent. Create a page outside the two databases, other than a doc under your project's row. Assign a ticket to a person.
