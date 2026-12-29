@@ -121,6 +121,8 @@ jobs:
             mcp__github_inline_comment__create_inline_comment (with `confirmed: true`), on
             the closest line that the diff shows:
             - one for each finding and each owner risk: its id and one line, "see the report"
+              A finding is `RF<n>`, both in the report (`#### RF<n>:`) and in its inline comment,
+              whether or not the change has its own `F<n>` ids. `R<n>` is an owner risk.
             - for `incomplete`, one that lists what is missing and what would complete it
             Post none for suggestions, and none when the outcome is `clean`. If one cannot be
             posted, say so in the report.

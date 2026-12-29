@@ -130,6 +130,8 @@ If a command is refused, leave the threads open and give whoever asked their lin
 
 Keep every heading. Write "None" where a section is empty, so a skipped section is visible.
 
+Head each finding `#### RF<n>:`, numbered from 1 in each report, and use the same `RF<n>` in its inline comment and any later mention, whether or not the change under review has its own `F<n>` ids: `F<n>` means a requirement, and `R<n>` an owner risk.
+
 ```markdown
 ## Review: <blocked | incomplete | needs-owner | clean>
 
@@ -154,11 +156,11 @@ Tests run: <command and counts>
 
 ### Earlier findings
 
-- <finding id and commit of that report, or thread link>: <fixed, not fixed (see F1), or not re-checked and why>, <command or lines that show it>
+- <finding id and commit of that report, or thread link>: <fixed, not fixed (see RF1), or not re-checked and why>, <command or lines that show it>
 
 ### Findings
 
-#### F1: <the wrong behavior in one line>
+#### RF1: <the wrong behavior in one line>
 
 - Requirement: <AC id, repo rule, or "existing behavior">
 - Location: <file:line>
@@ -209,7 +211,7 @@ The test passes, and AC1 holds. A reviewer who stops there reports clean.
 `git grep parseLimit` finds a caller, `listTickets`, which returns `{ total, rows: rows.slice(0, parseLimit(query.limit)) }`. The dashboard asks it for `limit=0` to get the total without any rows. Zero is falsy, so it now becomes 20. No test covers it. The finding:
 
 ```markdown
-#### F1: limit=0 now returns rows instead of only the total
+#### RF1: limit=0 now returns rows instead of only the total
 
 - Requirement: existing behavior (adjacent to AC1)
 - Location: src/parse-limit.js:1

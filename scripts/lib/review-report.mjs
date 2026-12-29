@@ -17,6 +17,28 @@ const counts = (comment) => isReviewJob(comment) || ROLES.includes(comment?.auth
 
 const isReport = (comment) => typeof comment?.body === 'string' && comment.body.startsWith('## Review:');
 
+// Whether the report has a finding: "What a reader counts" in specs/ENG-20. The query in step 3
+// of .claude/skills/dispatch/SKILL.md follows the same rule. A label never shows that there is
+// no finding; only one Findings section that says `None` does.
+function hasFinding(lines) {
+  let inside = false;
+  let sections = 0;
+  const content = [];
+  for (const line of lines) {
+    if (line === '### Findings') {
+      inside = true;
+      sections += 1;
+    } else if (line === '### Owner risks' || line === '### Suggestions (not blocking)') {
+      inside = false;
+    } else if (inside) {
+      if (line !== '') content.push(line);
+    } else if (/^#### R?F\d+:/.test(line)) {
+      return true;
+    }
+  }
+  return !(sections === 1 && content.length === 1 && /^None\.?$/.test(content[0]));
+}
+
 // The lines under a `### ` heading that occurs exactly once, without the empty ones.
 function section(lines, heading) {
   const start = lines.indexOf(heading);
@@ -38,14 +60,13 @@ export function ownerRisks(comments, head) {
   const latest = comments.filter((comment) => counts(comment) && isReport(comment)).at(-1);
   if (!latest || !isReviewJob(latest)) return null;
 
-  const lines = latest.body.split(/\r?\n/);
+  // Line endings and trailing spaces change nothing.
+  const lines = latest.body.split('\n').map((line) => line.trimEnd());
   const commits = lines.filter((line) => line.startsWith('Commit:'));
   if (lines[0] !== '## Review: needs-owner') return null;
   if (!/^[0-9a-f]{40}$/.test(head ?? '') || commits.length !== 1 || commits[0] !== `Commit: ${head}`) return null;
 
-  const findings = section(lines, '### Findings');
-  if (findings?.length !== 1 || !/^None\.?$/.test(findings[0])) return null;
-  if (lines.some((line) => /^#### F\d+:/.test(line))) return null;
+  if (hasFinding(lines)) return null;
 
   // A bullet in another form may be a risk that would go unlisted.
   const bullets = (section(lines, '### Owner risks') ?? []).filter((line) => line.startsWith('- '));
