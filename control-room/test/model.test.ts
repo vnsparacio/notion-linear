@@ -9,6 +9,7 @@ import {
   openBlockers,
   queueLength,
   running,
+  stageCounts,
   upNext,
   waitReason,
   type Ticket,
@@ -192,4 +193,30 @@ test("a quiet worker is flagged, a PR waiting on CI is not", () => {
   assert.ok(isSilent(ticket({ updated: old, agentStatus: "claude: running checks" }), now))
   assert.ok(!isSilent(ticket({ updated: old, agentStatus: "claude: PR ready; waiting on CI" }), now))
   assert.ok(!isSilent(ticket({ updated: "2026-12-29T11:50:00Z" }), now))
+})
+
+test("F6: the strip counts every status that is not closed, in lifecycle order", () => {
+  const statuses = [
+    "Triage",
+    "Watch",
+    "Backlog",
+    "Ready for Agent",
+    "In Progress",
+    "Rework",
+    "In Review",
+    "Merging",
+    "Done",
+  ]
+  // A different number of tickets in each, so no count can stand in for another.
+  const ts = [...statuses, "Canceled", "Duplicate"].flatMap((status, i) =>
+    Array.from({ length: i + 1 }, (_, n) => ticket({ id: `${status}-${n}`, status }))
+  )
+  assert.deepEqual(
+    stageCounts(ts),
+    statuses.map((stage, i) => ({ stage, count: i + 1 }))
+  )
+  assert.deepEqual(
+    stageCounts([]),
+    statuses.map((stage) => ({ stage, count: 0 }))
+  )
 })
