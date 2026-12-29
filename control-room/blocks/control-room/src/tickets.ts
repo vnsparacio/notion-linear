@@ -43,6 +43,14 @@ export function filterTickets(tickets: Ticket[], filters: Filters) {
   )
 }
 
+/**
+ * The tickets the tab lists. With Workstream unmapped there is no control to
+ * undo that filter, so it does not apply.
+ */
+export function listedTickets(tickets: Ticket[], filters: Filters, workstreamMapped: boolean) {
+  return filterTickets(tickets, workstreamMapped ? filters : { ...filters, workstream: null })
+}
+
 /** The named values each filter offers, besides Any and None. */
 export function filterOptions(tickets: Ticket[], filters: Filters) {
   const offer = (field: (typeof FIELDS)[number], known: readonly string[]) => {

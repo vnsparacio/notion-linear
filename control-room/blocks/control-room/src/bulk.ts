@@ -1,0 +1,115 @@
+// Pure rules for authorizing several tickets at once (specs/ENG-18, F8 to F11).
+// No Notion or React imports, so they can be tested with plain node.
+import { gateWrite, routesFor, RUNNERS, type GateWrite, type Ticket } from "./model"
+
+export type Pair = { runner: string; route: string }
+
+export const PAIRS: Pair[] = RUNNERS.flatMap((runner) =>
+  routesFor(runner).map((route) => ({ runner, route }))
+)
+
+/** Only a Backlog ticket that waits for the owner's decision can be selected. */
+export function selectable(t: Ticket) {
+  return t.status === "Backlog" && !t.authorized && !t.agentBlocked
+}
+
+/**
+ * The selection without the tickets that are no longer listed or eligible.
+ * Returns the same set when nothing was dropped.
+ */
+export function keepSelected(selected: ReadonlySet<string>, listed: Ticket[]) {
+  const can = new Set(listed.filter(selectable).map((t) => t.id))
+  const kept = [...selected].filter((id) => can.has(id))
+  return kept.length === selected.size ? selected : new Set(kept)
+}
+
+export type Store = {
+  /** Asked before each write. "stale" means nothing on screen can be trusted. */
+  check(id: string): Promise<"eligible" | "ineligible" | "stale">
+  /** One update of the ticket. Returns the error, or "" once it is written. */
+  write(id: string, write: GateWrite): Promise<string>
+}
+
+export type BulkReport = {
+  written: Ticket[]
+  skipped: Ticket[]
+  failed: { ticket: Ticket; message: string } | null
+  /** Left alone because the run ended early. */
+  notStarted: Ticket[]
+  /** The rows stopped being current. */
+  stopped: boolean
+}
+
+export type BulkState = {
+  /** The tickets of the run under way, or null. */
+  writing: Ticket[] | null
+  report: BulkReport | null
+}
+
+/** One bulk authorize at a time, with the state the screen shows. */
+export class BulkRun {
+  state: BulkState = { writing: null, report: null }
+  private listeners = new Set<() => void>()
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener)
+    return () => {
+      this.listeners.delete(listener)
+    }
+  }
+
+  snapshot = () => this.state
+
+  private set(state: BulkState) {
+    this.state = state
+    for (const listener of this.listeners) listener()
+  }
+
+  dismiss() {
+    if (!this.state.writing) this.set({ writing: null, report: null })
+  }
+
+  /**
+   * Writes the gate for each ticket in turn and stops at the first failure.
+   * Nothing is undone. Returns null, having written nothing, if a run is under
+   * way. Throws, having written nothing, for a pair the gate does not allow.
+   */
+  async start(tickets: Ticket[], pair: Pair, store: Store): Promise<BulkReport | null> {
+    if (this.state.writing) return null
+    const write = gateWrite(pair.runner, pair.route)
+    this.set({ writing: tickets, report: null })
+    const report: BulkReport = {
+      written: [],
+      skipped: [],
+      failed: null,
+      notStarted: [],
+      stopped: false,
+    }
+    for (const [i, ticket] of tickets.entries()) {
+      try {
+        const check = await store.check(ticket.id)
+        if (check === "stale") {
+          report.stopped = true
+          report.notStarted = tickets.slice(i)
+          break
+        }
+        if (check === "ineligible") {
+          report.skipped.push(ticket)
+          continue
+        }
+        const message = await store.write(ticket.id, write)
+        if (message) report.failed = { ticket, message }
+        else report.written.push(ticket)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        report.failed = { ticket, message }
+      }
+      if (report.failed) {
+        report.notStarted = tickets.slice(i + 1)
+        break
+      }
+    }
+    this.set({ writing: null, report })
+    return report
+  }
+}

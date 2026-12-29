@@ -236,7 +236,7 @@ test("F10: each ticket is checked again, and one no longer eligible is skipped a
   assert.deepEqual(block.writes.map((w) => w.id), ["p1", "p4"])
   assert.deepEqual(keys(report!.skipped), ["ENG-2", "ENG-3"])
   const html = renderToStaticMarkup(createElement(BulkResult, { report: report!, onDismiss: () => {} }))
-  assert.ok(html.includes("Skipped, no longer eligible or no longer listed: ENG-2, ENG-3."))
+  assert.ok(html.includes("Skipped, no longer eligible or selected: ENG-2, ENG-3."))
 })
 
 test("F10: a run stops when the rows stop being current", async () => {

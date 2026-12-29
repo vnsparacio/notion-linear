@@ -1,0 +1,66 @@
+/* Bulk authorize on the Tickets tab. */
+.row .line input[type="checkbox"] {
+  margin: 0;
+}
+.bulkbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 0;
+  background: var(--bg-base);
+}
+.bulkbar .act {
+  margin-left: auto;
+}
+.hint {
+  font-size: 13px;
+  color: var(--content-secondary);
+}
+.bulkpanel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+}
+.bulkpanel li {
+  padding: 2px 0;
+}
+.bulkpanel li .chip {
+  margin-left: 8px;
+}
+.bulkpanel fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.bulkpanel legend {
+  padding: 0 0 5px;
+  font-size: 12px;
+  color: var(--content-secondary);
+}
+.bulkpanel label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.bulkpanel .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.bulkresult {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}

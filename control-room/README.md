@@ -16,7 +16,9 @@ repository.
 
 - **Tabs:** Now (shown first), Tickets and Waves.
   Tickets lists every ticket, grouped by status, with Show, Workstream,
-  Priority and Runner filters. It writes nothing.
+  Priority and Runner filters. Its only write is bulk authorize: two or more
+  unauthorized, unblocked Backlog tickets, one Runner and Route for all, the
+  Authorize write below once per ticket. It stops at the first failure.
   `Workstream` is an optional column: map it in **Data access** after deploying.
 - **Waves** places each open ticket by what it waits for (started, can start
   now, after one merge, later) and writes nothing. The rules are in

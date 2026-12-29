@@ -117,6 +117,7 @@ export function App() {
               tickets={shown.tickets}
               pages={shown.pages}
               workstreamMapped={shown.workstreamMapped}
+              readOnly={load.phase !== "ready"}
             />
           )
         }

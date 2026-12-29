@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client"
 import { App } from "./App"
 import "./style.css"
 import "./waves.css"
+import "./bulk.css"
 
 const root = document.getElementById("root")
 if (!root) throw new Error("Missing #root element")

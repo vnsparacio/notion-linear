@@ -1,17 +1,19 @@
 /** @jsxRuntime automatic */
 /** @jsxImportSource react */
 // The Tickets tab: every ticket, grouped by status and filtered in the browser
-// (specs/ENG-18). It writes nothing. The pragmas above let the plain-node tests
+// (specs/ENG-18). The list writes nothing; BulkAuthorize.tsx does that. The pragmas above let the plain-node tests
 // render this file.
 import { openPage } from "@notionhq/custom-blocks/navigation"
 import type { NotionPage } from "@notionhq/custom-blocks/pages"
 import { useEffect, useState } from "react"
+import { keepSelected, selectable } from "./bulk"
+import { BulkAuthorize } from "./BulkAuthorize"
 import { ago, openBlockers, type Ticket } from "./model"
 import {
   DEFAULT_FILTERS,
   filterOptions,
-  filterTickets,
   groupByStatus,
+  listedTickets,
   type Filters,
 } from "./tickets"
 
@@ -79,19 +81,24 @@ export function TicketList({
   workstreamMapped,
   now,
   onPeek,
+  selected,
+  disabled,
+  onToggle,
 }: {
   tickets: Ticket[]
   filters: Filters
   workstreamMapped: boolean
   now: number
   onPeek: (ticket: Ticket) => void
+  /** With onToggle, each ticket that can be authorized gets a checkbox. */
+  selected?: ReadonlySet<string>
+  disabled?: boolean
+  onToggle?: (id: string) => void
 }) {
   if (tickets.length === 0) return <p className="note">No tickets.</p>
   // Blockers are joined against every loaded ticket, not only the listed ones.
   const byId = new Map(tickets.map((t) => [t.id, t]))
-  // With Workstream unmapped there is no control to undo that filter.
-  const applied = workstreamMapped ? filters : { ...filters, workstream: null }
-  const groups = groupByStatus(filterTickets(tickets, applied))
+  const groups = groupByStatus(listedTickets(tickets, filters, workstreamMapped))
   if (groups.length === 0) return <p className="note">No ticket matches these filters.</p>
   return (
     <>
@@ -109,6 +116,15 @@ export function TicketList({
               return (
                 <li key={t.id} className="row">
                   <div className="line">
+                    {onToggle && selectable(t) && (
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${t.key || t.title || "Untitled"}`}
+                        checked={selected?.has(t.id) ?? false}
+                        disabled={disabled}
+                        onChange={() => onToggle(t.id)}
+                      />
+                    )}
                     {t.key && <span className="key">{t.key}</span>}
                     <button type="button" className="title" onClick={() => onPeek(t)}>
                       {t.title || "Untitled"}
@@ -134,10 +150,13 @@ export function TicketsView({
   tickets,
   pages,
   workstreamMapped,
+  readOnly,
 }: {
   tickets: Ticket[]
   pages: Map<string, NotionPage>
   workstreamMapped: boolean
+  /** The rows are from an earlier load, so nothing may be written. */
+  readOnly: boolean
 }) {
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS)
   const [error, setError] = useState("")
@@ -146,6 +165,19 @@ export function TicketsView({
     const timer = setInterval(() => setNow(Date.now()), 60_000)
     return () => clearInterval(timer)
   }, [])
+
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  const listed = listedTickets(tickets, filters, workstreamMapped)
+  // A ticket that is hidden or stops being eligible is deselected for good.
+  const kept = keepSelected(selected, listed)
+  if (kept !== selected) setSelected(kept)
+
+  function toggle(id: string) {
+    if (readOnly) return
+    const next = new Set(kept)
+    if (!next.delete(id)) next.add(id)
+    setSelected(next)
+  }
 
   async function peek(t: Ticket) {
     const page = pages.get(t.id)
@@ -167,12 +199,24 @@ export function TicketsView({
           {error}
         </p>
       )}
+      <BulkAuthorize
+        listed={listed}
+        selected={kept}
+        pages={pages}
+        readOnly={readOnly}
+        onDone={(ids) =>
+          setSelected((old) => new Set([...old].filter((id) => !ids.includes(id))))
+        }
+      />
       <TicketList
         tickets={tickets}
         filters={filters}
         workstreamMapped={workstreamMapped}
         now={now}
         onPeek={(t) => void peek(t)}
+        selected={kept}
+        disabled={readOnly}
+        onToggle={toggle}
       />
     </div>
   )
