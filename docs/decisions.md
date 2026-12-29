@@ -74,7 +74,7 @@ What would change it: the owner deciding to offer it upstream after it works.
 
 ### D13. This project is dispatched from Linear until the Notion pilot passes
 
-Decided by the owner on 2026-12-28, adding to D10. This repo's own work is dispatched from Linear, as `NL-n` tickets. Dispatch from Notion starts with the pilot, at one worker, not with several workers at once. `/dispatch` enforces this: it reads this log on `main` on every run and keeps at most 1 worker running, even if given a higher cap, until it finds a heading in exactly this form, with any number: `### D<n>. The Notion pilot passed`. Whoever records a pass uses that heading; no other wording lifts the cap.
+Decided by the owner on 2026-12-28, adding to D10. This repo's own work is dispatched from Linear, as `NL-n` tickets. Dispatch from Notion starts with the pilot, at one worker, not with several workers at once. `/dispatch` enforces this: it reads this log on `main` on every run and keeps at most 1 worker running, even if given a higher cap, until it finds a heading in exactly this form, with any number: `### D<n>. The Notion pilot passed`. Whoever records a pass uses that heading; no other wording lifts the cap. (Ended by [D20](#d20-the-notion-pilot-passed) and NL-42: the pilot passed, so the one-worker limit no longer applies, and NL-42 removed the check from `/dispatch`, which no longer reads this log to set its cap.)
 
 Why: the Notion path has not been run end to end, and one worker keeps a fault in it to one ticket.
 
