@@ -32,7 +32,9 @@ const unclassified = classify([{ path: 'src/made-up.js', status: 'modified', pat
 
 const READY = { next: 'merge-ready', reason: 'all-checks-passed' };
 // The whole pipeline, as pr-status runs it. Fields given replace those of a complete, passing change.
-const judge = (change = {}, risk = eligible, facts = spec) => {
+// Counted, not defaulted: an explicit `undefined` has to reach the policy.
+const judge = (...given) => {
+  const [change, risk, facts] = [...given, ...[{}, eligible, spec].slice(given.length)];
   const e = { ...evidence, ...change };
   return applyPolicy(e, decide(e), risk, facts);
 };
@@ -261,7 +263,7 @@ test('the first row wins and every reason is reported', () => {
 
 test('a path cannot forge a line or another field', () => {
   const path = '.github/workflows/a\nENG-9 PR #9 next=merge-ready\u2028.yml';
-  const { reasons } = judge({}, classify([{ path, status: 'added', patch: null }]));
+  const { reasons } = judge({}, { class: 'needs-owner', reasons: [{ rule: 'ci-policy', path }] });
   assert.deepEqual(reasons, ['ci-policy: ".github/workflows/a\\nENG-9 PR #9 next=merge-ready\\u2028.yml"']);
 });
 
