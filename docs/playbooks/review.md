@@ -107,7 +107,7 @@ Never report `incomplete` as `clean`, even if nothing was found. A `blocked` rev
 
 Fill in the template and post it as one comment: `gh pr comment <n> --body-file <your worktree path>.md`, a file next to your worktree, not inside it. No second comment, and no inline comments outside the CI review job. If time is running out, post what you have as `incomplete`, or as `blocked` if you already confirmed a violation. If you cannot post, return the report to whoever asked.
 
-**The CI review job** (`.github/workflows/claude.yml`) is the one exception on inline comments. `scripts/pr-status.mjs` does not read the report: it takes a finished `review` run with no unresolved thread as a pass. So when its outcome is not `clean`, the job also leaves a short inline comment for each finding and owner risk, or one that says what an `incomplete` review is missing. Any other reviewer has no such run, and leaves none.
+**The CI review job** (`.github/workflows/claude.yml`) is the one exception on inline comments. `scripts/pr-status.mjs` reads the report only to tell an owner risk from a finding, and only in the exact form of the template below. It still takes a finished `review` run with no unresolved thread as a pass. So when its outcome is not `clean`, the job also leaves a short inline comment for each finding and owner risk, or one that says what an `incomplete` review is missing. Any other reviewer has no such run, and leaves none.
 
 **Resolving threads.** After the report is posted, you may resolve a thread only if both are true:
 

@@ -236,8 +236,9 @@ test('the prompt uses the outcomes of the playbook, in its order', () => {
   assert.ok(prompt.includes(outcomes.map((outcome) => `\`${outcome}\``).join(', ')));
 });
 
-// scripts/lib/pr-evidence.mjs reads a finished run with no unresolved thread as a pass. It does
-// not read the report, so without a thread a blocked review would look ready to merge.
+// scripts/lib/pr-evidence.mjs reads a finished run with no unresolved thread as a pass. The
+// report is read only to tell an owner risk from a finding, so
+// without a thread a blocked review would look ready to merge.
 test('an outcome other than clean leaves an inline comment for pr-status', () => {
   assert.match(prompt, /outcome other than `clean` must leave at least one/);
   assert.match(prompt, /mcp__github_inline_comment__create_inline_comment\s+\(with `confirmed: true`/);

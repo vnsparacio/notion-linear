@@ -79,7 +79,7 @@ Triage / Watch ─► Backlog ─► Ready for Agent ─► In Progress ─► I
 | Ready for Agent | To-do | Owner | Queued for dispatch |
 | In Progress | In progress | Worker | Claimed, or its PR is waiting on CI or review |
 | Rework | In progress | Owner | Changes wanted; next dispatch picks it up |
-| In Review | In progress | Dispatcher, or the worker where the repo has no CI | Finished: checks green, review passed, no open thread. The owner may still have paths to inspect |
+| In Review | In progress | Dispatcher, or the worker where the repo has no CI | Finished: checks green, review passed, and no open thread except those that wait for an owner decision. The owner may still have paths to inspect |
 | Merging | In progress | Owner | Merge under way. An agent that merges for the owner does not set it |
 | Done | Complete | Dispatcher, or the merge itself through Notion's GitHub property | Merged |
 | Canceled, Duplicate | Complete | Owner | Dropped |
