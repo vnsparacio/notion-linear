@@ -11,6 +11,7 @@ export type Ticket = {
   authorized: boolean
   runner: string
   route: string
+  recommendedRoute: string // advice for the gate; never part of dispatchable
   blockedBy: string[]
   blockedByTruncated: boolean
   agentStatus: string
@@ -57,6 +58,11 @@ export function allowedPair(runner: string, route: string) {
 
 export function routesFor(runner: string) {
   return RUNNER_ROUTES[runner] ?? []
+}
+
+/** The route the gate selects: the first candidate that pairs with the runner, else the first allowed. */
+export function gateRoute(runner: string, ...candidates: string[]) {
+  return candidates.find((route) => allowedPair(runner, route)) ?? routesFor(runner)[0]
 }
 
 export type Blocker = { id: string; ticket: Ticket | null }

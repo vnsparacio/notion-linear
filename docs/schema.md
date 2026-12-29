@@ -17,6 +17,7 @@ Unique ID prefix: `ENG`. Default status for a new row: Triage.
 | Type | Select: Feature, Bug, Improvement | |
 | Priority | Select: Urgent, High, Medium, Low | |
 | Risk | Select: Low, Medium, High | |
+| Recommended route | Select: standard, deep, pi, swift | Advice to the owner, set by whoever creates the ticket, with the reason in the body; agents do not change it afterwards and the owner may at any time. It is not `Route` and never counts towards the [dispatch gate](#dispatch-gate). The control room's gate opens on it (F17 in [ENG-15](../specs/ENG-15/spec.md)) |
 | Source | Select: Human, Worker follow-up, Product Scout, Repo Steward, Observability Steward | Who filed it |
 | Workstream | Select | Parallel lane; lanes touch disjoint files. Options are added per project |
 | Assignee | Person | Humans only |

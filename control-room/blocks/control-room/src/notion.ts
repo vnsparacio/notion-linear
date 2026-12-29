@@ -56,6 +56,7 @@ export function readTicket(
     authorized: checkbox("authorized"),
     runner: select("runner"),
     route: select("route"),
+    recommendedRoute: select("recommendedRoute"),
     blockedBy: relation.map((r) => r.id),
     blockedByTruncated: truncated,
     agentStatus: agentStatus?.type === "rich_text" ? text(agentStatus.richText) : "",

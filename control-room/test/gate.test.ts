@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { ControlRoom } from "../blocks/control-room/src/ControlRoom.tsx"
 import { dispatchable, type Ticket } from "../blocks/control-room/src/model.ts"
 import { gateProperties, readTicket, REQUIRED } from "../blocks/control-room/src/notion.ts"
+import { NowSelected } from "../blocks/control-room/src/Tabs.tsx"
 
 function ticket(over: Partial<Ticket> = {}): Ticket {
   return {
@@ -75,12 +76,13 @@ function room(t: Ticket, ...steps: Step[]) {
         button.props.onClick!()
       } else {
         const view = elements(tree).find((e) => e.props.onKeyDown)!
-        view.props.onKeyDown!({ key: step.key, target: {}, preventDefault: () => {} })
+        view.props.onKeyDown!({ key: step.key, target: { closest: () => null }, preventDefault: () => {} })
       }
     }
     return tree as ReactElement
   }
-  renderToStaticMarkup(createElement(Probe))
+  // Keys and writes work only while Now is the selected tab.
+  renderToStaticMarkup(createElement(NowSelected.Provider, { value: true }, createElement(Probe)))
   assert.equal(done, steps.length)
 
   const buttons = elements(tree).filter((e) => e.type === "button")

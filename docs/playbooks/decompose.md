@@ -14,7 +14,7 @@ Turn notes into well-scoped tickets in the Notion Tickets database. Notion opera
 - Workstreams are parallel lanes over disjoint files. Shared structure goes in early blocker tickets, in a `foundation` lane.
 - Only real dependencies get `Blocked by`. Keep chains shallow: wide beats deep.
 - Every ticket gets a `Project`, a `Type` and a `Workstream`.
-- **Recommend** a route in the ticket body (`standard` by default, `deep` for cross-cutting or judgment-heavy work). Do not set `Route`, `Runner` or `Authorized`; those are the owner's.
+- **Recommend** a route (`standard` by default, `deep` for cross-cutting or judgment-heavy work): set `Recommended route` to it, and give it with the reason in the ticket body. Do not set `Route`, `Runner` or `Authorized`; those are the owner's. There is no recommended runner.
 
 ## Spec and requirement ids
 
@@ -78,6 +78,6 @@ Pinned spec: `specs/ENG-12/checks.md` at `<full commit id>`
 
 ## Create
 
-After approval, create the rows as described under "Follow-up ticket" in `tracker.md`, with `Source` set to `Human` when the owner asked for them. Status is Backlog. Every page's parent is the Tickets data source.
+After approval, create the rows as described under "Follow-up ticket" in `tracker.md`, with `Source` set to `Human` when the owner asked for them. Set `Recommended route` to the route in the approved table. Status is Backlog. Every page's parent is the Tickets data source.
 
 Finish with the list of ticket ids and the first wave that can run in parallel.

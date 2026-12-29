@@ -136,6 +136,28 @@
         }
       ]
     },
+    "recommendedRoute": {
+      "name": "Recommended route",
+      "type": "select",
+      "options": [
+        {
+          "id": "standard",
+          "name": "standard"
+        },
+        {
+          "id": "deep",
+          "name": "deep"
+        },
+        {
+          "id": "pi",
+          "name": "pi"
+        },
+        {
+          "id": "swift",
+          "name": "swift"
+        }
+      ]
+    },
     "blockedBy": {
       "name": "Blocked by",
       "type": "relation",
@@ -349,7 +371,8 @@
       "authorized": false,
       "agentBlocked": false,
       "priority": "Medium",
-      "risk": "Low"
+      "risk": "Low",
+      "recommendedRoute": "deep"
     },
     {
       "id": "eng-54",

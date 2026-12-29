@@ -28,6 +28,7 @@ worker.customBlock("controlRoom", {
         authorized: { name: "Authorized", type: "checkbox" },
         runner: { name: "Runner", type: "select" },
         route: { name: "Route", type: "select" },
+        recommendedRoute: { name: "Recommended route", type: "select" },
         blockedBy: { name: "Blocked by", type: "relation" },
         agentStatus: { name: "Agent status", type: "rich_text" },
         agentBlocked: { name: "Agent blocked", type: "checkbox" },
