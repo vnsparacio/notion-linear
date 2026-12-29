@@ -22,7 +22,7 @@ docs/schema.md         every property, formula and view
 docs/workflow.md       statuses, gates, handoff, parallel work
 docs/playbooks/        step-by-step procedures; tracker.md holds the Notion operations
 docs/decisions.md      decision log
-docs/migration-plan.md plan for moving open Linear tickets to Notion
+docs/migration-plan.md plan for moving every Linear ticket to Notion, closed ones included
 docs/symphony-notion-adapter.md   the Symphony adapter profile
 specs/                 spec templates (specs/_template/) and a worked example (specs/_example/)
 scripts/pr-status.mjs  one status line per open pull request: checks, risk, review policy, next step
@@ -53,7 +53,8 @@ There is no app here. A change is done when:
 - One ticket, one branch, one PR. The branch contains the lowercase ticket id (`eng-12-short-title`), the PR title starts with it (`ENG-12: ...`), and the body ends `Closes ENG-12`.
 - Never push to `main`, never move a ticket to Done or Ready for Agent. The owner authorizes.
 - Never merge, with one exception: the session the owner is talking to may merge a pull request that the owner names there, under the conditions in `docs/workflow.md`, Merging for the owner. Workers, the dispatcher, reviewers, CI jobs and scheduled runs never merge.
-- On Done, one exception: the dispatcher (`/dispatch`) sets Done on a ticket whose `Writer` is empty, once GitHub shows its pull request as merged. No other agent sets Done.
+- On Done, one exception: the dispatcher (`/dispatch`) sets Done on a ticket whose `Writer` is empty, once GitHub shows its pull request as merged. No other agent sets Done, apart from the migration run, as follows.
+- On the status of a new row, one exception: the migration run in `docs/migration-plan.md` may create a row in Tickets with the status that its dry-run record gives it, Done, Canceled and Duplicate included. That is the status which the plan's [status table](docs/migration-plan.md#statuses) maps the ticket's Linear status to, and it is never Ready for Agent. The exception covers nothing else that agents are barred from, and no other agent or run.
 - In Review means finished, not approved. The dispatcher also sets it when all that is left is paths for the owner to inspect, including code with no risk class (`risk-unclassified:`). For any other open reason it does not.
 - Stay inside the ticket's scope. Discovered work becomes a follow-up ticket in Backlog.
 - Conventional commits (`feat(skills): ...`, `docs(playbooks): ...`).
@@ -77,4 +78,4 @@ In Claude Code these are slash commands; in Codex, say them in plain words and f
 
 The pilot passed on 2026-12-29 (D20 in `docs/decisions.md`). This repo's new work is filed as `ENG-n` in Notion and goes through the gate like any other ticket. The playbooks apply to `ENG-n` tickets.
 
-`NL-n` tickets still open in Linear stay there until the migration in `docs/migration-plan.md` moves them. Until then they are started only on the owner's direct instruction, as before. File no new `NL-n` ticket. Outside that migration, do not copy tickets between the two trackers.
+The migration in `docs/migration-plan.md` moves every `NL-n` ticket to Notion, closed ones included. Until then they stay in Linear, and the open ones are started only on the owner's direct instruction, as before. File no new `NL-n` ticket. Outside that migration, do not copy tickets between the two trackers.

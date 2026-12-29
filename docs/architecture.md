@@ -38,15 +38,15 @@ Known gap: ticket pages still appear in Notion search and Recents.
 1. Write only to rows in Tickets, the body of your own ticket, or pages under your project's row.
 2. Never create a page without a parent. A parentless page lands at the top level of the owner's private section.
 3. Plans, progress and evidence go in the ticket's Workpad section, never in a new page.
-4. Never set `Authorized`. Never move a ticket to Done, apart from the dispatcher's one exception in `AGENTS.md`, Workflow rules. Never merge, apart from the one exception in [workflow.md](workflow.md#merging-for-the-owner).
+4. Never set `Authorized`. Never move a ticket to Done, apart from the dispatcher's one exception in `AGENTS.md`, Workflow rules. The migration run has an exception there too, for the status that it creates a row with. Never merge, apart from the one exception in [workflow.md](workflow.md#merging-for-the-owner).
 5. Out-of-scope work becomes a new Backlog ticket in the same project, unauthorized.
 
 ## Mapping from Linear
 
 | Linear | Notion |
 |---|---|
-| Team (one per repo) | `Repo` on the project, rolled up to its tickets |
-| Project | Row in Projects |
+| Team (one per repo) | Row in Projects ([D23](decisions.md#d23-every-linear-ticket-moves-to-notion-closed-ones-included)). Its `Repo` is rolled up to its tickets |
+| Project | A "Linear project" line in the body of each of its tickets, and a heading in the "From Linear" section on its team's project page |
 | Issue | Row in Tickets |
 | Workflow statuses | One `Status` property shared by all projects |
 | Owner-only execution label | `Authorized` checkbox |
@@ -58,7 +58,10 @@ Known gap: ticket pages still appear in Notion search and Recents.
 | Blocked by relation | `Blocked by` / `Blocking` self-relation |
 | Parent and sub-issues | `Parent` / `Sub-tickets` self-relation |
 | Issue identifier (`ABC-12`) | `Ticket ID`, one prefix for the whole database |
-| Workpad and plan comments | Workpad section in the ticket body |
+| Workpad and plan comments | Workpad section in the ticket body. On a migrated ticket the old ones are comments like any other |
+| Comments of a migrated ticket | Collapsed "Linear history" section in the ticket body, above the Workpad |
+| Created and closed dates, status history | `Linear created` and `Linear closed`; the status changes are lines in the Linear history section |
+| Linked pull requests | `PR` holds the newest, if the [trial](migration-plan.md#the-trial) shows that this changes nothing else on the row. The Linear history section lists all of them |
 | Issue templates | Database templates |
 | GitHub integration | `GitHub Pull Requests` property on Tickets ([D20](decisions.md#d20-the-notion-pilot-passed)) |
 | Cycles, estimates | Dropped: unused |
@@ -126,4 +129,4 @@ These were found while building and need a manual step or a different path:
 2. Manual steps in the Notion app: connect GitHub and add the pull requests property (done), and add the `Dispatchable` filter to the Dispatch queue view (not done).
 3. Port the Claude Code skills and run one small project end to end.
 4. Symphony adapter: built on the owner's fork, tested against stubs only. Still to do: a run against a live Notion and the smoke test.
-5. Move open tickets from Linear, following the [migration plan](migration-plan.md). Closed history stays in Linear as an archive.
+5. Move every ticket from Linear, closed ones included, following the [migration plan](migration-plan.md). Not started.
