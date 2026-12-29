@@ -37,7 +37,7 @@ A ticket with a spec pins it, so that every worker and reviewer reads the same t
 
 ## Ticket body
 
-The headings are the same as in the Ticket template in Notion. Change both together.
+The headings are the same as in the Ticket template in Notion. Change both together. Write titles and bodies as [File names](tracker.md#file-names) says.
 
 ```markdown
 ## Goal

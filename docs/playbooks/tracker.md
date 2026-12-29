@@ -103,6 +103,12 @@ Then write the plan into the Workpad.
 
 The owner is not bound by the claim. The dispatcher does not claim: it changes only `Status`, `Agent blocked` and `Agent status`, and only on a ticket whose `Writer` is empty (see Hand off for review).
 
+## File names
+
+Write every file name and path in Notion in code formatting, the whole path in one span: `` `docs/playbooks/tracker.md` ``, not `` docs/playbooks/`tracker.md` ``. This holds for any file name, whatever its ending, in titles, properties such as `Agent status`, page bodies and the Workpad, on every write. Left bare, Notion turns some names into links or bold text, so the stored text is not what you wrote.
+
+A fetch or a rows-mode query returns a coded name as `<code>name</code>`; SQL mode drops formatting. Code formatting is for Notion only: when you use stored text elsewhere, such as in a pull request title, keep the name and drop the tags and any link markup.
+
 ## Workpad
 
 The ticket body ends with a collapsed `Workpad` section. It is the ticket's durable state: a different agent must be able to continue from it alone. There is one per ticket, updated in place, with these eight lines:
@@ -132,6 +138,14 @@ Feedback: <comment or thread id>: fixed in <full sha>; <id>: follow-up ENG-15 / 
 - The plan goes under the eight lines: 3 to 6 bullets, with how each acceptance check will be verified.
 
 Edit it with targeted search-and-replace on the ticket page. Never replace the whole page body, and never create a separate page for a plan, a diff or a run.
+
+### When an edit does not match
+
+An edit can fail with `No matches found`, or a call with several replacements can succeed, apply only some and report the rest in a `no_match` warning. Read the warnings on every edit. For each replacement that did not apply:
+
+1. Fetch the page and rebuild the old text from what is stored there. A name written bare may be stored as a link, such as `[handoff.md](http://handoff.md)`.
+2. Retry once, with file names in the new text coded.
+3. If that also fails, stop and report the text that would not match. Do not retry again, append a second copy of the line, or replace the page body.
 
 ## Hand off for review
 
