@@ -8,7 +8,7 @@ const result = (next, reason) => ({ next, reason });
  * @returns {{ next: 'closed'|'hold'|'needs-human'|'fix'|'wait'|'verify'|'merge-ready', reason: string }}
  */
 export function decide(evidence) {
-  const { state, draft, head, mergeable, writerActive, transfer, ci, review, threads, fixes, access } =
+  const { state, draft, head, mergeable, writerActive, transfer, ci, review, threads, findings, fixes, access } =
     evidence;
 
   // 1. Finished pull requests need nothing.
@@ -24,8 +24,13 @@ export function decide(evidence) {
   if (ci.state === 'unknown') return result('needs-human', 'ci-unknown');
 
   // 4. Something on the current head needs a repair. A failure on an old commit does not count.
+  // Threads count once this head has a review of its own: a fix does not close its thread, so
+  // before that they may describe what the last push repaired. After it, a thread is still a
+  // finding unless the review left every one from an earlier commit and no finding is open.
   const ciFailed = ci.state === 'failed' && ci.sha === head;
-  if (ciFailed || threads.unresolved > 0) {
+  const reviewed = review.sha === head && !['missing', 'errored', 'running'].includes(review.state);
+  const onlyOlder = threads.older?.length === threads.unresolved && !(findings?.length > 0);
+  if (ciFailed || (reviewed && threads.unresolved > 0 && !onlyOlder)) {
     if (fixes.used >= fixes.cap) return result('needs-human', 'fix-cap-reached');
     return result('fix', ciFailed ? 'ci-failed' : 'unresolved-threads');
   }
@@ -41,7 +46,11 @@ export function decide(evidence) {
   if (review.sha !== head) return result('verify', 'review-stale');
   if (ci.sha !== head) return result('verify', 'ci-stale');
 
-  // 7. Everything is current and passing. Rule 6 has already matched both shas to the head.
+  // 7. The review of this head passed over threads from earlier commits. Another fix round or
+  // another review would change nothing: someone has to resolve them.
+  if (review.state === 'passed' && threads.unresolved > 0) return result('needs-human', 'resolve-threads');
+
+  // 8. Everything is current and passing. Rule 6 has already matched both shas to the head.
   if (
     ci.state === 'passed' &&
     review.state === 'passed' &&
@@ -51,7 +60,7 @@ export function decide(evidence) {
     return result('merge-ready', 'all-checks-passed');
   }
 
-  // 8. Any other state stays blocked.
+  // 9. Any other state stays blocked.
   return result('needs-human', 'unclassified');
 }
 
