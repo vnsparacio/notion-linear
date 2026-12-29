@@ -47,9 +47,16 @@ Whether the rows are dense enough and the three columns readable at the width of
 
 ## Added by the ENG-58 amendment
 
-Fixture P is under [Examples](spec.md#examples-1) in the amendment. A row marked D9 to D17 states the recommended option in [spec.md](spec.md#decisions-1), which **is not decided**. It is rewritten if the owner chooses another.
+Fixture P is under [Examples](spec.md#examples-1) in the amendment. A row marked D9 to D17 states the option in [spec.md](spec.md#decisions-1).
 
-With a project chosen, the rows above read as follows. F4: the picker is not one of the tab's filters, and Show and the other three start as before. F5: a ticket matches the picker and every filter, and counts follow. F8: the picker is a filter, so what it hides is deselected. F12 to F15: see F27 to F29. F1, F18, F19 and F23 do not change.
+With a project chosen, the rows above change as follows:
+
+- **Narrowed to that project's tickets:** F1 (groups and counts), F5 (a ticket matches the picker and every filter), F12, F13 and F14 (F27, F28) and F23.
+- **F4:** the picker is not one of the tab's filters. Show and the other three start as before, and a remembered project (D12) is already chosen.
+- **F6:** Now is still shown first. It is no longer unchanged: the picker narrows it (`specs/ENG-15/` F51, F52).
+- **F8:** the picker is a filter, so what it hides is deselected (F30).
+- **F15:** tickets are compared within one project, under All projects too (F29).
+- **No change:** F2, F3, F7, F9 to F11 and F16 to F22, read for the tickets shown. Blockers are still read from every loaded ticket.
 
 | Id | Input | Expected output | Wrong version it catches | Evidence type | Owner |
 | --- | --- | --- | --- | --- | --- |

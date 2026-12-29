@@ -53,7 +53,7 @@ Revert the implementation pull requests and deploy again. The block stores no da
 
 ## Added by the ENG-58 amendment: choosing a project
 
-States the recommended options of D9 to D17 in [spec.md](spec.md#decisions-1), none of them decided.
+Follows D9 to D17 in [spec.md](spec.md#decisions-1).
 
 - **State owner**: the `Project` relation on each ticket, and the name on the project's row. The block holds the chosen project's id, in memory and in `localStorage` (D12).
 - **Interfaces**: `control-room/src/index.ts` gains an optional `project` column (relation) on Tickets, a data source `projects` with the one property `name` (title), and the grant `page.read` on `data_source:projects`. **After deploying, the owner connects Projects, maps `Name` and `Project`, and approves the access.** The ticket header's declaration does not change. No Notion property is added.

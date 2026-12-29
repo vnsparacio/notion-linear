@@ -39,7 +39,7 @@ The owner merges, deploys with the steps in `control-room/README.md`, maps `Work
 
 ## Added by the ENG-58 amendment
 
-Create these only after the amendment is merged with D9 to D17 decided.
+Create these only after the amendment is merged.
 
 | Step | Ticket to create | Requirements | Can run alongside | How to reverse it |
 | --- | --- | --- | --- | --- |
