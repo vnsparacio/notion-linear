@@ -2,6 +2,7 @@
 // be tested with plain node. The statuses are those in docs/schema.md.
 import type { DataSourceState } from "@notionhq/custom-blocks/data-sources"
 import type { NotionPagePropertyValue } from "@notionhq/custom-blocks/pages"
+import { activityOf, type Activity } from "./activity"
 import { facts, type Facts, type Ticket } from "./facts"
 
 /** The columns the header reads: the keys in control-room/src/index.ts. */
@@ -22,6 +23,9 @@ export const COLUMNS = {
   updated: "Updated",
 } satisfies Record<keyof Ticket, string>
 const KEYS = Object.keys(COLUMNS) as (keyof Ticket)[]
+
+/** Optional: without it, only the Activity part is missing. */
+export const ACTIVITY = "Activity"
 
 const STRIP = [
   "Backlog",
@@ -70,7 +74,14 @@ export type View =
   | { phase: "unmapped"; columns: string[] }
   | { phase: "unreadable"; detail?: string }
   | { phase: "unknown_status"; status: string }
-  | { phase: "ready"; steps: Step[]; unmapped: string[]; facts: Facts | null }
+  | {
+      phase: "ready"
+      steps: Step[]
+      unmapped: string[]
+      facts: Facts | null
+      activity: Activity
+      now: number
+    }
 
 /** A value as text. Null when the viewer may not read it. */
 function text(value: NotionPagePropertyValue | null): string | null {
@@ -129,10 +140,16 @@ export function headerView(
   if (!steps) return { phase: "unknown_status", status }
   const row = Object.fromEntries(values) as Record<keyof Ticket, string>
   const ticket = { ...row, attempts: Number(row.attempts) }
+  const activityId = binding.getPropertyByKey("activity")?.id
+  const activity: Activity = activityId
+    ? activityOf(page.getPropertyById(activityId))
+    : { state: "unconnected" }
   return {
     phase: "ready",
     steps,
     unmapped,
     facts: unmapped.length ? null : facts(ticket, now),
+    activity,
+    now,
   }
 }
