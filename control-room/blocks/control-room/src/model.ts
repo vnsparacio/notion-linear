@@ -33,11 +33,13 @@ export const CLOSED = ["Done", "Canceled", "Duplicate"]
 export const TRIAGE_MOVES = ["Backlog", "Watch", "Duplicate", "Canceled"] as const
 export const STAGES = [
   "Triage",
+  "Watch",
   "Backlog",
   "Ready for Agent",
   "In Progress",
   "Rework",
   "In Review",
+  "Merging",
   "Done",
 ]
 const PRIORITY_ORDER = ["Urgent", "High", "Medium", "Low"]
