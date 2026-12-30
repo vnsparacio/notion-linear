@@ -23,7 +23,9 @@
 //
 // Teams, projects, repositories, statuses and labels are in `migration` of the
 // git-ignored config/notion.local.json, or of the file given with --config. The
-// form is that of scripts/test/fixtures/notion-migration/config.json.
+// form is that of scripts/test/fixtures/notion-migration/config.json. `build`
+// refuses statuses that are not those of the table in docs/migration-plan.md, or
+// in the plan given with --plan.
 //
 // The token's only way in is the path of a git-ignored file. There is no option
 // or variable for the value, and nothing prints it.
@@ -35,6 +37,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { howToApprove, readApproval, whyNotApprovable, writeApproval } from './migration/approval.mjs';
 import { buildRecord, checksum, whyNotKeep } from './migration/record.mjs';
+import { compareStatuses } from './migration/plan.mjs';
 import { reportText } from './migration/report.mjs';
 import { runMigration } from './migration/run.mjs';
 import { createClient, createRows, isRefused, reach, readToken, requireReach, setRelations, Stop, undoRows } from './migration/notion.mjs';
@@ -92,7 +95,7 @@ function options() {
       args, allowPositionals: true,
       options: {
         'token-file': { type: 'string' }, record: { type: 'string' }, source: { type: 'string' }, checksum: { type: 'string' }, pages: { type: 'string' }, again: { type: 'string', multiple: true },
-        config: { type: 'string' }, date: { type: 'string' }, 'stand-in': { type: 'string' }, in: { type: 'string', multiple: true },
+        config: { type: 'string' }, plan: { type: 'string' }, date: { type: 'string' }, 'stand-in': { type: 'string' }, in: { type: 'string', multiple: true },
       },
     });
   } catch {
@@ -174,6 +177,7 @@ const COMMANDS = {
     const source = parseJson(readFileSync(given.source, 'utf8'), 'The source');
     const { rules } = readConfig(given);
     if (!rules) throw new Stop('The config has no part "migration".');
+    compareStatuses(rules.statuses, readFileSync(given.plan ?? new URL('../docs/migration-plan.md', import.meta.url), 'utf8'));
     // The date on which Linear was read. The trial's source has none.
     const date = given.date ?? (source.read?.from ?? new Date().toISOString()).slice(0, 10);
     const problems = [];

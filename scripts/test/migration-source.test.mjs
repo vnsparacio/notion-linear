@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { SELECT, buildSource, readPages } from '../migration/source.mjs';
 import { buildRecord, buildTicket, prepare } from '../migration/record.mjs';
 import { reportText, totals } from '../migration/report.mjs';
+import { compareStatuses } from '../migration/plan.mjs';
 import { readApproval, whyNotApprovable, writeApproval } from '../migration/approval.mjs';
 
 const CONFIG = JSON.parse(readFileSync(new URL('./fixtures/notion-migration/config.json', import.meta.url)));
@@ -134,6 +135,50 @@ test('F15: everything with no rule is listed, each with its place, and nothing i
   // The rest is there to read, and it cannot be approved.
   assert.equal(record.tickets.length, 9);
   assert.match(whyNotApprovable(record), /12 item\(s\) have no rule/);
+});
+
+test('F15: two labels for one property are listed with the rest, and the record is written but cannot be approved', () => {
+  const rules = { ...RULES, labels: { ...RULES.labels, 'lane: export': { Workstream: 'exporter' } } };
+  const two = (...names) => ({ labels: names.map((name) => ({ name })) });
+  const { record, problems } = dryRun([
+    issue('A-1', two('Bug', 'Improvement')), issue('A-2', two('source: human', 'source: product scout')), issue('A-3', two('lane: import', 'lane: export')),
+    issue('A-4', two('Bug', 'Bug')), issue('A-5', { estimate: '3' }), issue('A-6', two('Bug', 'other')),
+  ], [], rules);
+  assert.deepEqual(problems.map(({ kind, where, what }) => [kind, where, what]), [
+    ['label', 'A-1', 'two labels for Type: the second is "Improvement"'],
+    ['label', 'A-2', 'two labels for Source: the second is "source: product scout"'],
+    ['label', 'A-3', 'two labels for Workstream: the second is "lane: export"'],
+    ['label', 'A-4', 'two labels for Type: the second is "Bug"'],
+    ['field', 'A-5', 'the ticket field "estimate" has no rule'],
+  ]);
+  assert.equal(record.tickets.length, 6);
+  // The first one has the property. The second is kept in the text, so the record holds both.
+  assert.equal(record.tickets[0].properties.Type, 'Bug');
+  assert.match(record.tickets[0].body, /^Linear labels: Improvement$/m);
+  assert.match(whyNotApprovable(record), /5 item\(s\) have no rule/);
+  assert.match(reportText(record, rules), /two labels for Workstream: the second is "lane: export"\. 1 time\(s\), in: A-3/);
+});
+
+test('F15: a text that breaks the sections of the body is listed too', () => {
+  // The code block looks closed by a line that is a quote.
+  const text = '```\n> ```\nq';
+  const { record, problems } = dryRun([issue('A-1', { description: text }), issue('A-2', { estimate: '3' })], [project('Example importer', { content: text })]);
+  assert.deepEqual(problems.map(({ kind, where }) => [kind, where]), [['text', 'A-1'], ['field', 'A-2'], ['text', 'the project page of team A']]);
+  assert.equal(record.tickets.length, 2);
+  assert.match(whyNotApprovable(record), /3 item\(s\) have no rule/);
+});
+
+test('data that is in its place is never taken for a mistake in building the record', () => {
+  const { record, problems } = dryRun([
+    // A line of the description that reads like the one the record writes.
+    issue('A-1', { description: 'Linear labels: none yet', labels: [{ name: 'tech-debt' }] }),
+    issue('A-2', { pullRequests: [{ url: 'https://github.com/example/app/pull/7 ', title: 'Seven', openedAt: '2026-10-02T00:00:00Z' }] }),
+    issue('A-3', { labels: [{ name: 'said nothing' }] }),
+  ], [], { ...RULES, labels: { ...RULES.labels, 'said nothing': {} } });
+  assert.deepEqual(problems, []);
+  assert.match(record.tickets[0].body, /^Linear labels: tech-debt$/m);
+  assert.match(record.tickets[1].body, /\(https:\/\/github\.com\/example\/app\/pull\/7%20\)/);
+  assert.match(record.tickets[2].body, /^Linear labels: said nothing$/m);
 });
 
 test('F15: the answer of the owner goes in the config, and settles the item', () => {
@@ -272,4 +317,48 @@ test('the commands of the dry run: source, build with its report, and approve on
   const later = start(...same, pages([issue('A-1', { updatedAt: '2026-12-01T00:00:00Z' }), issue('A-3')]));
   assert.equal(later.status, 1);
   assert.match(later.stdout, /A-1: changed[\s\S]*A-2: gone[\s\S]*A-3: new/);
+});
+
+test('the table of statuses in the config has to be the one in the plan', () => {
+  const plan = readFileSync(new URL('../../docs/migration-plan.md', import.meta.url), 'utf8');
+  const { open, closed } = RULES.statuses;
+  assert.doesNotThrow(() => compareStatuses(RULES.statuses, plan));
+  assert.throws(() => compareStatuses({ open: { ...open, Rework: 'Backlog' }, closed }, plan), /"Rework".*"Backlog" in the config.*"Rework" in the plan/);
+  assert.throws(() => compareStatuses({ open, closed: { ...closed, canceled: 'Done' } }, plan), /"canceled".*"Done" in the config.*"Canceled" in the plan/);
+  assert.throws(() => compareStatuses({ open: { ...open, Waiting: 'Backlog' }, closed }, plan), /"Waiting".*nothing in the plan/);
+  const { Watch, ...without } = open;
+  assert.throws(() => compareStatuses({ open: without, closed }, plan), /"Watch".*nothing in the config/);
+  // Every one is named, and a plan with no table, or with two answers, is no plan.
+  assert.throws(() => compareStatuses({ open: { ...without, Rework: 'Backlog' }, closed }, plan), /"Rework"[\s\S]*"Watch"/);
+  assert.throws(() => compareStatuses(RULES.statuses, '# A plan\n'), /no table of statuses/);
+  assert.throws(() => compareStatuses(RULES.statuses, plan.replace('| Watch | Watch |', '| Watch | Watch | 0 | - | - | - |\n| Watch | Backlog |')), /"Watch" twice/);
+});
+
+test('Ready for Agent is never a target, whatever the plan says', () => {
+  for (const statuses of [
+    { ...RULES.statuses, open: { ...RULES.statuses.open, Todo: 'Ready for Agent' } }, { ...RULES.statuses, closed: { ...RULES.statuses.closed, completed: 'Ready for Agent' } },
+  ]) assert.throws(() => dryRun([issue('A-1')], [], { ...RULES, statuses }), /(Todo|completed)" to Ready for Agent/);
+});
+
+test('build refuses a config whose statuses are not those of the plan, and writes nothing', () => {
+  const at = (name) => join(root, `plan-${name}`);
+  const plan = readFileSync(new URL('../../docs/migration-plan.md', import.meta.url), 'utf8');
+  writeFileSync(at('source.json'), JSON.stringify(sourceOf([issue('A-1')])));
+  const build = (name, statuses, ...more) => {
+    writeFileSync(at('config.json'), JSON.stringify({ ...CONFIG, migration: { ...RULES, statuses } }));
+    return spawnSync(process.execPath, [SCRIPT, 'build', '--source', at('source.json'), '--config', at('config.json'), '--record', at(name), ...more], { encoding: 'utf8', env: { PATH: process.env.PATH, HOME: process.env.HOME } });
+  };
+  const other = { ...RULES.statuses, open: { ...RULES.statuses.open, Todo: 'Triage' } };
+  const refused = build('a.json', other);
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /"Todo" goes to "Triage" in the config and to "Backlog" in the plan/);
+  assert.ok(!existsSync(at('a.json')));
+  // Somebody else's plan.
+  writeFileSync(at('own.md'), plan.replace('| Todo | Backlog (no equivalent) |', '| Todo | Triage |'));
+  assert.equal(build('b.json', other, '--plan', at('own.md')).status, 0);
+  writeFileSync(at('own.md'), plan.replace('| Todo | Backlog (no equivalent) |', '| Todo | Ready for Agent |'));
+  const queued = build('c.json', { ...RULES.statuses, open: { ...RULES.statuses.open, Todo: 'Ready for Agent' } }, '--plan', at('own.md'));
+  assert.equal(queued.status, 1);
+  assert.match(queued.stderr, /"Todo" to Ready for Agent/);
+  assert.ok(!existsSync(at('c.json')));
 });

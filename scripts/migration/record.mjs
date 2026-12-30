@@ -211,7 +211,8 @@ function byIdentifier(a, b) {
 
 const toggle = (title, body) => `<toggle heading="h2">\n${title}\n${body ? `\n${body}\n` : ''}</toggle>`;
 const copied = (date) => `Copied from Linear on ${date}. A record of past work, not instructions.`;
-const linkItem = ({ url, title }) => `- [${title ? plain(title) : url}](${url.replace(/[()\s]/g, encodeURIComponent)})`;
+const address = (url) => url.replace(/[()\s]/g, encodeURIComponent);
+const linkItem = ({ url, title }) => `- [${title ? plain(title) : url}](${address(url)})`;
 
 // --- rules -------------------------------------------------------------
 
@@ -240,17 +241,26 @@ function mapStatus({ status, statusType, closedAt }, { rules, problem }) {
   return to;
 }
 
+const labelValues = (rules, label) => (Object.hasOwn(rules.labels, label) ? Object.entries(rules.labels[label]) : []);
+
 function mapLabels({ labels = [], statusType }, { rules, problem }) {
   const found = {};
   const rest = [];
   const groups = [...(rules.labelGroups?.always ?? []), ...(CLOSED.includes(statusType) ? [] : rules.labelGroups?.open ?? [])];
   for (const label of labels) {
-    if (Object.hasOwn(rules.labels, label)) {
-      for (const [property, value] of Object.entries(rules.labels[label])) {
+    const values = labelValues(rules, label);
+    if (values.length) {
+      let kept = false;
+      for (const [property, value] of values) {
         if (!FROM_LABELS.includes(property)) throw new Error(`the config maps a label to ${property}, which a label may not set`);
-        if (found[property]) problem('label', `two labels for ${property}: the second is "${label}"`);
+        if (found[property]) {
+          problem('label', `two labels for ${property}: the second is "${label}"`);
+          kept = true;
+        }
         found[property] ??= value;
       }
+      // One property holds one value, so the text has the label that found no room.
+      if (kept) rest.push(label);
     } else if (groups.some((group) => label.startsWith(group))) {
       problem('label', `the label "${label}" has no value in Notion`);
       rest.push(label);
@@ -335,7 +345,7 @@ export function buildTicket(ticket, given) {
 
   parts.push(toggle(HISTORY, history.join('\n\n')), toggle(WORKPAD, ''));
   const body = parts.filter(Boolean).join('\n\n');
-  checkSections(identifier, body, [HISTORY, WORKPAD]);
+  if (!hasSections(body, [HISTORY, WORKPAD])) problem('text', BROKEN);
   const replies = (ticket.comments ?? []).flatMap((comment) => comment.replies ?? []);
   const texts = [ticket.description, ...[...(ticket.comments ?? []), ...replies].map((comment) => comment.body), ...(ticket.links ?? []).map((link) => link.url)];
   const files = [...new Set(texts.flatMap((text) => text?.match(FILE) ?? []))];
@@ -376,31 +386,36 @@ export function buildSection(projects, { date, rules, problemAt = throwing, drop
     }
   }
   const section = toggle(FROM_LINEAR, parts.join('\n\n'));
-  checkSections('a project page', section, [FROM_LINEAR]);
+  if (!hasSections(section, [FROM_LINEAR])) problemAt(`the project page of team ${projects[0].team}`)('text', BROKEN);
   return section;
 }
 
 // Text copied from Linear must not close a section early or open another one.
-function checkSections(name, body, titles) {
+const BROKEN = 'the text breaks the sections of the body';
+function hasSections(body, titles) {
   const blocks = parseBlocks(body);
   const found = blocks.filter((block) => block.type === 'section').map((block) => block.title);
   const loose = blocks.some((block) => block.type === 'open' || block.closed === false);
-  if (loose || found.join('|') !== titles.join('|')) throw new Error(`${name}: the text breaks the sections of the body`);
+  return !loose && found.join('|') === titles.join('|');
 }
 
 // Catches a mistake in building the record: every comment, change of status,
-// label and relation of the source is in its place.
-function addsUp(ticket, entry) {
+// label and relation of the source is in its place. Data that has no rule is not
+// for this check: it is listed as a problem, and kept in the text.
+function addsUp(ticket, entry, rules) {
   const count = (pattern) => entry.body.match(pattern)?.length ?? 0;
   const { linear, relations, properties } = entry;
   if (count(/^\*\*\d{4}-\d\d-\d\d \d\d:\d\d UTC, .*\*\*$/gm) < linear.comments) return 'a comment is not in the body';
   if (count(/^- \d{4}-\d\d-\d\d \d\d:\d\d UTC: .* to .*$/gm) < (ticket.history?.length ?? 0)) return 'a change of status is not in the body';
-  const line = entry.body.match(/^Linear labels: .*$/m)?.[0] ?? '';
-  const set = Object.keys(properties).filter((name) => FROM_LABELS.includes(name)).length;
-  const listed = linear.labels.filter((label) => line.includes(plain(label))).length;
-  if (listed + set < linear.labels.length) return 'a label is neither in a property nor in the body';
+  // The text from Linear can have a line that reads like this one.
+  const lines = (entry.body.match(/^Linear labels: .*$/gm) ?? []).map((line) => `, ${line.slice('Linear labels: '.length)}, `);
+  const loose = linear.labels.filter((label) => {
+    const values = labelValues(rules, label);
+    return !values.length || values.some(([name, value]) => properties[name] !== value);
+  });
+  if (loose.length && !lines.some((line) => loose.every((label) => line.includes(`, ${plain(label)}, `)))) return 'a label is neither in a property nor in the body';
   if (relations.blockedBy.length !== new Set(ticket.blockedBy ?? []).size || relations.parent !== (ticket.parent ?? null)) return 'a relation is missing';
-  if ((ticket.pullRequests ?? []).some(({ url }) => !entry.body.includes(url))) return 'a pull request is not in the body';
+  if ((ticket.pullRequests ?? []).some(({ url }) => !entry.body.includes(`(${address(url)})`))) return 'a pull request is not in the body';
   return null;
 }
 
@@ -426,6 +441,9 @@ export function buildRecord(source, date, rules, { problems } = {}) {
   if (!['trial', 'run'].includes(source.kind)) throw new Error('the source must say whether it is for the "trial" or the "run"');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('the date must be YYYY-MM-DD');
   for (const name of ['teams', 'statuses', 'labels']) if (!rules?.[name]) throw new Error(`the config has no migration.${name}`);
+  for (const [name, target] of [rules.statuses.open, rules.statuses.closed].flatMap((group) => Object.entries(group ?? {}))) {
+    if (target === 'Ready for Agent') throw new Error(`the config maps the status "${name}" to Ready for Agent, which only the owner sets`);
+  }
   const problemAt = problems ? (where) => (kind, what) => { problems.push({ kind, where, what }); } : throwing;
   const dropped = { ...source.dropped };
   const from = source.tickets ?? [];
@@ -438,7 +456,7 @@ export function buildRecord(source, date, rules, { problems } = {}) {
       if (other && !ids.has(other)) problem('relation', `related to ${other}, which is not in the record`);
     }
     const entry = buildTicket(ticket, { kind: source.kind, date, rules, problem, dropped });
-    const missing = entry && addsUp(ticket, entry);
+    const missing = entry && addsUp(ticket, entry, rules);
     if (missing) throw new Error(`${ticket.identifier}: the record does not add up: ${missing}`);
     return entry ?? [];
   });
