@@ -67,7 +67,7 @@ Then for the change as a whole:
 - Follow each affected caller with a value it really passes.
 - Check adjacent behavior: what worked before, that the ticket never mentioned?
 - Compare the tests before and after. Look for assertions removed, loosened, skipped or commented out.
-- Look for files outside the ticket's scope, and for private data. Name the file and line; never repeat the value.
+- Look for files outside the ticket's scope, and for private data. Name the file and line; never repeat the value. The comment that Notion's own GitHub connection posts by itself on the pull request is not private data to report ([D25](../decisions.md#d25-the-link-that-notion-comments-on-a-pull-request-is-accepted)); a Notion ID anywhere a person or an agent wrote it still is.
 
 For docs, playbooks and skills, the caller is an agent following the text. Walk through each changed step and check that every command, path and name exists.
 
