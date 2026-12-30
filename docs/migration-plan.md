@@ -301,7 +301,7 @@ To keep a real difference visible:
 | **Content** | A word, number or character of text missing, added, changed or out of order. Any change inside code, line breaks included. A link target missing or changed. A checkbox whose checked or unchecked state can no longer be read. A "Related", "Duplicate of", "Linear project" or "Linear labels" line that is not exactly as recorded. A Workpad or Linear history section that is missing, out of place, or has its text in its title | Stops |
 | **Formatting** | Everything else: bold, italic or a heading lost; a list, quote or table that became plain text with its words in order; a different nesting level; a code block's language; a link that Notion added to a file name | Lists the ticket and the place, and goes on |
 
-To compare content, both texts lose their formatting marks and their spacing outside code, and must then be equal. A list item whose number reads differently is content, because other text may refer to it. A difference that fits neither row clearly is content. Do not widen the rule during a run to make a row pass.
+To compare content, both texts lose their formatting marks and their spacing outside code, and must then be equal. A list item whose number reads differently is content, because other text may refer to it. An item that comes back with no number at all, as a bullet or as plain text, is formatting, by Q7 (a): it goes on the formatting list, and the run goes on. A difference that fits neither row clearly is content. Do not widen the rule during a run to make a row pass.
 
 ### What the test showed
 
