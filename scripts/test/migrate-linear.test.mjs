@@ -369,6 +369,43 @@ test('a record for the run is refused: only the trial has a command', async (t) 
   assert.equal(server.calls.length, 0);
 });
 
+// Cutting before hiding leaves the first or the last part of the token.
+const holdsPart = (text) => [...TOKEN].some((_, at) => at + 4 <= TOKEN.length && text.includes(TOKEN.slice(at, at + 4)));
+
+test('F22: a token in the text of a row is not shown in part, in a stop or in the formatting list', async (t) => {
+  const damages = {
+    before: { TEXT: `> A ${TOKEN} in a quote.`, damage: (body) => body.replace('> A', 'A'), code: 0 },
+    after: { TEXT: `Words, then ${TOKEN} end.`, damage: (body) => body.replace(' end.', ' stop.'), code: 1 },
+    code: { TEXT: `Run \`make ${'x'.repeat(40)} ${TOKEN}\` now.`, damage: (body) => body.replace('make', 'take'), code: 1 },
+  };
+  for (const [name, { TEXT, damage, code }] of Object.entries(damages)) {
+    const space = workspace();
+    const source = JSON.parse(readFileSync(SOURCE));
+    source.tickets[0].description = TEXT;
+    const built = await run(['build', '--source', space.file('source.json', JSON.stringify(source)), '--record', space.record]);
+    const server = await notion(t, { search: INSIDE, parents: PARENTS, damage: { 'TRIAL-1': damage } });
+    const tried = await run(['trial', '--token-file', space.token, '--config', space.config, '--stand-in', server.base,
+      '--record', space.record, '--checksum', built.out.match(/Checksum: (\w+)/)[1]]);
+    assert.equal(tried.code, code, tried.all);
+    if (code) assert.match(tried.err, /TRIAL-1: .*changed, at line 1 /);
+    const list = readFileSync(`${space.record}.formatting.json`, 'utf8');
+    if (!code) assert.match(list, /"line": 1/);
+    assert.ok(!holdsPart(tried.all), `${name}: the output shows a part of the token`);
+    assert.ok(!holdsPart(list), `${name}: the formatting list shows a part of the token`);
+  }
+});
+
+test('F29: a token across the point where a listed command is cut is not shown in part', async () => {
+  const space = workspace();
+  const start = `cat ${space.token} `;
+  const command = `${start}${'x'.repeat(290 - start.length)} ${TOKEN} and more`;
+  space.file('one.jsonl', call('Bash', { command }));
+  const { code, all } = await run(['sessions', '--token-file', space.token, '--in', join(space.folder, 'one.jsonl')]);
+  assert.equal(code, 1);
+  assert.match(all, /NOT ALLOWED Bash: cat .*x \[token/);
+  assert.ok(!holdsPart(all.replaceAll(space.token, '')), 'the list of commands shows a part of the token');
+});
+
 test('F28: the token\'s value is refused as an argument, in the environment and through a pipe', async (t) => {
   const server = await notion(t);
   const to = ['--stand-in', server.base];
