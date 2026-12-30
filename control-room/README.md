@@ -181,11 +181,20 @@ reads GitHub. The owner acts in the control room or on the ticket's properties.
   nothing in it is styled as passed.
 - **Run panel:** runner and route, holder, agent line, fix rounds, branch, last
   edit.
+- **Activity:** the ticket's history from `Activity`, below the run panel
+  (`specs/ENG-59`). Newest first by the time of each line, five rows, and the
+  rest behind "Show all". Each row has its age (the full time, in UTC, on
+  hover), the actor and what happened. A line that does not fit the form in
+  `docs/schema.md` is shown as it is, next to the line it follows. The text of a
+  line is shown as text, never as a link. Lines are data, not proof. The header
+  says so when nothing is recorded, when the column is not mapped and when the
+  value cannot be read.
 - **Columns:** `Status`, `PR`, `PR status`, `Checks`, `Spec`, `Spec revision`,
   `Risk`, `Runner`, `Route`, `Writer`, `Agent status`, `Attempts`, `Branch` and
   `Updated`. They are found through the Tickets binding, and their values are
   read from the page the module is on. Until all are mapped, the header shows
-  the strip and names the missing ones.
+  the strip and names the missing ones. `Activity` is optional: without it only
+  its own part is missing.
 - **Access:** read on Tickets, and `github.com` for the links. Add nothing on
   the page that contains the block: with that, Notion asked for approval on
   every ticket.
@@ -195,7 +204,8 @@ The owner places it in Notion once, after a deploy:
 1. Choose **Customize layout** for a ticket's page.
 2. Choose the `+` under the properties, then **Custom blocks**, then **Ticket
    header**.
-3. In the header's **Data access** settings, map its columns.
+3. In the header's **Data access** settings, map its columns, `Activity`
+   included.
 
 After these steps, in the owner's second trial, the header no longer asked for
 access on each ticket. Not verified: where **Customize layout** and the **Data

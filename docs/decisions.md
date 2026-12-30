@@ -216,10 +216,17 @@ The other questions. The owner was shown Q1 to Q12 with a recommendation for eac
 | Q12 | NL-5 and NL-45 | The spec replaces both, and the owner cancels them in Linear |
 | P1 | A ticket's Linear project | A line in the ticket body |
 | P2 | Which Linear team the fourth pair means | Confirmed as the planner proposed. It is recorded on the ENG-57 ticket in Notion |
+| P3 | Which Notion project rows are used, and what is the repository of each? | One row for each Linear team, as in Q5. This repository's row exists. The other three are new rows. The pairs of team, project and repository are on the ENG-81 and ENG-57 tickets in Notion, not here |
 | P4 | What a Linear project itself holds | On the page of its team's Notion project, under a heading for each Linear project. Its updates are dropped |
 | P5 | A Linear project's status, priority, lead and target date, and the milestone of closed tickets | As text: under the project's heading, and at the end of the ticket's "Linear project" line |
+| P6 | May the migration run create project rows and write on their pages? The rules for agents did not allow it, as the pull request of step 1 reported | Yes, and nothing wider. It may create the project rows that the approved dry-run record names. It may write the one "From Linear" section in the body of those rows and of the existing project row. A new row's values come from the record. The rule texts are in [design.md](../specs/ENG-57/design.md#the-exception-for-project-rows) |
 
-**Still open: P3**, which Notion project rows are to be used and the repository of each project. The owner chose to supply them later, before the dry run.
+P3 and P6 were answered later, in the dispatching session, on 2026-12-29. The dispatcher had told the owner that two decisions were needed before the real migration: the project and repository for each of the other three Linear teams, and whether the run may create those project rows and write the "From Linear" section. The owner replied: "go for it! do what you think is best and get this over the finish line". The owner gave no reasons.
+
+- **P3:** the choice of rows and repositories was the dispatcher's, on the owner's word in the session ("do what you think is best"), after the owner had given each team's project earlier the same day. The owner confirms it by merging.
+- **P6:** decided by the owner, by accepting the dispatcher's recommendation with the words above.
+
+**Still open: P7**, whether the new project rows get the Project template, and **P8**, whether an agent may undo the project part of the run. Neither holds up a ticket: until it is answered, the narrower reading of P6 applies, so the run applies no template and the owner does that part of an undo by hand.
 
 Why: for closed tickets, the owner's reason is in the quote above. The owner gave no reasons for the other answers; the planner's are in the spec. A script is needed because no usable Linear-to-Notion importer was found.
 

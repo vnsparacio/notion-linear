@@ -129,7 +129,7 @@ function mayBeRunning(t: Ticket) {
   )
 }
 
-function age(iso: string, now: number) {
+export function age(iso: string, now: number) {
   const text = ago(iso, now)
   return text === "now" ? "just now" : text && `${text} ago`
 }
