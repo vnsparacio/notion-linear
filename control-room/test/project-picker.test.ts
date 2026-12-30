@@ -81,7 +81,7 @@ async function open(first: Over = {}, closed = false) {
   const writes: string[] = []
   /** Holds each write until it is released, when a test sets it. */
   let gate: Promise<void> | null = null
-  const draw = () =>
+  const render = () =>
     act(async () => {
       const pages = new Map(
         now.tickets.map((t) => [
@@ -108,9 +108,11 @@ async function open(first: Over = {}, closed = false) {
           onSelect: (next: Tab) => void (tab = next),
         })
       )
-    }).then(async () => {
-      if (!closed && opener() && !isOpen()) await press()
     })
+  const draw = async () => {
+    await render()
+    if (!closed && opener() && !isOpen()) await press()
+  }
   /** The button that opens the picker's list, and whether it is open. */
   const opener = () => picker() && find(picker(), (n) => n.nodeName === "BUTTON")[0]
   const isOpen = () => opener().attributes["aria-expanded"] === "true"
@@ -453,6 +455,7 @@ test("F30: project rows that arrive during a write do not narrow the run", async
   release()
   await runEnds()
   assert.deepEqual(block.writes, ["ENG-101", "ENG-102"])
+  await block.update({}) // the picker is on screen now: open its list
   assert.equal(block.chosen(), "Alpha")
 })
 
@@ -915,7 +918,7 @@ test("F60: the filter narrows the list, never the choice, and starts empty each 
   await block.pressOpener()
   assert.equal(props(block.filter()).value, "")
   assert.equal(block.entries()!.length, 13)
-  assert.equal(block.chosen(), "Project 3, Project 11")
+  assert.equal(block.chosen(), "Project 11, Project 3") // sorted by name
 })
 
 test("F61: Esc closes the list and gives the button the focus", async () => {

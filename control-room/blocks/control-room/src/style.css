@@ -583,9 +583,7 @@ h3.authorize {
 }
 .project {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
   min-width: 0;
   margin: 0;
   padding: 8px 16px 0;
@@ -595,29 +593,93 @@ h3.authorize {
 .project legend {
   float: left; /* a legend is laid out in the row only when it floats */
   padding: 0;
-  margin-right: 4px;
+  margin-right: 8px;
   font-size: 12px;
   color: var(--content-secondary);
 }
-.project label {
+.project-picker {
+  position: relative;
+  min-width: 0;
+}
+.project-picker > button {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   max-width: 100%;
-  padding: 3px 9px;
+  padding: 4px 9px;
+  background: var(--bg-base);
   border: 1px solid var(--border-strong);
   border-radius: 6px;
+}
+.project-picker > button span {
+  overflow: hidden; /* a long project name stays on the one line */
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.project-picker > button::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border: solid var(--content-secondary);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.project-list {
+  position: absolute;
+  z-index: 2; /* over the bulk bar */
+  top: calc(100% + 4px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: 200px;
+  max-width: min(360px, 100cqw - 88px); /* what is right of the legend */
+  max-height: 320px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+}
+/* Notion sizes the frame to #root, which a floating list adds nothing to. */
+#root:has(.project-list) {
+  min-height: 480px;
+}
+.project-list > input {
+  margin: 8px 8px 4px;
+  padding: 4px 8px;
+  font: inherit;
+  color: var(--content-primary);
+  background: var(--bg-base);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+}
+.project-entries {
+  min-height: 0;
+  padding: 4px;
+  overflow-y: auto;
+}
+.project-entries p {
+  padding: 6px 8px;
+  color: var(--content-secondary);
+}
+.project-entries label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 5px;
   cursor: pointer;
 }
-.project label:has(:checked) {
-  background: var(--accent-bg);
-  border-color: var(--accent);
+.project-entries label:hover {
+  background: var(--bg-hover);
 }
-.project label span {
-  min-width: 0; /* a long project name must not widen the page */
+.project-entries span {
+  min-width: 0; /* a long project name must not widen the list */
   overflow-wrap: anywhere;
 }
-.project input {
+.project-entries input {
   flex: none;
   margin: 0;
   accent-color: var(--accent);
@@ -637,7 +699,9 @@ h3.authorize {
 }
 @media (pointer: coarse) {
   .filters select,
-  .project label {
+  .project-picker > button,
+  .project-list > input,
+  .project-entries label {
     min-height: 44px;
   }
 }

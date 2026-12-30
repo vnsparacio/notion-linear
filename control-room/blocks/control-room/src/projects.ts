@@ -1,4 +1,4 @@
-// Pure rules for the project picker (specs/ENG-18, F24 to F35 and F54 to F57). No Notion or
+// Pure rules for the project picker (specs/ENG-18, F24 to F35 and F54 to F63). No Notion or
 // React imports, so they can be tested with plain node.
 import { needsYou, queueLength, type Ticket } from "./model"
 
@@ -59,6 +59,26 @@ export function picker({
   ]
   const choice = entries.map((e) => e.value).filter((v) => v !== ALL && remembered.includes(v))
   return { notice: "", entries, choice }
+}
+
+/** With more entries than this besides All projects, the list has a filter box. */
+export const FILTER_ABOVE = 8
+
+/** The labels of the ticked entries, in the order shown. */
+export function chosenLabels({ entries, choice }: Pick<Picker, "entries" | "choice">) {
+  return entries.filter((e) => choice.includes(e.value)).map((e) => e.label)
+}
+
+/** What the picker's button says. */
+export function buttonText(labels: string[]) {
+  if (labels.length === 0) return "All projects"
+  return labels.length === 1 ? labels[0] : `${labels.length} projects`
+}
+
+/** The entries whose label contains the text, below All projects. */
+export function matching(entries: Picker["entries"], text: string) {
+  const wanted = text.trim().toLowerCase()
+  return entries.filter((e) => e.value === ALL || e.label.toLowerCase().includes(wanted))
 }
 
 /** The choice after one entry is ticked or unticked. All projects clears it. */
