@@ -14,7 +14,7 @@ Done means a ticket can go from authorized to a merged pull request with Notion 
 | --- | --- |
 | **Notion**, the Engineering page | The Projects and Tickets databases. Tickets are `ENG-n`. Source of truth for what is current. |
 | **GitHub** `vnsparacio/notion-linear` | Versioned docs, playbooks, skills, and PRs. Public. |
-| **Linear**, team `notion-linear` (`NL-n`) | The tracker before Notion. Every ticket in it, the `NL-n` ones included, has moved to Notion. No new tickets. See Transition. |
+| **Linear**, team `notion-linear` (`NL-n`) | The tracker before Notion, now a read-only archive: no agent writes to it. Every ticket in it, the `NL-n` ones included, has moved to Notion. See Transition. |
 
 ```
 docs/architecture.md   layout in Notion, lifecycle, the dispatch gate
@@ -33,7 +33,7 @@ control-room/          the owner's Control room, a Notion custom block (spike); 
 
 ## Rules
 
-- **Notion pages have a parent, always.** A page created without one lands at the top level of the owner's private section. Tickets go in the Tickets data source; project docs go under the project's row; nothing else is created. Two exceptions: the Control room page under the Engineering page ([D22](docs/decisions.md#d22-the-control-room-page-is-the-one-page-created-without-a-parent)), and the project rows that the migration run may create in the Projects data source (Workflow rules).
+- **Notion pages have a parent, always.** A page created without one lands at the top level of the owner's private section. Tickets go in the Tickets data source; project docs go under the project's row; nothing else is created. One exception: the Control room page under the Engineering page ([D22](docs/decisions.md#d22-the-control-room-page-is-the-one-page-created-without-a-parent)).
 - **The Workpad is the only scratch space in Notion.** Plans, progress, evidence and handoff notes go in the ticket's Workpad section. Never create a page per plan, diff or run.
 - **This repository is public.** No Notion page, data source or view IDs, no personal page names, no email addresses, no tokens in any committed file. IDs live in `config/notion.local.json`. The one exception is the comment that Notion's own GitHub connection posts by itself on a linked pull request, with a link that holds the ticket's page ID and title ([D25](docs/decisions.md#d25-the-link-that-notion-comments-on-a-pull-request-is-accepted)); what a person or an agent writes still holds no Notion ID.
 - **The gate belongs to the owner.** Never tick `Authorized`, never set `Runner` or `Route`, never assign a ticket to a person.
@@ -53,9 +53,7 @@ There is no app here. A change is done when:
 - One ticket, one branch, one PR. The branch contains the lowercase ticket id (`eng-12-short-title`), the PR title starts with it (`ENG-12: ...`), and the body ends `Closes ENG-12`.
 - Never push to `main`, never move a ticket to Done or Ready for Agent. The owner authorizes.
 - Never merge, with one exception: the session the owner is talking to may merge a pull request that the owner names there, under the conditions in `docs/workflow.md`, Merging for the owner. Workers, the dispatcher, reviewers, CI jobs and scheduled runs never merge.
-- On Done, one exception: the dispatcher (`/dispatch`) sets Done on a ticket whose `Writer` is empty, once GitHub shows its pull request as merged. No other agent sets Done, apart from the migration run, as follows.
-- On the status of a new row, one exception: the migration run in `docs/migration-plan.md` may create a row in Tickets with the status that its dry-run record gives it, Done, Canceled and Duplicate included. That is the status which the plan's [status table](docs/migration-plan.md#statuses) maps the ticket's Linear status to, and it is never Ready for Agent. This exception and the next one cover nothing else that agents are barred from, and no other agent or run.
-- On project rows, one exception: the migration run in `docs/migration-plan.md` may create the rows in Projects that its dry-run record marks as new, once the owner has approved that record, with the `Name` and `Repo` that the record gives and no other value. In the body of those rows and of the existing project row, it may write the one "From Linear" section that the record holds for the row. It changes no other property and no other text of a project row, adds no property or option, and creates no page outside Tickets and Projects.
+- On Done, one exception: the dispatcher (`/dispatch`) sets Done on a ticket whose `Writer` is empty, once GitHub shows its pull request as merged. No other agent sets Done.
 - On In Progress: the dispatcher also sets it, once, on a ticket whose pull request was opened outside the queue, while `Writer` is empty. Which tickets: `docs/playbooks/tracker.md`, A pull request opened outside the queue.
 - In Review means finished, not approved. The dispatcher also sets it when all that is left is paths for the owner to inspect, including code with no risk class (`risk-unclassified:`). For any other open reason it does not. The same rule applies to a ticket that is not authorized, if its `Runner` is empty or Claude.
 - Stay inside the ticket's scope. Discovered work becomes a follow-up ticket in Backlog.
@@ -85,6 +83,6 @@ Every Linear ticket, closed ones included, moved to Notion on 2026-12-30 (UTC) (
 
 A moved ticket is a row in Tickets with an `ENG-n` id, and keeps its old id in `Linear ID`. To find `NL-12`, query the Tickets data source in rows mode with a filter on `Linear ID` (`propertyType: "text"`, `string_is`, `NL-12`). It goes through the gate like any other ticket, and the move authorized none.
 
-File no new `NL-n` ticket. Outside that migration, do not copy tickets between the two trackers.
+Linear is a read-only archive for now ([D27](docs/decisions.md#d27-linear-stays-as-a-read-only-archive-and-the-migration-runs-exceptions-end)). No agent writes to it, so file no new `NL-n` ticket. Do not copy tickets between the two trackers.
 
 Symphony has not run against Notion ([profile and status](docs/symphony-notion-adapter.md)), so it still reads Linear.

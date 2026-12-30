@@ -15,7 +15,7 @@ Recreating my Linear workflow in Notion, so Notion becomes the ticket tracker an
 | GitHub pull request linking in Notion and merge-to-Done | The GitHub pull requests property is connected on the Tickets database and links a pull request to its ticket. Merge-to-Done is confirmed: the property set ENG-4 to Done two seconds after its pull request was merged. What it does when a pull request is closed without a merge has not been seen |
 | Migration of every Linear ticket, closed ones included | Decided ([D23](docs/decisions.md#d23-every-linear-ticket-moves-to-notion-closed-ones-included)) and run on 2026-12-30: all 459 tickets are in Notion. The script's closing check failed on a fault of its own, and the owner accepted the move on separate checks ([result](docs/migration-plan.md#result-of-the-run)). The owner then revoked the token, and the script confirmed that Notion refuses it |
 
-The pilot passed on 2026-12-29 ([D20](docs/decisions.md#d20-the-notion-pilot-passed)), so Notion is the tracker for this project's new work. Every Linear ticket, open or closed, moved to Notion on 2026-12-30 (UTC) and keeps its old id in `Linear ID`. Symphony has not run against Notion yet, so it still reads Linear.
+The pilot passed on 2026-12-29 ([D20](docs/decisions.md#d20-the-notion-pilot-passed)), so Notion is the tracker for this project's new work. Every Linear ticket, open or closed, moved to Notion on 2026-12-30 (UTC) and keeps its old id in `Linear ID`. Linear stays as a read-only archive for now, and no agent writes to it ([D27](docs/decisions.md#d27-linear-stays-as-a-read-only-archive-and-the-migration-runs-exceptions-end)). Symphony has not run against Notion yet, so it still reads Linear.
 
 ## Docs
 
