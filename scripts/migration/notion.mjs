@@ -225,7 +225,8 @@ function equalValue(name, want, have) {
 // --- rows ----------------------------------------------------------------
 
 const findRows = (client, config, linearId) => client.list('POST', `/v1/data_sources/${config.tickets}/query`, {
-  // A row somebody archived still counts, or a restart would make it twice.
+  // A row somebody archived still counts, or a restart would make it twice. A
+  // row in the trash is left out, by Notion's documentation.
   archive_status: 'all',
   filter: { property: 'Linear ID', rich_text: linearId ? { equals: linearId } : { is_not_empty: true } },
 });
@@ -263,6 +264,8 @@ async function checkRow(client, config, ticket, id) {
 
 /**
  * Creates each row, reads it back and compares it before the next (F24).
+ * A row in the trash stops the run. The trial makes a new one instead, because
+ * the rows of a trial that was undone are there.
  * journal: { rows: { <Linear id>: <page id> }, pending, save() }
  */
 export async function createRows(client, config, record, journal, { say = () => {} } = {}) {
@@ -270,14 +273,22 @@ export async function createRows(client, config, record, journal, { say = () => 
   // Every value is checked against the database before the first row is made.
   const values = record.tickets.map((ticket) => toNotion(ticket.properties, schema));
   const result = { created: 0, found: 0, formatting: [], extra: [] };
+  const counts = (row) => record.kind !== 'trial' || !row.in_trash;
+  const find = async (linearId) => {
+    const rows = (await findRows(client, config, linearId)).filter(counts);
+    const made = journal.rows[linearId];
+    if (rows.length || !made) return rows;
+    // A query can lag behind, and does not show the trash.
+    return [await client.request('GET', `/v1/pages/${made}`)].filter(counts);
+  };
   for (const [index, ticket] of record.tickets.entries()) {
     const { linearId } = ticket;
     try {
-      let rows = await findRows(client, config, linearId);
+      let rows = await find(linearId);
       // A create with no answer may have worked, and a query can lag behind.
       for (let look = 0; !rows.length && journal.pending === linearId && look < 3; look++) {
         await client.wait(10_000);
-        rows = await findRows(client, config, linearId);
+        rows = await find(linearId);
       }
       if (rows.length > 1) throw new Stop(`${linearId}: ${rows.length} rows have this Linear ID. The run does not pick one.`);
       let id = rows[0]?.id;
@@ -294,7 +305,8 @@ export async function createRows(client, config, record, journal, { say = () => 
         result.created++;
       }
       journal.rows[linearId] = id;
-      journal.pending = null;
+      // Another ticket's create may still be without an answer.
+      if (journal.pending === linearId) journal.pending = null;
       journal.save();
       const { formatting, extra } = await checkRow(client, config, ticket, id);
       result.formatting.push(...formatting.map((difference) => ({ linearId, ...difference })));
@@ -343,6 +355,7 @@ export async function undoRows(client, config, record) {
   const others = [];
   for (const { id } of await findRows(client, config)) {
     const page = await client.request('GET', `/v1/pages/${id}`);
+    if (page.in_trash) continue;
     const linearId = await fromNotion(client, page, 'Linear ID');
     if (!sameId(page.parent?.data_source_id, config.tickets) || !linearId) continue;
     if (!ours.has(linearId)) others.push(linearId);

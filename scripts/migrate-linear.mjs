@@ -46,6 +46,16 @@ function save(path, value) {
   writeFileSync(path, text, { mode: 0o600 });
 }
 
+// The parser's own message quotes the text, and a file named by mistake can be
+// the token's.
+function parseJson(text, name) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Stop(`${name} is not JSON. None of its text is shown, because it could be another file than was meant.`);
+  }
+}
+
 function options() {
   // Arguments are never repeated in a message: one of them could be the token.
   const args = process.argv.slice(2);
@@ -85,7 +95,7 @@ function connect(given) {
 function readConfig(given) {
   const here = dirname(fileURLToPath(import.meta.url));
   const main = () => dirname(execFileSync('git', ['-C', here, 'rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim());
-  const config = JSON.parse(readFileSync(given.config ?? join(main(), 'config/notion.local.json'), 'utf8'));
+  const config = parseJson(readFileSync(given.config ?? join(main(), 'config/notion.local.json'), 'utf8'), 'The config file');
   return { tickets: config.tickets.data_source_id, projects: config.projects.data_source_id };
 }
 
@@ -96,7 +106,7 @@ function readRecord(given) {
   if (!existsSync(path)) throw new Stop('There is no record at that path.');
   const text = readFileSync(path, 'utf8');
   if (checksum(text) !== given.checksum) throw new Stop('The record is not the one whose checksum was given. Nothing was written.');
-  const record = JSON.parse(text);
+  const record = parseJson(text, 'The record');
   if (record.kind !== 'trial') {
     throw new Stop('This record is for the run, which has no command yet. It waits for the project rows (P3), for the rule on '
       + 'creating project rows and the "From Linear" section, and for the owner\'s approval of the dry run.');
@@ -107,7 +117,7 @@ function readRecord(given) {
 // Which row was made for which ticket, beside the record. A restart reads it.
 function openJournal(path) {
   const file = `${path}.rows.json`;
-  const journal = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { rows: {}, pending: null };
+  const journal = existsSync(file) ? parseJson(readFileSync(file, 'utf8'), 'The list of rows beside the record') : { rows: {}, pending: null };
   return { ...journal, file, save() { save(file, { rows: this.rows, pending: this.pending }); } };
 }
 
@@ -117,7 +127,7 @@ const COMMANDS = {
     const reason = whyNotKeep(path, { durable: true });
     if (reason) throw new Stop(`The record cannot be kept there: ${reason}.`);
     if (existsSync(path)) throw new Stop('There is a record at that path already. It is never written over.');
-    const record = buildRecord(JSON.parse(readFileSync(given.source, 'utf8')), given.date ?? new Date().toISOString().slice(0, 10));
+    const record = buildRecord(parseJson(readFileSync(given.source, 'utf8'), 'The source'), given.date ?? new Date().toISOString().slice(0, 10));
     save(path, record);
     const changes = record.tickets.reduce((sum, ticket) => sum + ticket.changes.length, 0);
     say(`${record.tickets.length} ticket(s) and ${record.projects.length} project section(s), for the ${record.kind}. ${changes} passage(s) of text changed by the rules.`);

@@ -43,13 +43,19 @@ const commandOf = (input) => {
   return Array.isArray(command) ? command.join(' ') : typeof command === 'string' ? command : null;
 };
 
-/** Whether a command that names the token file is one of the two allowed kinds. */
+/**
+ * Whether a command that names the token file is one of the two allowed kinds. A
+ * start of the script may name it as the token file only, not as another file.
+ */
 export function isAllowedCommand(command, name) {
   const text = command.replaceAll('\\\n', ' ');
   if (/`|\$\(|<|\bxargs\b|\beval\b/.test(text)) return false;
   return text.split(/&&|\|\||[;|&\n]/).filter((part) => part.includes(name)).every((part) => {
     const words = part.trim();
-    return /^node\s+(\S*\/)?scripts\/migrate-linear\.mjs\s/.test(words) || /^git\s+(-C\s+\S+\s+)?check-ignore\s/.test(words);
+    if (/^node\s+(\S*\/)?scripts\/migrate-linear\.mjs\s/.test(words)) {
+      return !words.replace(/\s--token-file(\s+|=)("[^"]*"|'[^']*'|\S+)/g, '').includes(name);
+    }
+    return /^git\s+(-C\s+\S+\s+)?check-ignore\s/.test(words);
   });
 }
 
