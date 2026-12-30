@@ -5,11 +5,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { compareTexts } from './compare.mjs';
 import {
-  GATE, OWN, RELATIONS, Stop, createRows, equalValue, findRows, fromNotion, readMarkdown, requireReach, sameId, setRelations, splitPage, steady, toNotion, writeSection,
+  GATE, OWN, RELATIONS, Stop, createRows, equalValue, findRows, fromNotion, readMarkdown, requireReach, sameId, setRelations, splitPage, steady, toNotion, withProperties, writeSection,
 } from './notion.mjs';
 
 const source = (client, id) => client.request('GET', `/v1/data_sources/${id}`);
-const queryRows = (client, id, filter) => client.list('POST', `/v1/data_sources/${id}/query`, { archive_status: 'all', ...(filter && { filter }) });
+const queryRows = (client, id, names, filter) => client.list('POST', withProperties(`/v1/data_sources/${id}/query`, names), { archive_status: 'all', ...(filter && { filter }) });
+
+// The property under which Notion's GitHub connection relates its pages to Tickets.
+const CONNECTION = 'GitHub Pull Requests';
 
 // --- what Projects holds, before and after -------------------------------
 
@@ -54,12 +57,13 @@ async function projectRow(client, config, page, schema) {
 /** Projects with its pages, both schemas, and the list of what the token reaches. */
 export async function takeSnapshot(client, config) {
   const titleOf = (item) => (item.title ?? Object.values(item.properties ?? {}).find(({ type }) => type === 'title')?.title ?? []).map((part) => part.plain_text).join('') || '(no title)';
-  const reached = (await client.list('POST', '/v1/search')).map((item) => ({ type: item.object, id: item.id, title: titleOf(item) }));
+  const reached = (await client.list('POST', '/v1/search')).map((item) => ({ type: item.object, id: item.id, source: item.parent?.data_source_id ?? null, title: titleOf(item) }));
   const [tickets, projects] = [await source(client, config.tickets), await source(client, config.projects)];
   const relation = Object.fromEntries(Object.entries(projects.properties).map(([name, property]) => [name, { type: property.type, relation: property.relation }]));
   const rows = [];
-  for (const page of await queryRows(client, config.projects)) if (!page.in_trash) rows.push(await projectRow(client, config, page, relation));
-  return { at: new Date().toISOString(), reached, schemas: { tickets: schemaOf(tickets), projects: schemaOf(projects) }, projects: rows };
+  for (const page of await queryRows(client, config.projects, Object.keys(projects.properties))) if (!page.in_trash) rows.push(await projectRow(client, config, page, relation));
+  const connection = tickets.properties[CONNECTION]?.relation?.data_source_id ?? null;
+  return { at: new Date().toISOString(), reached, connection, schemas: { tickets: schemaOf(tickets), projects: schemaOf(projects) }, projects: rows };
 }
 
 function schemaFaults(name, before, after) {
@@ -81,9 +85,10 @@ function schemaFaults(name, before, after) {
  * F31: two snapshots and the approved record. -> a line for each difference that
  * the record does not account for. Search is not a complete inventory, by
  * Notion's own words, so a page elsewhere can be missed: the token's own access
- * is the other half of that.
+ * is the other half of that. A new page of Notion's GitHub connection is no
+ * fault: its line goes to `connection`.
  */
-export function checkProjects(before, after, record, journal, config, { hide } = {}) {
+export function checkProjects(before, after, record, journal, config, { hide, connection = [] } = {}) {
   const faults = [...schemaFaults('Tickets', before.schemas.tickets, after.schemas.tickets), ...schemaFaults('Projects', before.schemas.projects, after.schemas.projects)];
   const planned = record.projects.map((project) => ({ ...project, id: project.page ?? journal.projects?.[project.team]?.page }));
   const same = (value, other) => JSON.stringify(value) === JSON.stringify(other);
@@ -120,15 +125,18 @@ export function checkProjects(before, after, record, journal, config, { hide } =
   }
 
   const known = [...Object.values(journal.rows), ...Object.values(journal.replaced ?? {}).flat(), ...planned.map(({ id }) => id), config.tickets, config.projects].filter(Boolean);
-  for (const { type, id, title } of after.reached) {
-    if (!find(before.reached, id) && !known.some((other) => sameId(other, id)) && !find(after.projects, id)) faults.push(`New, and not in the record: ${type} ${id} "${title}"`);
+  for (const { type, id, source: parent, title } of after.reached) {
+    if (find(before.reached, id) || known.some((other) => sameId(other, id)) || find(after.projects, id)) continue;
+    const line = `${type} ${id} "${title}"`;
+    if (type === 'page' && parent && after.connection && sameId(parent, after.connection)) connection.push(line);
+    else faults.push(`New, and not in the record: ${line}`);
   }
   return faults;
 }
 
 // --- project rows ----------------------------------------------------------
 
-const namesakes = async (client, config, name) => (await queryRows(client, config.projects, { property: 'Name', title: { equals: name } })).filter((row) => !row.in_trash);
+const namesakes = async (client, config, name) => (await queryRows(client, config.projects, ['Name'], { property: 'Name', title: { equals: name } })).filter((row) => !row.in_trash);
 const taken = (name) => new Stop(`A project row named "${name}" is there already, and the run has no note of making it. `
   + 'It may be the owner\'s, or one that a stopped run made. The run creates no second one: the owner looks at it, and renames it or moves it to the trash.');
 
@@ -231,7 +239,7 @@ export async function verifyRows(client, config, record, journal) {
   let rows = [];
   for (let look = 0; look < 4 && rows.length < record.tickets.length; look++) {
     if (look) await client.wait(10_000);
-    rows = (await findRows(client, config)).filter((row) => !row.in_trash);
+    rows = (await findRows(client, config, undefined, [...OWN, ...GATE, ...RELATIONS])).filter((row) => !row.in_trash);
   }
   const faults = [];
   const counts = { status: {}, projects: {} };
@@ -291,6 +299,7 @@ export async function runMigration(client, config, record, journal, { again = []
   const relations = await setRelations(client, ready, journal);
   const { faults, counts } = await verifyRows(client, config, ready, journal);
   const before = JSON.parse(readFileSync(files.before, 'utf8'));
-  const projectFaults = checkProjects(before, await takeSnapshot(client, config), record, journal, config, client);
-  return { ...rows, relations, projects: made, counts, faults: [...faults, ...projectFaults] };
+  const connection = [];
+  const projectFaults = checkProjects(before, await takeSnapshot(client, config), record, journal, config, { hide: client.hide, connection });
+  return { ...rows, relations, projects: made, counts, connection, faults: [...faults, ...projectFaults] };
 }

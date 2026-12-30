@@ -65,7 +65,7 @@ async function builtRecord(space) {
 }
 
 const steps = (server, from = 0) => server.calls.slice(from).map(({ method, path }) => {
-  if (path.endsWith('/query')) return 'look';
+  if (/\/query(\?|$)/.test(path)) return 'look';
   if (method === 'POST' && path === '/v1/pages') return 'create';
   if (method === 'PATCH') return 'change';
   return path.includes('/markdown') ? 'read body' : path.startsWith('/v1/pages/') ? 'read row' : 'other';

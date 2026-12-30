@@ -21,6 +21,10 @@ export class Stop extends Error {}
 export const bare = (id) => String(id).replaceAll('-', '').toLowerCase();
 export const sameId = (a, b) => bare(a) === bare(b);
 
+// From API version 2026-12-01, a query gives only the title of each page unless
+// the address names more properties.
+export const withProperties = (path, names) => `${path}?${names.map((name) => `filter_properties=${encodeURIComponent(name)}`).join('&')}`;
+
 // --- token and requests ------------------------------------------------
 
 /** The only way in for the token: the path of a regular, private, ignored file. */
@@ -215,7 +219,8 @@ export async function fromNotion(client, page, name) {
     case 'date': return value?.start ?? null;
     case 'relation': {
       const items = property.has_more
-        ? (await client.list('GET', `/v1/pages/${page.id}/properties/${encodeURIComponent(property.id)}`)).map((item) => item.relation)
+        // Notion gives the id URL-encoded, so it goes into the address as it is.
+        ? (await client.list('GET', `/v1/pages/${page.id}/properties/${property.id}`)).map((item) => item.relation)
         : value;
       return items.length ? items.map((item) => bare(item.id)).sort() : null;
     }
@@ -234,7 +239,8 @@ export function equalValue(name, want, have) {
 
 // --- rows ----------------------------------------------------------------
 
-export const findRows = (client, config, linearId) => client.list('POST', `/v1/data_sources/${config.tickets}/query`, {
+/** `names` are the properties the caller reads from the rows. */
+export const findRows = (client, config, linearId, names = ['Linear ID']) => client.list('POST', withProperties(`/v1/data_sources/${config.tickets}/query`, names), {
   // A row somebody archived still counts, or a restart would make it twice. A
   // row in the trash is left out, by Notion's documentation.
   archive_status: 'all',
