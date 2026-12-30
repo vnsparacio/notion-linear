@@ -67,5 +67,5 @@ One step, F58 to F63 with F24, F30 and F55 as changed, in the pull request of th
 - **Write boundaries**: `control-room/` only, besides this spec.
 - **How to reverse it**: revert and deploy. The choice kept in the browser is read by both versions.
 - **After the merge**: the owner deploys, then looks at F62 and F63 in Notion and on a phone. No column to map and no access to approve.
-- **Risk**: Notion's frame was not tried before the merge. If a press outside the block does not take the focus from the frame, the list stays open until `Esc`, the button or a press inside the block.
+- **Risk**: tried in the frame of the local dev shell, not in Notion's own, before the merge. If there a press outside the block does not take the focus from the frame, the list stays open until `Esc`, the button or a press inside the block.
 - **Validation commands**: as above.

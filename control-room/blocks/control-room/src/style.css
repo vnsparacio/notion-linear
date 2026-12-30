@@ -605,7 +605,7 @@ h3.authorize {
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: 100%;
+  max-width: min(280px, 100%);
   padding: 4px 9px;
   background: var(--bg-base);
   border: 1px solid var(--border-strong);
@@ -633,9 +633,7 @@ h3.authorize {
   left: 0;
   display: flex;
   flex-direction: column;
-  width: max-content;
-  min-width: 200px;
-  max-width: min(360px, 100cqw - 88px); /* what is right of the legend */
+  width: min(280px, 100cqw - 88px); /* at most what is right of the legend, and the same while filtering */
   max-height: 320px;
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
@@ -703,6 +701,9 @@ h3.authorize {
   .project-list > input,
   .project-entries label {
     min-height: 44px;
+  }
+  .project-list > input {
+    font-size: 16px; /* below this, iOS zooms the page in on focus */
   }
 }
 @container (max-width: 560px) {
