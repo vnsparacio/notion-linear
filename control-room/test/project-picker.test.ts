@@ -1,4 +1,4 @@
-// The project picker on screen (specs/ENG-18, F24 to F35): the whole block below
+// The project picker on screen (specs/ENG-18, F24 to F35 and F54 to F57): the whole block below
 // the data loading, mounted on Fixture P. Its rules alone are in
 // projects.test.ts. Every write goes to a fake page: no test touches Notion.
 import assert from "node:assert/strict"
@@ -114,12 +114,24 @@ async function open(first: Over = {}) {
     assert.ok(found.length <= 1, `${found.length} selects labelled ${label}`)
     return found[0] && find(found[0], (n) => n.nodeName === "SELECT")[0]
   }
-  const picker = () => labelled("Project")
-  const entries = () => picker()?.options.map((o) => o.textContent)
-  const chosen = () => {
-    const { value } = props(picker())
-    return picker().options.find((o) => props(o).value === value)?.textContent
+  /** The picker's fieldset, by its legend. */
+  const picker = () =>
+    find(root, (n) => n.nodeName === "FIELDSET" && find(n, (c) => c.nodeName === "LEGEND")[0]?.textContent === "Project")[0]
+  const choices = () => (picker() ? find(picker(), (n) => n.nodeName === "LABEL") : [])
+  const entries = () => (picker() ? choices().map((l) => l.textContent) : undefined)
+  const boxOf = (label: string) => {
+    const found = choices().find((l) => l.textContent === label)
+    assert.ok(found, `no entry ${label}`)
+    return find(found, (n) => n.nodeName === "INPUT")[0]
   }
+  /** The ticked entries, as one line. */
+  const chosen = () =>
+    choices()
+      .map((l) => l.textContent)
+      .filter((label) => props(boxOf(label)).checked)
+      .join(", ")
+  /** Ticks or unticks one entry. */
+  const flip = (label: string) => act(async () => props(boxOf(label)).onChange!({}))
   const select = async (node: Node, label: string) => {
     const option = node.options.find((o) => o.textContent === label)
     assert.ok(option, `no entry ${label}`)
@@ -203,7 +215,12 @@ async function open(first: Over = {}) {
     /** The tickets a tab names as rows or cards. */
     listed: (name: Tab) =>
       find(panel(name), (n) => n.attributes.class === "key").map((n) => n.textContent).sort(),
-    choose: (label: string) => select(picker(), label),
+    flip,
+    /** Leaves one entry ticked alone. */
+    choose: async (label: string) => {
+      await flip("All projects")
+      if (label !== "All projects") await flip(label)
+    },
     toTab: async (name: Tab) => {
       await click(button(new RegExp(`^${name}$`)), name)
       await draw()
@@ -502,6 +519,94 @@ test("F35: storage that throws leaves All projects, no error, and a picker that 
   assert.equal(block.chosen(), "All projects")
   await block.choose("Alpha")
   assert.deepEqual(block.listed("Tickets"), ["ENG-101", "ENG-103"])
+})
+
+// Several projects at once (the ENG-95 amendment, F54 to F57).
+
+test("F54: Alpha and Beta together, on all three tabs", async () => {
+  const block = await mount()
+  await block.flip("Beta")
+  await block.flip("Alpha")
+  assert.equal(block.chosen(), "Alpha, Beta")
+  const both = EVERY.filter((key) => key !== "ENG-106")
+  assert.deepEqual(block.listed("Tickets"), both)
+  assert.deepEqual(block.listed("Waves"), both)
+  assert.deepEqual(block.now.rows(), ["ENG-105", "ENG-104", "ENG-101", "ENG-102", "ENG-103"])
+  await block.flip("Beta")
+  await block.flip("No project")
+  assert.deepEqual(block.listed("Tickets"), ["ENG-101", "ENG-103", "ENG-106"])
+  assert.deepEqual(block.writes, [])
+})
+
+test("F55: All projects is ticked when nothing else is, and clears the rest", async () => {
+  const block = await mount()
+  assert.equal(block.chosen(), "All projects")
+  // Unticking it leaves it ticked: there is nothing else to show.
+  await block.flip("All projects")
+  assert.equal(block.chosen(), "All projects")
+  await block.flip("Alpha")
+  await block.flip("Beta")
+  await block.flip("All projects")
+  assert.equal(block.chosen(), "All projects")
+  assert.deepEqual(block.listed("Tickets"), EVERY)
+  await block.flip("Alpha")
+  await block.flip("Alpha")
+  assert.equal(block.chosen(), "All projects")
+})
+
+test("F55: unticking one of two projects unticks its tickets, and no other", async () => {
+  const block = await mount()
+  await block.toTab("Tickets")
+  await block.flip("Alpha")
+  await block.flip("Beta")
+  await block.tick("ENG-101")
+  await block.tick("ENG-102")
+  await block.flip("Beta")
+  assert.deepEqual(block.ticked(), ["ENG-101"])
+  await block.flip("Beta")
+  assert.deepEqual(block.ticked(), ["ENG-101"])
+})
+
+test("F56: two projects are chosen again after a reload, and so is one the old picker kept", async () => {
+  const storage = browser()
+  setStorage(storage)
+  const before = await mount()
+  await before.flip("Alpha")
+  await before.flip("No project")
+  await before.close()
+  const after = await mount()
+  assert.equal(after.chosen(), "Alpha, No project")
+  await after.close()
+  setStorage(browser(new Map([["control-room.project", "beta"]])))
+  assert.equal((await mount()).chosen(), "Beta")
+})
+
+test("F56: a remembered project comes back when it is offered, until the owner changes the choice", async () => {
+  const kept = () => browser(new Map([["control-room.project", '["alpha","beta"]']]))
+  const alphaOnly = fixtureP().filter((t) => t.project === "alpha")
+  setStorage(kept())
+  const waits = await mount({ tickets: alphaOnly })
+  assert.equal(waits.chosen(), "Alpha")
+  await waits.update({ tickets: fixtureP() })
+  assert.equal(waits.chosen(), "Alpha, Beta")
+  await waits.close()
+
+  // What is kept after a change is what is ticked on screen.
+  setStorage(kept())
+  const changed = await mount({ tickets: [...alphaOnly, ticket(106)] })
+  await changed.flip("No project")
+  await changed.update({ tickets: fixtureP() })
+  assert.equal(changed.chosen(), "Alpha, No project")
+})
+
+test("F57: the line on Now speaks of these projects when several are chosen", async () => {
+  const block = await mount()
+  await block.flip("Alpha")
+  assert.match(block.text("Now"), /4 more need you outside this project\./)
+  await block.flip("Beta")
+  assert.match(block.text("Now"), /1 more needs you outside these projects\./)
+  await block.flip("No project")
+  assert.doesNotMatch(block.text("Now"), /outside th/)
 })
 
 // Now follows the picker too (specs/ENG-15, F51 to F53).
