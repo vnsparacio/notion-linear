@@ -191,7 +191,7 @@ The run writes the list beside the record, by `Linear ID`, with the Linear statu
 
 **A script does it**, with a Notion token that the owner creates for this work and revokes afterwards. Text is copied by code and compared by code; an agent would have to retype 1.74 million characters. This has not been tried yet: the [trial](#the-trial) proves it before anything else is written.
 
-The script is `scripts/migrate-linear.mjs`; its header lists the commands. It writes bodies with Notion's Markdown endpoints. It has no command for the run, only for the trial: creating project rows and writing the "From Linear" section wait for a rule that allows them, and the run waits for the owner. The functions for the section and its removal exist and are tested on saved pages.
+The script is `scripts/migrate-linear.mjs`; its header lists the commands. It writes bodies with Notion's Markdown endpoints. It has no command for the run yet, only for the trial: creating project rows, writing the "From Linear" section and the command for the run are added in step 3, and the run waits for the owner's approval of the dry run. The functions for the section and its removal exist and are tested on saved pages.
 
 ### The record
 
@@ -227,7 +227,7 @@ It comes before the dry run. The script creates throwaway rows the way the run w
 
 It also proves a stopped and restarted run (F14), the record read from another worktree (F25) and undo (F19). What Notion returns for each case is recorded here afterwards. The rows are created in Backlog, because the exception for other statuses is the run's only. They are never authorized, and end in the trash.
 
-**Result:** not run yet. The script is built and tested against a stand-in with invented data, `scripts/test/fixtures/notion-migration/trial-source.json`. The trial itself waits for the two properties and the token. The fixture has every case above except the longest ticket.
+**Result:** not run yet. The script is built and tested against a stand-in with invented data, `scripts/test/fixtures/notion-migration/trial-source.json`. The trial itself waits for the token. The fixture has every case above except the longest ticket.
 
 ## Dry run
 
