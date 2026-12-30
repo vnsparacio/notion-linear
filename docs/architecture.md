@@ -35,7 +35,7 @@ Known gap: ticket pages still appear in Notion search and Recents.
 
 ## Rules for agents
 
-1. Write only to rows in Tickets, the body of your own ticket, or pages under your project's row.
+1. Write only to rows in Tickets, the body of your own ticket, or pages under your project's row. The migration run has an exception in `AGENTS.md`, Workflow rules, for the project rows and the "From Linear" sections in its approved record.
 2. Never create a page without a parent. A parentless page lands at the top level of the owner's private section.
 3. Plans, progress and evidence go in the ticket's Workpad section, never in a new page.
 4. Never set `Authorized`. Never move a ticket to Done, apart from the dispatcher's one exception in `AGENTS.md`, Workflow rules. The migration run has an exception there too, for the status that it creates a row with. Never merge, apart from the one exception in [workflow.md](workflow.md#merging-for-the-owner).
