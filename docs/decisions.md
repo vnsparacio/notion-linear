@@ -189,7 +189,7 @@ What would change it: `customblocks make`, or another way to deploy the block, t
 
 ### D23. Every Linear ticket moves to Notion, closed ones included
 
-Decided by the owner on 2026-12-29, in a session, and recorded in the spec [ENG-57](../specs/ENG-57/spec.md#decisions), which holds the options and what each costs. The rules that follow from it are in the [migration plan](migration-plan.md). Nothing has been moved.
+Decided by the owner on 2026-12-29, in a session, and recorded in the spec [ENG-57](../specs/ENG-57/spec.md#decisions), which holds the options and what each costs. The rules that follow from it are in the [migration plan](migration-plan.md). Nothing has been moved, as of 2026-12-29 (UTC).
 
 Added 2026-12-30 (UTC): every ticket has since moved, all 459 of them, and the owner accepted the move ([result](migration-plan.md#result-of-the-run)). The one exception made during the run is [D26](#d26-one-exception-to-do-not-widen-the-rule-during-a-run-for-pull-request-110).
 
