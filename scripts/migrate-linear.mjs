@@ -242,6 +242,7 @@ const COMMANDS = {
     say(`${result.formatting.length} formatting difference(s), listed in ${path}.formatting.json`);
     for (const { linearId, properties } of result.extra) say(`${linearId}: not set by the script, but filled: ${properties.join(', ')}`);
     for (const [name, counts] of Object.entries(result.counts)) say(`Rows by ${name}: ${Object.entries(counts).map(([value, count]) => `${value} ${count}`).join(', ')}`);
+    if (result.connection.length) say(`Added by Notion's GitHub connection during the run, which is no fault:\n${result.connection.map((line) => `  ${line}`).join('\n')}`);
     if (result.faults.length) throw new Stop(`The check after the run failed:\n${result.faults.map((fault) => `  ${fault}`).join('\n')}`);
     say('Every row agrees with the record. Projects and what the token reaches are as the record says.');
     say(`The re-authorization list and the list of files are in ${path}.report.md`);
