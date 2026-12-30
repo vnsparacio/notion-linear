@@ -24,8 +24,8 @@ Unique ID prefix: `ENG`. Default status for a new row: Triage.
 | Spec | URL | Link to the approved spec |
 | Spec revision | Text | The approved spec commit, plus requirement ids |
 | Linear ID | Text | The Linear identifier of a migrated ticket, open or closed, such as `ABC-12`. Empty on a native ticket. Nothing is migrated yet: see the Transition in [AGENTS.md](../AGENTS.md#transition) |
-| Linear created | Date | **Not in Notion yet:** the owner adds it before the [trial](migration-plan.md#the-trial). When the ticket was created in Linear; `Created` shows the day of the migration instead. Empty on a native ticket |
-| Linear closed | Date | **Not in Notion yet,** as above. When the ticket was completed, canceled or marked a duplicate in Linear. Empty on an open or native ticket |
+| Linear created | Date | When the ticket was created in Linear; `Created` shows the day of the migration instead. Empty on a native ticket |
+| Linear closed | Date | When the ticket was completed, canceled or marked a duplicate in Linear. Empty on an open or native ticket |
 
 ### Dispatch gate
 
