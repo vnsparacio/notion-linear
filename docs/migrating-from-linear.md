@@ -15,7 +15,7 @@ The script was used for one real move, of 459 tickets, on 2026-12-30. [What that
 | Milestones | Text only |
 | Comments | Text in the ticket, with date and author. Not Notion comments, so nobody is notified |
 | Status changes | Text in the ticket |
-| Files and pictures stored in Linear | **Not copied.** The ticket keeps a link to Linear. The link may stop working if you close the Linear workspace. Download what you need first |
+| Files and pictures stored in Linear | **Not copied.** The ticket keeps a link to Linear. The link may stop working if you close the Linear workspace. Download what you need first, to a folder outside the clone |
 | Trashed tickets | Not read |
 | Estimate, due date, cycle, documents, initiatives, customer requests, releases and other fields | Not moved. If one is in use, the dry run stops until you agree, in the config, to drop it |
 | Relations other than blocks, related, duplicate and parent | No rule. Change or remove them in Linear |
@@ -38,6 +38,7 @@ Check these before you set anything up.
 - **Undo is safe only until you authorize or start work on a migrated ticket.** It refuses if a row has `Authorized` ticked. Edits you made to migrated rows go to the trash with them.
 - **Ticket numbers are used up.** Notion gives each new row the next unique ID, and a trashed row keeps its number. A trial uses some numbers too.
 - **Trashed pages are deleted for good after a while** ([Notion's help](https://www.notion.com/help/duplicate-delete-and-restore-content)).
+- **Deleting the record ends undo.** `undo` and a restart both need the record file in `.scratch/`, which [step 15](#15-revoke-the-token-and-clean-up) deletes.
 - **A revoked token is gone.** That is what you want. Make a new one if you start again.
 - **Closing the Linear workspace** can break the file links, and removes your way back.
 
@@ -52,9 +53,9 @@ Check these before you set anything up.
 
 ## 1. Get the repository
 
-1. Run `git clone https://github.com/vnsparacio/notion-linear`. Do not download a ZIP: the script uses git to protect your private files.
+1. Run `git clone https://github.com/vnsparacio/notion-linear`. Do not download a ZIP: outside a git clone the script cannot check that your private files are ignored by git, and it cannot find your config without `--config`.
 2. Open a terminal in the folder it made. Run every command from there.
-3. Make the private folder: `mkdir -p .scratch`. Git ignores it. Everything private goes there.
+3. Make the private folder: `mkdir -p .scratch`. Git ignores it. The private files of this guide go there, and step 15 deletes the folder. Keep nothing else in it, and no downloads.
 
 Do not update the repository between the dry run and the run. A change to the code that builds the record cancels your approval.
 
@@ -115,7 +116,7 @@ The token lets the script write to Notion. Give it those two databases and nothi
 6. Paste it into a new file, `.scratch/notion-token`, with a text editor. The file holds the token and nothing else.
 7. Run `chmod 600 .scratch/notion-token`.
 
-Never type the token on a command line, put it in an environment variable, or paste it into a chat with an agent. The script stops if it finds a token in an argument or in the environment, or a variable such as `NOTION_TOKEN`.
+Never type the token on a command line, put it in an environment variable, or paste it into a chat with an agent. Never let an agent open the file (see [step 8](#8-read-linear)). The script stops if it finds a token in an argument or in the environment, or a variable such as `NOTION_TOKEN`.
 
 ## 4. Write your config
 
@@ -216,7 +217,7 @@ The tool names and arguments below are those of the connector that the first mov
    node scripts/migrate-linear.mjs fields
    ```
 
-2. Call `ListTeams` to get every team, sub-teams included, with its id and key. Write down how many tickets each team has in Linear's own app.
+2. Call `ListTeams` to get every team, sub-teams included, with its id and key. Keep the list for step 9. **Do not save this answer in `.scratch/pages/`**: `source` stops on a `.json` file there that is not a page of tickets or of projects.
 3. For each team, call `ListIssues` with:
    - `view`: `{"type": "Team", "teamId": "<team id>", "facet": "all", "includeSubTeams": false}`
    - `archiveMode`: `all`
@@ -224,9 +225,13 @@ The tool names and arguments below are those of the connector that the first mov
    - `orderBy`: `createdAt`, `orderDirection`: `ASC`
    - `select`: the `issues` object that `fields` printed
 4. Call `ListProjects` with `view` `{"type": "All"}`, `limit` 50, `archiveMode` `all`, and `select` set to the `projects` object.
-5. Save each answer, whole, as its own `.json` file in `.scratch/pages/`. The file names do not matter. Put nothing else in that folder.
+5. Save each answer of `ListIssues` and `ListProjects`, whole, as its own `.json` file in `.scratch/pages/`. The file names do not matter. Put nothing else in that folder.
 
-If an agent does this, tell it: "Save each raw result to a file. Do not retype, shorten or reformat any of it."
+**Keep the agent away from your token.** The token file from step 3 is already on your computer. An agent that opens it can write to your two databases, and what it reads stays in its session records and goes to the provider of its model. So start the agent in an empty folder outside the clone, and give it these instructions, with the full path of your clone in place of `<clone>`:
+
+> Save each raw result of `ListIssues` and `ListProjects` as its own `.json` file in `<clone>/.scratch/pages/`. Do not retype, shorten or reformat any of it. Never open, read, copy, search or print the file `<clone>/.scratch/notion-token`, and do not open or search anything else in `<clone>`.
+
+Give the same instructions every time an agent reads Linear again (steps 11 and 12). This is an instruction, not a lock. If the agent opened the file all the same, treat the token as seen: revoke it at once ([step 15](#15-revoke-the-token-and-clean-up)), and make a new one in step 3.
 
 Read every team you want to keep, and list each one in `teams`. A sub-team is a team of its own here. **A team you did not read is left behind without a word**, unless a relation points into it. Then the dry run stops.
 
@@ -242,7 +247,21 @@ The dry run writes nothing to Notion and needs no token.
 
    It stops if a page, a field or part of a list is missing. Fix the read, not the file. If a list or a long text was cut, ask for that page again with a higher `limit` on that field: for example, add `"limit": 250` next to `"select"` under `comments` in the printed object.
 
-   It prints the number of tickets for each team. **Compare them with Linear's own counts.** Nothing later in this guide can find a ticket that was never read. Archived tickets are included and trashed ones are not.
+   It prints the number of tickets for each team. Archived tickets are included and trashed ones are not.
+
+   **Now check that nothing is missing.** Nothing later in this guide can find a ticket that was never read. `source` stops if a page is missing between two others, if the last page of a team still says `hasMore`, or if a list inside a ticket was cut. It cannot see a team that you did not read, or tickets that your request left out, for example with another `facet` or without `archiveMode`. So:
+
+   1. Compare the printed teams with the `ListTeams` answer. A team that is not printed was not read, or has no tickets. Check which in Linear.
+   2. List the highest ticket number you read for each team:
+
+      ```bash
+      node -e 'const t={};for(const {identifier} of require("./.scratch/source.json").tickets){const [k,n]=identifier.split("-");t[k]??={tickets:0,highest:0};t[k].tickets++;t[k].highest=Math.max(t[k].highest,+n)}console.log(t)'
+      ```
+
+      In Linear, open each team's issues, set the ordering to **Last created** ([display options](https://linear.app/docs/display-options)), and include completed and canceled ones. The number of the newest ticket must not be higher than the highest one you read.
+   3. If your Linear plan has [Insights](https://linear.app/docs/insights) (Business and Enterprise), compare counts too. On the team's issues, press `Cmd/Ctrl` + `Shift` + `I`, turn on **Show archived issues**, and read the **Issue count**. Linear's page does not say whether sub-teams are counted in it.
+
+   Neither check proves that all is there. The highest number says nothing about a hole below it, and it is normally more than the number of tickets, for instance after tickets were trashed or moved. A count does not say which ticket is missing. Without Insights, you have no total from Linear to compare with: spot-check old tickets that you know, in the list of the report (step 9.3).
 
 2. Build the record:
 
@@ -288,7 +307,7 @@ Type the first 8 characters of the checksum when it asks. The approval is for th
 ## 11. Run the move
 
 1. Stop any tool that edits Linear or the two Notion databases. Tell your team not to.
-2. Check that Linear has not changed since you read it. Read it again, as in step 8, into a new folder such as `.scratch/pages-again`:
+2. Check that Linear has not changed since you read it. Read it again, as in step 8, with the same instructions to an agent, into a new empty folder such as `.scratch/pages-again`:
 
    ```bash
    node scripts/migrate-linear.mjs unchanged --pages .scratch/pages-again --record .scratch/record.json --checksum <checksum>
@@ -308,12 +327,12 @@ Do not delete or move the files beside the record (`.rows.json`, `.before.json`,
 
 ## 12. Check the result
 
-1. The last lines must say that every row agrees with the record. Read the counts above them, and compare with the report.
+1. Near the end, the run must print `Every row agrees with the record.` Read the counts above that line, and compare them with the report.
 2. In Notion, count the rows where `Linear ID` is not empty. It must equal the report's total.
 3. Open some tickets yourself. Take the longest one, one with a table and one with many comments, and compare with Linear.
 4. Read `.scratch/record.json.formatting.json`. It lists places where only the formatting differs.
-5. Read Linear once more into another new folder, and run `unchanged` again. If something changed during the run, make the same change to that row in Notion by hand.
-6. Go through the report's list of files stored in Linear, and download what you need. The script has no bulk download. The list of tickets queued in Linear matters only if you run agents: the run authorizes none.
+5. Read Linear once more into another new folder, as in step 8, and run `unchanged` again. If something changed during the run, make the same change to that row in Notion by hand.
+6. Go through the report's list of files stored in Linear, and download what you need to a folder outside the clone, such as `~/linear-files/`. **Not into `.scratch/`**, which step 15 deletes. The script has no bulk download. The list of tickets queued in Linear matters only if you run agents: the run authorizes none.
 
 ## 13. When a run stops
 
@@ -347,7 +366,7 @@ It moves the rows of this record to the trash, and tells you what to remove by h
 
 ## 15. Revoke the token and clean up
 
-Do this when you have checked the result and need no restart and no undo. **If the token may have been seen, do it at once.** A new connection with the same access can later run or undo with the same record.
+Do this when you have checked the result and need no restart and no undo. **If the token may have been seen, do it at once.** A new connection with the same access can later run or undo with the same record, as long as you have not deleted that record.
 
 1. If agents worked near the token, search their saved sessions for it. Give the folders where your tools keep them:
 
@@ -363,7 +382,7 @@ Do this when you have checked the result and need no restart and no undo. **If t
    ```
 
 4. Delete `.scratch/notion-token`.
-5. Delete `.scratch/`. The pages, the source, the record and the report hold the full text of your tickets.
+5. Last, delete `.scratch/`. The pages, the source, the record and the report hold the full text of your tickets. **Once it is deleted, you cannot undo or restart the move**, because the record is gone. Before you delete it, look through it and move out any file of your own, such as a download.
 
 ## What the first real run showed
 
