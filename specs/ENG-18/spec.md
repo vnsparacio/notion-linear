@@ -133,7 +133,7 @@ All are **decided**. The owner answered each one in the session on 2026-12-29.
 | Disputed case | Options and what each costs | Recommendation | Decision | Decided by | Blocks |
 | --- | --- | --- | --- | --- | --- |
 | **D9.** How does the block learn a ticket's project? | (a) The `Project` relation, with Projects as a second data source, read only. Real project names, nothing to keep by hand. After deploying, the owner connects Projects, maps `Name` and approves the wider access; the block can then read every project row's properties. (b) The `Repo` rollup on Tickets. No new access. The SDK may return nothing for it, which only a deployed trial can tell; it names repositories, and merges projects that share one. (c) A new select on Tickets naming the project. No new access; a second copy of the relation that every ticket writer must keep | (a) | (a) | the owner, in the session, 2026-12-29 | F24, F25, F33, F34 |
-| **D10.** One project at a time, or several? | (a) One, or All projects: an ordinary select. Two projects cannot be seen together without the rest. (b) Several. A custom control, more to build and to check on a phone | (a) | (a) | the owner, in the session, 2026-12-29 | F24, F26 |
+| **D10.** One project at a time, or several? | (a) One, or All projects: an ordinary select. Two projects cannot be seen together without the rest. (b) Several. A custom control, more to build and to check on a phone | (a) | (a), replaced by (b) in [the ENG-95 amendment](#the-eng-95-amendment-several-projects-at-once) | the owner, in the session, 2026-12-29; (b) the owner, in a session, 2026-12-30 | F24, F26, F54 to F57 |
 | **D11.** One picker, or one per tab? | (a) One above the tab bar, for all three tabs. (b) Each tab has its own. Now can stay wide while Waves is narrow; three choices to keep track of | (a) | (a) | the owner, in the session, 2026-12-29 | F24, F26, F27, F51 |
 | **D12.** Is the choice remembered? | (a) No. Every load starts at All projects, as the other filters do. Chosen again each time. (b) Yes, in this browser's `localStorage`. Each device has its own, it may not work where the browser blocks storage, and the block can open already narrowed. (c) Yes, in Notion, so every device agrees. Needs a new property and more write access | (b), with D14 (a) so that a narrowed view says what it hides | (b) | the owner, in the session, 2026-12-29 | F31 |
 | **D13.** A ticket with no project | (a) Listed under All projects, and under a "No project" entry that appears only when there is such a ticket. (b) Listed under every project. Cannot be missed, and adds noise to each. (c) Listed under All projects only | (a) | (a) | the owner, in the session, 2026-12-29 | F32 |
@@ -141,3 +141,23 @@ All are **decided**. The owner answered each one in the session on 2026-12-29.
 | **D15.** Ticked tickets that the picker then hides | (a) They are unticked, as F8 does for any filter. Ticking again after switching back. (b) The ticks are kept, but hidden tickets are not authorized and the count says so. A tick can come back unnoticed. (c) Kept and authorized while hidden. Breaks the binding rule that only listed tickets are written | (a) | (a) | the owner, in the session, 2026-12-29 | F30, F53 |
 | **D16.** Depth, with a project chosen and a blocker in another | (a) The longest chain that ends at a shown ticket, counting open blockers from any project: the real wait. (b) Shown tickets only. Smaller, and can read 1 while a ticket waits | (a) | (a) | the owner, in the session, 2026-12-29 | F28 |
 | **D17.** Do tickets of different projects with the same workstream name warn each other? | (a) No. Compare within one project; a lane is a set of files in one repository. (b) Yes, as built. Right only if two projects share files | (a) | (a) | the owner, in the session, 2026-12-29 | F29 |
+
+## The ENG-95 amendment: several projects at once
+
+Lets the picker of the ENG-58 amendment hold several projects. It reverses D10, changes F24, F26 to F28, F30 to F32 and F35 here and F51 to F53 in [ENG-15](../ENG-15/spec.md) as [checks.md](checks.md#added-by-the-eng-95-amendment) says, and adds F54 to F57. The amendment and the build are in one pull request, on the owner's instruction in the session.
+
+- **Problem**: the owner can see one project or all of them, and no two together.
+- **Desired outcome**: the owner ticks any number of projects, and Now, Tickets and Waves show the tickets of all of them.
+- **Non-goals**: a picker for each tab (D11 stands), a choice shared between devices (D12 stands), grouping by project, and any new access.
+- **Example**, on Fixture P: with Alpha and Beta ticked, every ticket but ENG-106 is listed, and Now says "1 more needs you outside these projects."
+
+### Decisions
+
+The owner decided D10 (b) in a session on 2026-12-30. Asked whether the selector is single or multi select, the owner's words were: "It should be the latter." D18 to D21 are the building agent's choices, made when the owner asked for the work in one go. **The owner confirms them by merging.**
+
+| Case | Options and what each costs | Chosen | Decided by | Blocks |
+| --- | --- | --- | --- | --- |
+| **D18.** What is the control? | (a) A row of checkboxes that wraps, always in view. No menu to open, and native keys and touch. Takes a second line on a phone, and more with many projects. (b) A button that opens a checklist. One line whatever the number, but focus, closing and an outside click are ours to build, inside an embedded frame | (a) | the agent; the owner by merging | F24, F55 |
+| **D19.** What does nothing ticked mean? | (a) All projects. That entry is ticked when no other is, and ticking it clears the rest. (b) No ticket at all. An empty view that says nothing | (a) | the agent; the owner by merging | F55 |
+| **D20.** Do "No project" and "Unknown project" combine with projects? | (a) Yes, they are entries like the others. (b) No, each stands alone. One more rule to learn | (a) | the agent; the owner by merging | F54 |
+| **D21.** A remembered project that is not offered | (a) Left out while the others hold, and back once it is offered. A change by the owner replaces what is remembered with what is ticked on screen. (b) Any missing one resets the choice to All projects. One finished project would undo the rest | (a) | the agent; the owner by merging | F56 |

@@ -51,3 +51,11 @@ Create these only after the amendment is merged.
 - **Risk**: accepted by merging: the block reads the Projects rows, and a narrowed view hides work, which F52 counts. Unproven until the trial: the two points above, and `localStorage` in the frame.
 - **Validation commands**: as above.
 
+## Added by the ENG-95 amendment
+
+One step, F54 to F57, in the pull request of the amendment itself.
+
+- **Write boundaries**: `control-room/` only, besides this spec and `specs/ENG-15/spec.md`.
+- **How to reverse it**: revert and deploy. The earlier picker does not know a list it finds in the browser, and shows All projects.
+- **After the merge**: the owner deploys. No column to map and no access to approve.
+- **Validation commands**: as above.

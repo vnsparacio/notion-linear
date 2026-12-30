@@ -21,10 +21,12 @@ repository.
   unauthorized, unblocked Backlog tickets, one Runner and Route for all, the
   Authorize write below once per ticket. It stops at the first failure.
   `Workstream` is an optional column: map it in **Data access** after deploying.
-- **Project**, above the tabs, narrows Now, Tickets and Waves to one project, to
-  the tickets with none, or to those whose project you cannot read.
+- **Project**, above the tabs, narrows Now, Tickets and Waves to the projects you
+  tick, any number of them. "No project" and "Unknown project" (one you cannot
+  read) can be ticked too. With nothing ticked, All projects is, and ticking it
+  clears the rest.
   - A blocker in another project still counts and is still named. On Waves, width
-    counts the project's tickets, and depth the longest chain that ends at one.
+    counts the tickets shown, and depth the longest chain that ends at one.
   - On Now, the strip, Needs you, Running and Up next cover the choice only, and
     a line says how many more rows need you outside it.
   - Ticked tickets that the choice hides are unticked, and a gate open on one
@@ -34,7 +36,8 @@ repository.
   - The choice is kept in this browser's `localStorage`, on this device only.
     Where the browser blocks that, each load starts at All projects. A remembered
     project that is not offered at load is applied later in the session, once it
-    is offered, so the view can narrow by itself.
+    is offered, so the view can change by itself, unless you changed the choice
+    in between.
   - It is optional. After deploying, in **Data access**, connect **Projects** and
     map its `Name`, and map `Project` under **Tickets**. Notion then asks once
     for read access to Projects. Until that is done there is no picker, every

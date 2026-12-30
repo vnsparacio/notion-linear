@@ -78,3 +78,19 @@ Negative cases:
 | F34 | `Project` not mapped on Tickets | No picker, every ticket, and its line. The column is optional | `Project` made a required column | automated test, screenshot | worker |
 | F35 | A project row the viewer cannot read; a remembered project with no loaded ticket; `localStorage` that throws | "Unknown project"; All projects; All projects and no error | A blank block; an empty view for a project that no longer exists; a restored choice discarded before the tickets have loaded | automated test | worker |
 
+## Added by the ENG-95 amendment
+
+The picker holds any number of entries (D10 (b)). Decisions are in [spec.md](spec.md#decisions-2). The rows above change as follows:
+
+- **F24:** the picker is a group of checkboxes labelled "Project", in the same order.
+- **F26 to F28, F30, F32, and `specs/ENG-15/` F51 to F53:** "Alpha" or "No project" chosen means ticked alone. With several ticked, "the project" reads as all of them together.
+- **F31:** the whole choice is kept, not one project (F56).
+- **F35:** a remembered project with no loaded ticket is left out. All projects shows only if no other holds (F56).
+- **No change:** F25, F29, F33 and F34. Tickets are still compared within one project (D17), however many are ticked.
+
+| Id | Input | Expected output | Wrong version it catches | Evidence type | Owner |
+| --- | --- | --- | --- | --- | --- |
+| F54 | Fixture P, Beta then Alpha ticked; then Beta unticked and "No project" ticked (D20) | Every ticket but ENG-106 on all three tabs; then ENG-101, ENG-103 and ENG-106. "Width 2 · Depth 2" for Alpha and Beta. Nothing is written | Only the last one ticked is shown; tabs that differ | automated test | worker |
+| F55 | Fixture P, nothing ticked; All projects pressed; Alpha and Beta ticked, then All projects; Alpha ticked and unticked; ENG-101 and ENG-102 ticked for bulk authorize, then Beta unticked (D18, D19) | All projects is ticked exactly when nothing else is, pressing it then changes nothing, and it clears the rest. ENG-102 is unticked and stays so. It works with Tab and Space, and every entry is 44px tall on touch | A state with nothing ticked and nothing listed; a hidden ticket authorized | automated test; keys and height in a browser | worker |
+| F56 | Two entries ticked, then a reload; a value kept by the earlier picker; a remembered project not offered, then offered; the same, with the owner changing the choice in between; a kept value that is no list (D21) | Both are ticked again; the earlier choice holds; the rest hold and the missing one comes back; what was ticked on screen is what stays; All projects and no error | The choice lost on the first load after the deploy; a project that comes back after the owner changed the choice | automated test | worker |
+| F57 | Fixture P, Now: Alpha; then Beta too; then "No project" too | "4 more need you outside this project."; "1 more needs you outside these projects."; no line | "this project" with several ticked | automated test | worker |
