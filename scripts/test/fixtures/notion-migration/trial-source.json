@@ -1,0 +1,62 @@
+{
+  "kind": "trial",
+  "projects": { "D": "project-d" },
+  "workstreams": {},
+  "tickets": [
+    {
+      "identifier": "TRIAL-1",
+      "team": "D",
+      "title": "Trial: table, images, quote and lists",
+      "description": "A made-up ticket. Read notes.md and www.example.com, then call __init__.\n\n| Left | Right | Middle |\n|:-----|------:|:------:|\n| one | 1 | `a` |\n| two | 22 | b |\n\n![First picture](https://www.example.com/first.png)\n\n![Second picture](https://www.example.com/second.png)\n\n> The first line of the quote\n> the second line\n> the third line\n\n- A bullet\n  1. First inner step\n  2. Second inner step\n- Run ``a`b`` and then\n- [ ] an open checkbox\n- [x] a ticked checkbox\n\nInline code keeps `__init__` as it is. See <issue id=\"made-up\" label=\"TRIAL-2\" href=\"https://example.com/TRIAL-2\" />.\n\n```sh\necho \"two  spaces\"\n```",
+      "status": "Done",
+      "statusType": "completed",
+      "priority": "High",
+      "labels": ["Feature", "source: human", "tech-debt"],
+      "createdAt": "2026-10-01T08:15:00.000Z",
+      "closedAt": "2026-10-03T16:45:00.000Z",
+      "project": "Example importer",
+      "milestone": "First release",
+      "related": ["TRIAL-2"],
+      "history": [
+        { "at": "2026-10-01T09:00:00.000Z", "from": "Backlog", "to": "In Progress" },
+        { "at": "2026-10-03T16:45:00.000Z", "from": "In Progress", "to": "Done" }
+      ],
+      "comments": [
+        {
+          "at": "2026-10-02T09:30:00.000Z",
+          "author": "Person One",
+          "body": "The import works now.\n\n```js\nconst rows = 2;\n```",
+          "replies": [{ "at": "2026-10-02T10:00:00.000Z", "author": "Person Two", "body": "Good. It costs $5 and not $6." }]
+        }
+      ]
+    },
+    {
+      "identifier": "TRIAL-2",
+      "team": "D",
+      "title": "Trial: a pull request and a blocker",
+      "description": "A short made-up ticket with `PR` set.",
+      "status": "Backlog",
+      "statusType": "backlog",
+      "priority": null,
+      "labels": [],
+      "createdAt": "2026-10-02T08:15:00.000Z",
+      "blockedBy": ["TRIAL-1"],
+      "related": ["TRIAL-1"],
+      "pullRequests": [
+        { "url": "https://github.com/example/example/pull/2", "title": "Newer", "createdAt": "2026-10-05T10:00:00.000Z" },
+        { "url": "https://github.com/example/example/pull/1", "title": "Older", "createdAt": "2026-10-04T10:00:00.000Z" }
+      ]
+    },
+    {
+      "identifier": "TRIAL-3",
+      "team": "D",
+      "title": "Trial: an empty ticket",
+      "description": "",
+      "status": "Canceled",
+      "statusType": "canceled",
+      "createdAt": "2026-10-02T08:15:00.000Z",
+      "closedAt": "2026-10-04T08:15:00.000Z",
+      "parent": "TRIAL-1"
+    }
+  ]
+}

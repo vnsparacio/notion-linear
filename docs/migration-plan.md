@@ -1,6 +1,6 @@
 # Migration plan: Linear to Notion
 
-How every Linear ticket moves to Notion, closed ones included: what moves, how each value maps, and what has no home. Nothing has been migrated. The only write so far is one throwaway test row in Notion, for the [body comparison](#comparing-a-body).
+How every Linear ticket moves to Notion, closed ones included: what moves, how each value maps, and what has no home. Nothing has been migrated. The only writes so far are throwaway rows in Notion: one for the [body comparison](#comparing-a-body) and those of the [trial](#the-trial).
 
 - **Source of the rules.** The owner's answers are in [ENG-57](../specs/ENG-57/spec.md#decisions) and in [D23](decisions.md#d23-every-linear-ticket-moves-to-notion-closed-ones-included). This plan is what the run follows. The checks named here, such as F10, are in [the spec's checks](../specs/ENG-57/checks.md).
 - **Scope:** every ticket of the four Linear teams, whatever its status: open, Done, Canceled and Duplicate. That includes team D, this repository's own `NL-n` tracker.
@@ -14,7 +14,6 @@ How every Linear ticket moves to Notion, closed ones included: what moves, how e
 
 | What | Needed before |
 |---|---|
-| A Notion token for the two databases, put in a git-ignored file ([The token](#the-token)) | The trial |
 | NL-5 and NL-45 canceled in Linear ([below](#what-this-replaces)) | The dry run |
 | Approval of the dry run, and the three new `Repo` options and the new `Workstream` options | The run |
 
@@ -75,7 +74,7 @@ A Linear project does not become a row. It is kept as text in two places:
 
 ### The "From Linear" section
 
-It is text in the body of the project row's page, at the end. No page is created for a Linear project, and the rest of the page is not touched. A team with no Linear project gets no section.
+It is one collapsed section in the body of the project row's page, at the end. No page is created for a Linear project, and the rest of the page is not touched. A team with no Linear project gets no section.
 
 It opens with the same ["Copied from Linear" line](#the-linear-history-section) as a ticket's history. Then comes one heading for each Linear project of the team, with its name, and under it what exists of:
 
@@ -124,7 +123,7 @@ Where no label gives `Type`, `Source` or `Workstream`, the property stays empty.
 | The date it was completed, canceled or marked a duplicate | `Linear closed`, on closed tickets only |
 | Status changes (1,908) | One line each in the [Linear history section](#the-linear-history-section) |
 | Comments and replies | The Linear history section |
-| Linked pull requests | `PR` holds the newest, and the Linear history section lists all of them. 18 tickets have more than one. If the [trial](#the-trial) shows that setting `PR` changes anything else on the row, `PR` stays empty and they are only listed |
+| Linked pull requests | `PR` holds the newest, and the Linear history section lists all of them. 18 tickets have more than one. Setting `PR` changed nothing else on the row in the [trial](#the-trial), so the run sets it |
 | Another link attached to a ticket, such as a repository | Listed after the pull requests |
 | Milestone (26 closed tickets) | The end of the "Linear project" line |
 | A file stored in Linear (4 closed tickets) | The link is kept where it is, and the ticket is on a list for the owner. The link may stop working if Linear is given up |
@@ -151,7 +150,7 @@ In this order:
 
 **A Linear cross-reference tag** (`<issue ... />`) is written as the plain identifier, such as `ABC-12`. Notion stores the tag as literal text otherwise. 231 descriptions, and comments on 196 tickets, hold one.
 
-**Outside code and links**, a file name (`notes.md`), an address without `https://` (`www.example.com`) and a name in double underscores (`__init__`) are written as inline code, and other bold text as `**x**`. Notion [changes them](#what-the-test-showed) otherwise.
+**Outside code and links**, a file name (`notes.md`), an address without `https://` (`www.example.com`) and a name in double underscores (`__init__`) are written as inline code, and other bold text as `**x**`. Notion [changes them](#what-the-test-showed) otherwise. A `$` and the `<` of a tag get a backslash, because Notion reads formulas and tags there. A code block that never ends is closed, so that it cannot take in the sections below it.
 
 ### The Linear history section
 
@@ -189,7 +188,9 @@ The run writes the list beside the record, by `Linear ID`, with the Linear statu
 
 ## How the run writes
 
-**A script does it**, with a Notion token that the owner creates for this work and revokes afterwards. Text is copied by code and compared by code; an agent would have to retype 1.74 million characters. This has not been tried yet: the [trial](#the-trial) proves it before anything else is written.
+**A script does it**, with a Notion token that the owner creates for this work and revokes afterwards. Text is copied by code and compared by code; an agent would have to retype 1.74 million characters. The [trial](#the-trial) showed that this works.
+
+The script is `scripts/migrate-linear.mjs`; its header lists the commands. It writes bodies with Notion's Markdown endpoints. It has no command for the run yet, only for the trial: creating project rows, writing the "From Linear" section and the command for the run are added in step 3, and the run waits for the owner's approval of the dry run. The functions for the section and its removal exist and are tested on saved pages.
 
 ### The record
 
@@ -203,6 +204,10 @@ The record, the run record and all output that names a ticket hold identifiers, 
 - **Only the script reads the file.** Its only token input is the path of the file. It takes no value as an argument, from the environment or from a pipe, and prints the token nowhere (F22, F28). No agent opens the file or handles the value.
 - **The session records are searched** for the token before each step is handed over, and again before it is revoked (F29).
 - **It is revoked when the work ends**, after the run or at whatever earlier step it stops. The owner revokes it, the script confirms that Notion refuses it, and then the owner deletes the file (F23). If anything shows that the token was exposed, the work stops and the owner revokes it at once.
+
+The file is `.scratch/notion-migration-token` in the main checkout, which git ignores. Only its owner may read it (`chmod 600`), and the script refuses it otherwise.
+
+The first and the third point have a limit each. Notion says that its search is not a complete inventory, so the script's list can miss something, and the owner's reading of the access settings is the other half of F21. The search for the token does not see a command that reaches the file without naming it, such as one with a wildcard. It lists what agents ran, not a command that the owner typed into a session. It does look for the token itself in every line.
 
 The reasons are in [the design](../specs/ENG-57/design.md#the-token).
 
@@ -221,7 +226,24 @@ It comes before the dry run. The script creates throwaway rows the way the run w
 
 It also proves a stopped and restarted run (F14), the record read from another worktree (F25) and undo (F19). What Notion returns for each case is recorded here afterwards. The rows are created in Backlog, because the exception for other statuses is the run's only. They are never authorized, and end in the trash.
 
-**Result:** not run yet.
+**Result, 2026-12-30:** passed. Four rows were created, each came back whole, and all are in the trash. They were made from the fixture `scripts/test/fixtures/notion-migration/trial-source.json`, with real pull requests in `PR`, and the longest ticket read from Linear.
+
+| Case | What Notion returned |
+|---|---|
+| The longest ticket: 42,988 characters in Linear, 45,132 as a recorded body | All of it, with no difference in content or formatting |
+| A table with column alignment | Every cell. The alignment is gone: the separator row comes back as `\| --- \|`. This is a formatting difference, and the only one of the trial |
+| Images | Both, with the same text and address |
+| A quote of several lines | One quote, its lines joined by `<br />` |
+| A numbered list inside a bullet | The same list, at the same level |
+| Double-backtick code directly before a checkbox | A checkbox, with its state. The damage that [the earlier test](#what-the-test-showed) saw did not occur |
+| `__init__` in inline code | The same, as `<code>__init__</code>` |
+| `PR` set | Nothing else on the row changed, checked through the connector too, about two minutes later. `GitHub Pull Requests` stayed empty and `Status` stayed Backlog, for an open pull request and for a merged one. No comment appeared on either |
+
+- **Stopped and restarted (F14):** the script was killed after two rows. The restart found those two, created the other two and set the relations. A third start created nothing. No `Linear ID` was there twice. No project row was involved: that half of F14 waits for step 3.
+- **The record (F25):** made from a temporary worktree, which was then removed. The trial started from another one, and the checksum was the one noted.
+- **Undo (F19):** the four rows went to the trash, and no row in Tickets has a `Linear ID`. The rows without one were not touched.
+- **Dates:** Notion keeps `Linear created` and `Linear closed` to the minute. The comparison allows for that.
+- **Not covered, and needs a rule before the dry run:** Linear also writes a tag for a pull request, `<pull-request ... />`. 270 tickets hold one. This plan has a rule only for `<issue ... />`, so the longest ticket came over with 29 of them as literal text.
 
 ## Dry run
 
@@ -263,7 +285,7 @@ The trial and the dry run come first. The run starts only when the owner has app
 
 Notion does not return a body as it was written. The recorded body and the fetched one are first normalized in the same way. What still differs is then sorted into content, which stops the run, and formatting, which does not. The fetched body is the text between `<content>` and `</content>`. A "From Linear" section is compared in the same way.
 
-The table comes from one throwaway row on 2026-12-29, created and fetched through the Notion connector, then rewritten once with other content and fetched again. The script writes in another way, so the trial checks it. Notion could change its output at any time: if complete rows stop agreeing, check this section before suspecting the rows.
+The table comes from one throwaway row on 2026-12-29, created and fetched through the Notion connector, then rewritten once with other content and fetched again. The script writes in another way, and [the trial](#the-trial) saw the same forms. Notion could change its output at any time: if complete rows stop agreeing, check this section before suspecting the rows.
 
 ### Forms that are equal
 
@@ -295,7 +317,7 @@ To keep a real difference visible:
 | **Content** | A word, number or character of text missing, added, changed or out of order. Any change inside code, line breaks included. A link target missing or changed. A checkbox whose checked or unchecked state can no longer be read. A "Related", "Duplicate of", "Linear project" or "Linear labels" line that is not exactly as recorded. A Workpad or Linear history section that is missing, out of place, or has its text in its title | Stops |
 | **Formatting** | Everything else: bold, italic or a heading lost; a list, quote or table that became plain text with its words in order; a different nesting level; a code block's language; a link that Notion added to a file name | Lists the ticket and the place, and goes on |
 
-To compare content, both texts lose their formatting marks and their spacing outside code, and must then be equal. A difference that fits neither row clearly is content. Do not widen the rule during a run to make a row pass.
+To compare content, both texts lose their formatting marks and their spacing outside code, and must then be equal. A list item whose number reads differently is content, because other text may refer to it. An item that comes back with no number at all, as a bullet or as plain text, is formatting, by Q7 (a): it goes on the formatting list, and the run goes on. A difference that fits neither row clearly is content. Do not widen the rule during a run to make a row pass.
 
 ### What the test showed
 
@@ -306,7 +328,7 @@ The test was made under an earlier rule, by which any difference stopped the run
 - **Second body: Notion really damaged it,** without an error or warning. A checkbox, a paragraph and a table came back as plain text inside the bullet above them. The bullet held double-backtick code, followed by a checkbox with no blank line between. By the present rule this is formatting, if every word and the state of the checkbox are still there.
 - **Notion changes some plain text:** a file name such as `notes.md` becomes a link to `http://notes.md`, an address such as `www.example.com` becomes a link in the same way, and `__init__` becomes a bold "init". The last one is content, because characters are gone. The dry run writes all three as inline code, so none should occur. In inline code, a file name was left alone.
 - **A Linear cross-reference tag** is stored as literal text, with a warning. One write with an image was refused, and wrote nothing.
-- **Not tested:** the other cases on [the trial's list](#the-trial).
+- **Not tested here:** the other cases on [the trial's list](#the-trial), which has their results.
 
 ## Undo
 
