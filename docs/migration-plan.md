@@ -278,6 +278,50 @@ The dry run makes no write call to either tracker.
    The report still counts all the rest, but the record cannot be approved. The owner settles the cause, by adding the rule or value or by changing the ticket in Linear, and the dry run starts again. An answer goes in `noRule` of the config.
 6. A total that differs from the baseline is not a stop. The owner reads the differences and either approves the output, which makes the fresh counts the ones the run is checked against, or asks for a change and a new dry run.
 
+### Result of the dry run
+
+**2026-12-30:** the whole of Linear was read and the record was built, but the dry run stopped, as step 5 asks: 228 places hold data with no rule. Nothing was created. The record of this dry run cannot be approved. Once the owner has answered, `build` makes a new one from the same read of Linear.
+
+Linear was read on 2026-12-30 between 03:38 and 03:41 UTC. Every total equals the baseline, except that two open tickets of team D were canceled since ([NL-5 and NL-45](#what-this-replaces)). Linear's own lists, asked for by status type, end at the same numbers. There were no archived and no deleted tickets.
+
+| | A | B | C | D | Total | Baseline |
+|---|---|---|---|---|---|---|
+| Rows the run would create in Tickets | 132 | 27 | 250 | 50 | **459** | 459 |
+| `Status` Done | 68 | 24 | 239 | 42 | 373 | 373 |
+| `Status` Canceled | 3 | 0 | 4 | 3 | 10 | 8 |
+| `Status` Duplicate | 2 | 0 | 7 | 0 | 9 | 9 |
+| `Status` Backlog | 43 | 2 | 0 | 2 | 47 | 49 |
+| `Status` Watch | 4 | 0 | 0 | 0 | 4 | 4 |
+| `Status` In Progress | 2 | 0 | 0 | 2 | 4 | 4 |
+| `Status` In Review | 10 | 1 | 0 | 1 | 12 | 12 |
+| Comments, replies included | 82 | 48 | 429 | 86 | 645 | 645 |
+| Blocked-by relations | 57 | 15 | 215 | 19 | 306 | 306 |
+| Parent relations | 41 | 0 | 0 | 0 | 41 | 41 |
+| Related relations | 65 | 17 | 347 | 58 | 487 | 487 |
+| Duplicate-of relations | 2 | 0 | 7 | 0 | 9 | 9 |
+| Tickets with a linked pull request | 68 | 25 | 241 | 45 | 379 | 379 |
+| Tickets with a file stored in Linear | 3 | 0 | 1 | 0 | 4 | 4 |
+
+- **Project rows:** 3 new, 1 existing. 2 of the new ones get a "From Linear" section.
+- **Workstream lanes:** open tickets use 3, not 4, because the fourth was only on the two canceled tickets.
+- **Re-authorization list:** 10 tickets, all in team A.
+- **Longest body:** 41,420 characters.
+- **Time for the run:** about 35 to 50 minutes. This is worked out from the trial, where a start that checked two rows, created two and set two relations took 19 seconds in all. Nobody has timed a run of this size, and Notion can slow it down. A run that is stopped half way can be started again.
+
+What has no rule, for the owner to settle:
+
+| Data | Places | Proposed |
+|---|---|---|
+| The date a ticket was added to its Linear project | 155 tickets | Drop |
+| A comment marked as resolved | 1 ticket | Drop the mark. The comment is kept |
+| Start date of a Linear project | 1 project | Keep, as a "Start date" line in the "From Linear" section |
+| Creator, members, color, icon, health, and the dates created, updated and started of a Linear project | 43 places in 8 projects | Drop |
+| The status of a milestone | 1 milestone | Drop |
+| A tag for underlined text, `<u>` | 18, in 4 tickets | Keep the text, drop the tag |
+| A tag for a picture or a video stored in Linear | 5, in 3 tickets | A normal link to the file, which stays in Linear |
+| A comment that holds the column widths of a table | 1 ticket | Drop |
+| A pull request tag whose label is a title | 3 tickets | A link to the address that Linear's own record of that pull request has |
+
 ## Order of operations
 
 The trial and the dry run come first. The run starts only when the owner has approved the dry run, and works from the approved record. A stopped run starts again at step 1 with the same record: it does not repeat the dry run or build the bodies again. The numbers in brackets are the baseline; the approved record decides.
