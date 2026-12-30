@@ -22,5 +22,33 @@
       "running": "view://<view-id>",
       "triage": "view://<view-id>"
     }
+  },
+  "migration": {
+    "teams": {
+      "WEB": { "project": "Example web app", "repo": "example-org/web-app", "page": null },
+      "OPS": { "project": "Example operations", "repo": "example-org/operations", "page": null }
+    },
+    "statuses": {
+      "open": {
+        "Triage": "Triage",
+        "Backlog": "Backlog",
+        "Todo": "Backlog",
+        "In Progress": "In Progress",
+        "In Review": "In Review"
+      },
+      "closed": { "completed": "Done", "canceled": "Canceled", "duplicate": "Duplicate" }
+    },
+    "labels": {
+      "Feature": { "Type": "Feature" },
+      "Bug": { "Type": "Bug" },
+      "Improvement": { "Type": "Improvement" },
+      "area: checkout": { "Workstream": "checkout" }
+    },
+    "labelGroups": { "open": ["area: "] },
+    "noRule": {
+      "fields": { "ticket.estimate": "drop" },
+      "tags": {},
+      "pullRequests": {}
+    }
   }
 }
