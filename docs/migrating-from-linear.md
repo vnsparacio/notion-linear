@@ -1,0 +1,352 @@
+# Move your Linear workspace to Notion
+
+This guide moves your Linear tickets, open and closed, into two Notion databases, with `scripts/migrate-linear.mjs`. You do not need a coding agent to run the script. You do need one, or another MCP client, for one step: [reading Linear](#8-read-linear).
+
+The script was used for one real move, of 459 tickets, on 2026-12-30. [What that run showed](#what-the-first-real-run-showed) is at the end. It never writes to Linear. Keep Linear until you have checked the result.
+
+## Before you start: what does not move
+
+| In Linear | What happens to it |
+|---|---|
+| Assignee, creator, subscribers, reactions, last-updated date | Dropped |
+| Ticket numbers | New numbers in Notion. The old identifier, such as `WEB-12`, is kept in `Linear ID` |
+| Created and closed dates | Kept in `Linear created` and `Linear closed`. Notion's own created date is the day of the run |
+| Linear projects | Not projects in Notion. Each becomes text: a line on its tickets and a section on the page of the team's project row. Project updates are dropped |
+| Milestones | Text only |
+| Comments | Text in the ticket, with date and author. Not Notion comments, so nobody is notified |
+| Status changes | Text in the ticket |
+| Files and pictures stored in Linear | **Not copied.** The ticket keeps a link to Linear. The link may stop working if you close the Linear workspace. Download what you need first |
+| Trashed tickets | Not read |
+| Estimate, due date, cycle, documents, initiatives, customer requests, releases and other fields | Not moved. If one is in use, the dry run stops until you agree, in the config, to drop it |
+| Relations other than blocks, related, duplicate and parent | No rule. Change or remove them in Linear |
+| Views, templates, automations, integrations, members, permissions | Not moved |
+
+Linear's git branch names, reminders, SLA and triage marks, and comment edit times are not read at all. Some formatting is lost too: for example, the alignment of table columns.
+
+## Before you start: what cannot be undone
+
+- **Undo is partial.** [`undo`](#14-undo) moves the ticket rows to Notion's trash. It leaves project rows, their "From Linear" sections, and any options and properties you added. You remove those by hand.
+- **Undo is safe only until you authorize or start work on a migrated ticket.** It refuses if a row has `Authorized` ticked. Edits you made to migrated rows go to the trash with them.
+- **Ticket numbers are used up.** Notion gives each new row the next unique ID, and a trashed row keeps its number. A trial uses some numbers too.
+- **Trashed pages are deleted for good after a while** ([Notion's help](https://www.notion.com/help/duplicate-delete-and-restore-content)).
+- **A revoked token is gone.** That is what you want. Make a new one if you start again.
+- **Closing the Linear workspace** can break the file links, and removes your way back.
+
+## What you need
+
+1. **A Notion workspace you own.** Only a workspace owner can create the token.
+2. **A plan with room.** On a Free workspace with two or more members, Notion limits you to 1,000 blocks. A new single-member Free workspace gets 5,000. Each page and each paragraph is a block, and deleted blocks do not free room. Paid plans have no block limit ([Notion's page](https://developers.notion.com/reference/workspace-block-limits)). Hundreds of tickets need a paid plan.
+3. **Time.** The real run took about 16 minutes for 459 tickets. Notion's [request limits](https://developers.notion.com/reference/request-limits) are lower on some plans, so yours may take longer. Reading Linear and settling the dry run's questions took longer than the run.
+4. **Git and Node.js.** The repository's tests run on Node.js 26.
+5. **A way to call Linear's MCP connector** and save its answers unchanged.
+6. **A computer that stays awake**, and a quiet hour in which nobody edits Linear or the two Notion databases.
+
+## 1. Get the repository
+
+1. Clone it with git. Do not download a ZIP: the script uses git to protect your private files.
+2. Open a terminal in the folder it made. Run every command from there.
+3. Make the private folder: `mkdir -p .scratch`. Git ignores it. Everything private goes there.
+
+Do not update the repository between the dry run and the run. A change to the code that builds the record cancels your approval.
+
+## 2. Set up Notion
+
+Make one page to hold two databases, `Projects` and `Tickets`. Put these properties on them. Names must match exactly, capitals included.
+
+**Projects**
+
+| Property | Type |
+|---|---|
+| Name | Title |
+| Repo | Select or Text |
+
+**Tickets**
+
+| Property | Type |
+|---|---|
+| Title | Title |
+| Ticket ID | Unique ID. Choose your prefix |
+| Linear ID | Text |
+| Status | Status |
+| Project | Relation to Projects, two-way |
+| Type | Select |
+| Priority | Select: Urgent, High, Medium, Low |
+| Source | Select |
+| Workstream | Select |
+| Linear created, Linear closed | Date |
+| PR | URL |
+| Parent | Relation to Tickets itself, two-way. Name the other side `Sub-tickets` |
+| Blocked by | Relation to Tickets itself, two-way. Name the other side `Blocking` |
+| Authorized | Checkbox |
+| Runner, Route | Select |
+| Assignee | Person |
+
+The last four are for running agents. The run never fills them, but it checks that they exist. Leave them empty. [The schema](schema.md) says what they are for.
+
+Then add the options:
+
+1. Every Notion status in your [table of statuses](#5-write-your-table-of-statuses), plus `Backlog`, which the trial uses.
+2. Every value your labels map to, in `Type`, `Source` and `Workstream`.
+3. The four priorities.
+4. If `Repo` is a Select, every `repo` value in your config.
+
+The script adds no option and no property. It stops and names the one that is missing.
+
+Turn off database automations, and default page templates that fill properties, until the move is done.
+
+## 3. Make a limited token
+
+The token lets the script write to Notion. Give it those two databases and nothing else.
+
+1. Open Notion's [developer portal](https://app.notion.com/developers/connections) and create an internal connection in your workspace.
+2. Give it the content capabilities to read, insert and update.
+3. Open the `Projects` database as a page. In its `•••` menu, choose **Add connections**, and pick your connection. Do the same for `Tickets`. Do **not** add it to the page that holds them.
+4. Read the connection's access list yourself. Some Notion screens call it **Content access**. It must show the two databases and nothing else.
+5. Copy the token from the connection's **Configuration** tab.
+6. Paste it into a new file, `.scratch/notion-token`, with a text editor. The file holds the token and nothing else.
+7. Run `chmod 600 .scratch/notion-token`.
+
+Never type the token on a command line, put it in an environment variable, or paste it into a chat with an agent. The script stops if it finds a token in an argument or in the environment, or a variable such as `NOTION_TOKEN`.
+
+## 4. Write your config
+
+1. Copy [the example](../config/notion.example.json) to `config/notion.local.json`. Git ignores the copy.
+2. Set `tickets.data_source_id` and `projects.data_source_id`. In Notion, open the database's settings, then **Manage data sources**, then the `•••` menu of the data source, then **Copy data source ID**. It is not the database ID in the address.
+3. Fill in `migration`. The rest of the file is for the agent playbooks, and the script ignores it.
+
+| Key in `migration` | What it holds |
+|---|---|
+| `teams` | One entry for each Linear team key (the `WEB` in `WEB-12`). Each team becomes one project row. `project` is the row's name. `repo` must look like `owner/name`, even for a team with no code. `page` is `null` for a new row, or the ID of an existing row whose `Name` and `Repo` already match |
+| `statuses` | `open`: Linear status name to Notion status. `closed`: the three kinds `completed`, `canceled` and `duplicate`. It must equal your table in step 5. `Ready for Agent` is never a target |
+| `labels` | Linear label to `Type`, `Source` or `Workstream`. A label that is not listed is kept as a line of text on the ticket |
+| `labelGroups` | Name prefixes whose labels must have a value in `labels`, or the dry run stops. `always` covers all tickets, `open` only open ones |
+| `noRule` | Your answers for data with no rule. See step 9 |
+
+Optional: `baseline` (counts to compare against), `requeue` and `suggest` (which open tickets the report lists as queued in Linear, and what it suggests for `Runner` and `Route`).
+
+Write names exactly as Linear gives them. A label in a group may appear as `group › name`.
+
+## 5. Write your table of statuses
+
+The script checks your config against a table, so that a wrong mapping cannot slip through. Without your own table it uses the one of the first migration, which will not match yours.
+
+Save this as `.scratch/statuses.md` and change it to your statuses. It matches the example config:
+
+```markdown
+| Linear status | Notion Status |
+|---|---|
+| Triage | Triage |
+| Backlog | Backlog |
+| Todo | Backlog |
+| In Progress | In Progress |
+| In Review | In Review |
+| Done (completed) | Done |
+| Canceled (canceled) | Canceled |
+| Duplicate (duplicate) | Duplicate |
+```
+
+List every open status name of every team once. Teams that use the same name get the same target. Keep the three closed lines: the word in brackets is Linear's kind, and the script maps closed tickets by it.
+
+## 6. Check what the token reaches
+
+```bash
+node scripts/migrate-linear.mjs reach --token-file .scratch/notion-token
+```
+
+It must say that Tickets and Projects are reached and that there is nothing else. If not, fix the access in step 3. Notion's search can miss things, so your own reading of the access list matters too.
+
+## 7. Do a trial first
+
+The trial makes three made-up rows in `Tickets`, reads each back and compares it. It shows problems with your setup before your real data is involved.
+
+1. Copy the made-up trial tickets, and change their team `D` to one of your team keys. Here it is `WEB`:
+
+   ```bash
+   sed 's/"team": "D"/"team": "WEB"/' scripts/test/fixtures/notion-migration/trial-source.json > .scratch/trial-source.json
+   ```
+
+2. Build the trial record:
+
+   ```bash
+   node scripts/migrate-linear.mjs build --source .scratch/trial-source.json --record .scratch/trial.json --plan .scratch/statuses.md
+   ```
+
+   It prints a checksum. If it stops on a label or a status, edit your copy of the trial tickets to use yours.
+
+3. Run the trial, with that checksum:
+
+   ```bash
+   node scripts/migrate-linear.mjs trial --token-file .scratch/notion-token --record .scratch/trial.json --checksum <checksum>
+   ```
+
+4. Look at the three rows in Notion.
+5. Move them to the trash:
+
+   ```bash
+   node scripts/migrate-linear.mjs undo --token-file .scratch/notion-token --record .scratch/trial.json --checksum <checksum>
+   ```
+
+## 8. Read Linear
+
+The script never contacts Linear. It reads files that hold the answers of Linear's MCP connector, saved as they came. The repository has no other way to export Linear.
+
+This is the step that needs a coding agent or another MCP client. The names below are those of the connector on 2026-12-30. Linear can change them.
+
+1. Print what to ask for:
+
+   ```bash
+   node scripts/migrate-linear.mjs fields
+   ```
+
+2. For each team, call `ListIssues` with:
+   - `view`: `{"type": "Team", "teamId": "<team id>", "facet": "all", "includeSubTeams": false}`
+   - `archiveMode`: `all`
+   - `limit`: 50, and `skip`: 0, then 50, 100 and so on, while the answer says `hasMore`
+   - `orderBy`: `createdAt`, `orderDirection`: `ASC`
+   - `select`: the `issues` object that `fields` printed
+3. Call `ListProjects` with `view` `{"type": "All"}`, `limit` 50, `archiveMode` `all`, and `select` set to the `projects` object.
+4. Save each answer, whole, as its own `.json` file in `.scratch/pages/`. Put nothing else in that folder.
+
+If an agent does this, tell it: "Save each raw result to a file. Do not retype, shorten or reformat any of it."
+
+Read every team that has a relation to a team you move, and list each one in `teams`. A relation to a ticket that was not read stops the dry run.
+
+## 9. Make the dry run
+
+The dry run writes nothing to Notion and needs no token.
+
+1. Make one source file from the saved answers:
+
+   ```bash
+   node scripts/migrate-linear.mjs source --pages .scratch/pages --source .scratch/source.json
+   ```
+
+   It stops if a page, a field or part of a list is missing. Fix the read, not the file. If a list or a long text was cut, ask for that page again with a higher `limit` on that field.
+
+2. Build the record:
+
+   ```bash
+   node scripts/migrate-linear.mjs build --source .scratch/source.json --record .scratch/record.json --plan .scratch/statuses.md
+   ```
+
+3. Read `.scratch/record.json.report.md`, all of it. It shows the counts, every ticket, what is dropped, the options you need, the tickets with files stored in Linear, and every passage of text the script changed.
+4. If it says items have no rule, settle each one, then build again with a new `--record` name. A record is never written over. Use that new name in every later command. You can change the ticket in Linear and read again, or add an answer to the config:
+
+   | The report says | Answer in `migration.noRule` |
+   |---|---|
+   | A field has no rule, such as `estimate` | `"fields": { "ticket.estimate": "drop" }`. The groups are `ticket`, `comment`, `link`, `project` and `milestone`. A project field can also be kept as a line: `{ "line": "Start date" }` |
+   | A tag has no rule | `"tags": { "u": "unwrap" }`. The answers are `"unwrap"` (keep the text), `"literal"` (keep the tag as text), or `{ "link": "Video stored in Linear" }` |
+   | A pull request tag has no address | `"pullRequests": { "<id from the report>": "<GitHub address>" }` |
+   | A status, team, label or priority | Add it to `statuses` and your table, `teams` or `labels`, or change it in Linear |
+   | A relation | Change or remove it in Linear |
+
+5. Repeat until the build prints how to approve the record.
+
+Two limits stop some workspaces:
+
+- **More than 50 Linear projects.** The script accepts one page of projects only.
+- **A Linear project shared by several teams** stops the dry run. You can answer `"project.teams": "drop"`, and the project is then listed under its first team only.
+
+## 10. Approve the dry run
+
+**Do this yourself. Do not let an agent do it.** It is your signature that the report is right.
+
+Run the command that `build` printed, in your own terminal window:
+
+```bash
+node scripts/migrate-linear.mjs approve --record .scratch/record.json --checksum <checksum>
+```
+
+Type the first 8 characters of the checksum when it asks. The approval is for this one record only.
+
+## 11. Run the move
+
+1. Stop any tool that edits Linear or the two Notion databases. Tell your team not to.
+2. Check that Linear has not changed since you read it. Read it again, as in step 8, into a new folder such as `.scratch/pages-again`:
+
+   ```bash
+   node scripts/migrate-linear.mjs unchanged --pages .scratch/pages-again --record .scratch/record.json --checksum <checksum>
+   ```
+
+   If something changed, make the dry run again.
+
+3. Start the run, and leave the computer awake:
+
+   ```bash
+   node scripts/migrate-linear.mjs run --token-file .scratch/notion-token --record .scratch/record.json --checksum <checksum>
+   ```
+
+The run makes the project rows, writes their "From Linear" sections, makes the tickets one at a time and reads each back before the next, then sets `Parent` and `Blocked by`, then checks the whole. It prints one line for each ticket.
+
+Do not delete or move the files beside the record (`.rows.json`, `.before.json`, `.approval.json`). A restart needs them.
+
+## 12. Check the result
+
+1. The last lines must say that every row agrees with the record. Read the counts above them, and compare with the report.
+2. In Notion, count the rows where `Linear ID` is not empty. It must equal the report's total.
+3. Open some tickets yourself. Take the longest one, one with a table and one with many comments, and compare with Linear.
+4. Read `.scratch/record.json.formatting.json`. It lists places where only the formatting differs.
+5. Read Linear once more into another new folder, and run `unchanged` again to see that nothing changed there during the run.
+6. Do the report's list of tickets to queue again, and its list of files stored in Linear. The run authorizes nothing.
+
+## 13. When a run stops
+
+A stop is not a loss. Read the whole message: it names the ticket and the first problem. **Run the same `run` command again** once the cause is fixed. It finds the rows it made by their `Linear ID` and does not make them twice. Use the same record. Do not edit the record or the files beside it.
+
+| The message says | What to do |
+|---|---|
+| A ticket's property or text differs | The row stays in Notion. Either correct it by hand, or move it to the trash and restart with `--again` and its Linear ID, as below |
+| No answer from Notion, or a 429 or server error | Wait, then run again |
+| `restricted_resource` while writing | Check the plan's block limit and the token's access |
+| A project row with this name is there already | Rename it or move it to the trash, after you check that it is not yours to keep |
+| Two or more rows have one `Linear ID` | Decide which to keep, and trash the others |
+| The token reaches something outside | Remove that access |
+| "The check after the run failed" | The rows are written. Read each line and check it in Notion. A row or page you made during the run shows here |
+
+```bash
+node scripts/migrate-linear.mjs run --token-file .scratch/notion-token --record .scratch/record.json --checksum <checksum> --again <Linear ID>
+```
+
+`--again` is only for a row that you moved to the trash. Give it once for each such ticket.
+
+If the difference comes from a form of Notion's that the script does not know, the script needs a fix. Do not change the record to make the row pass.
+
+## 14. Undo
+
+```bash
+node scripts/migrate-linear.mjs undo --token-file .scratch/notion-token --record .scratch/record.json --checksum <checksum>
+```
+
+It moves the rows of this record to the trash, and tells you what to remove by hand on the project rows: new rows to trash, and "From Linear" sections to delete. It refuses if a row is `Authorized`. Rows with a `Linear ID` that is not in the record are left and named. Read [what cannot be undone](#before-you-start-what-cannot-be-undone) first. Linear is unchanged.
+
+## 15. Revoke the token and clean up
+
+Do this as soon as the work ends, or sooner if the token may have been seen.
+
+1. If agents worked near the token, search their saved sessions for it. Give the folders where your tools keep them:
+
+   ```bash
+   node scripts/migrate-linear.mjs sessions --token-file .scratch/notion-token --in <folder> --in <another folder>
+   ```
+
+2. In Notion's developer portal, delete the connection or replace its token. **You** do this.
+3. Confirm that Notion now refuses it:
+
+   ```bash
+   node scripts/migrate-linear.mjs revoked --token-file .scratch/notion-token
+   ```
+
+4. Delete `.scratch/notion-token`.
+5. When you are sure you need no restart and no undo, delete `.scratch/`. The pages, the source, the record and the report hold the full text of your tickets.
+
+## What the first real run showed
+
+- **459 tickets took about 16 minutes**, in two starts, on 2026-12-30.
+- **Do a trial first.** Notion can damage text without reporting an error.
+- **Notion returns a link with inline code in its text as several neighboring links** with the same address. This stopped the run once, at ticket 167, and the comparison now reads them as one.
+- **From API version 2026-12-01, a query returns only titles** unless it names the properties it wants. The script's closing check did not name them, so it found no `Linear ID` on any row, though the rows were right. It was fixed afterwards. **The fixed closing check, and reading a relation with more than 25 entries, were tested against a stand-in for Notion and not yet in a live run.** So do the checks in step 12 yourself.
+- **Notion changes some plain text.** A file name such as `notes.md` can become a link, and `__init__` can lose its underscores. The script writes such things as inline code first.
+- **Notion's GitHub connection adds a page for each new pull request** while you work, if you use it. The script lists these apart from faults. It knows them by a relation on `Tickets` named `GitHub Pull Requests`.
+- **Files stored in Linear are linked, not copied.**
+
+The design and the record of that move are in [the migration plan](migration-plan.md). Where the plan and the script differ, the script is right.

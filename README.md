@@ -24,6 +24,7 @@ The pilot passed on 2026-12-29 ([D20](docs/decisions.md#d20-the-notion-pilot-pas
 - [Workflow](docs/workflow.md) and [playbooks](docs/playbooks/): how agents work a ticket, with the exact Notion operations in [tracker.md](docs/playbooks/tracker.md). Agent rules are in [AGENTS.md](AGENTS.md).
 - [Symphony Notion adapter](docs/symphony-notion-adapter.md): the adapter profile for Symphony's tracker contract.
 - [Decisions](docs/decisions.md): the decision log, with what is still open.
+- [Move your Linear workspace to Notion](docs/migrating-from-linear.md): a step-by-step guide to `scripts/migrate-linear.mjs`, for your own tickets.
 - [Prior art](docs/prior-art.md): existing projects reviewed and what was borrowed from each.
 
 ## Local configuration
