@@ -98,3 +98,14 @@ test('the trial source, moved to a team of the example config, builds', () => {
   const built = start('build', '--source', at('trial-source.json'), '--record', at('trial.json'), '--config', config, '--plan', at('trial-statuses.md'));
   assert.match(built, /3 ticket\(s\) and 0 project section\(s\), for the trial/);
 });
+
+test('the command of the guide that shows each team\'s highest ticket number works on a source', () => {
+  const code = guide.match(/^\s*node -e '([^']+)'$/m)?.[1];
+  assert.ok(code, 'the guide shows such a command');
+  mkdirSync(at('.scratch'));
+  const tickets = ['WEB-2', 'WEB-14', 'OPS-3'].map((identifier) => ({ identifier }));
+  writeFileSync(at('.scratch/source.json'), JSON.stringify({ tickets }));
+  const out = execFileSync(process.execPath, ['-e', code], { cwd: folder, encoding: 'utf8' });
+  assert.match(out, /WEB: \{ tickets: 2, highest: 14 \}/);
+  assert.match(out, /OPS: \{ tickets: 1, highest: 3 \}/);
+});
