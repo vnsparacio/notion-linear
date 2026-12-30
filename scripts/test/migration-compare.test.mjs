@@ -13,6 +13,11 @@ const equal = (recorded, returned, name = recorded) => {
   // What Notion returned is equal to itself, too.
   assert.deepEqual(compareTexts(returned, returned), EQUAL, name);
 };
+const onlyStyle = (recorded, returned) => {
+  const { content, formatting } = compareTexts(recorded, returned);
+  assert.equal(content, null, recorded);
+  assert.deepEqual(formatting.map(({ change }) => change), ['bold, italic or another text style changed'], recorded);
+};
 const stops = (recorded, returned, reason, name = returned) => {
   const { content } = compareTexts(recorded, returned);
   assert.ok(content, name);
@@ -40,7 +45,8 @@ test('escaped characters, and other styles in the text of a link', () => {
   equal(`[Read the **long** guide](${U})`, `[Read the ](${U})[<b>long</b>](${U})[ guide](${U})`);
   equal(`[*This* and ~~that~~](${U})`, `[<i>This</i>](${U})[ and ](${U})[<s>that</s>](${U})`);
   equal(`[**The \`a.ts\` file** now](${U})`, `[<b>The </b>](${U})[<b><code>a.ts</code></b>](${U})[<b> file</b>](${U})[ now](${U})`);
-  equal(`**See [the \`x\` rule](${U}) here**`, `<b>See </b>[<b>the </b>](${U})[<b><code>x</code></b>](${U})[<b> rule</b>](${U})<b> here</b>`);
+  // Bold around a link comes back inside it. That was a formatting difference before, and is one still.
+  onlyStyle(`**See [the \`x\` rule](${U}) here**`, `<b>See </b>[<b>the </b>](${U})[<b><code>x</code></b>](${U})[<b> rule</b>](${U})<b> here</b>`);
   equal('[a `b`](<https://example.com/a_(b)>)', '[a ](https://example.com/a_\\(b\\))[<code>b</code>](https://example.com/a_\\(b\\))');
 });
 
@@ -55,8 +61,7 @@ test('neighboring links that were recorded as such are read in the same way', ()
   equal(`[one](${U})[two](${U})`, `[onetwo](${U})`);
   equal(`[one](${U})[two](${U})`, `[one](${U})[two](${U})`);
   equal(`[\`one\`](${U})[\`two\`](${U})`, `[<code>one</code>](${U})[<code>two</code>](${U})`);
-  // Emphasis around a link is not joined, and was equal before.
-  equal(`[one](${U})**[two](${U})**`, `[one](${U})[<b>two</b>](${U})`);
+  onlyStyle(`[one](${U})**[two](${U})**`, `[one](${U})[<b>two</b>](${U})`);
 });
 
 test('a changed, lost or added word, address or code mark still stops', () => {
@@ -95,7 +100,7 @@ test('links with different addresses, or with anything between them, are not one
   stops(`[one](${U}) and [two](${U})`, `[one and two](${U})`, /./);
   stops(`[one two](${U})`, `[one](${U}) [two](${U})`, /./);
   stops(`![one](${U})[two](${U})`, `![onetwo](${U})`, /./);
-  stops(`[one](${U})`, `[one](${U})[](${U})`, /link/);
+  stops(`[one](${U})`, `[one](${U})[](${U})`, /added/);
 });
 
 test('a link that lost a part of its text to the text beside it still stops', () => {
