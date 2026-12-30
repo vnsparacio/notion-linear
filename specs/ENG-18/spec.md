@@ -157,7 +157,28 @@ The owner decided D10 (b) in a session on 2026-12-30. Asked whether the selector
 
 | Case | Options and what each costs | Chosen | Decided by | Blocks |
 | --- | --- | --- | --- | --- |
-| **D18.** What is the control? | (a) A row of checkboxes that wraps, always in view. No menu to open, and native keys and touch. Takes a second line on a phone, and more with many projects. (b) A button that opens a checklist. One line whatever the number, but focus, closing and an outside click are ours to build, inside an embedded frame | (a) | the agent; the owner by merging | F24, F55 |
+| **D18.** What is the control? | (a) A row of checkboxes that wraps, always in view. No menu to open, and native keys and touch. Takes a second line on a phone, and more with many projects. (b) A button that opens a checklist. One line whatever the number, but focus, closing and an outside click are ours to build, inside an embedded frame | (a), replaced by (b) in [the ENG-96 amendment](#the-eng-96-amendment-the-picker-is-a-dropdown) | (a) the agent; (b) the owner, in a session, 2026-12-30 | F24, F55, F58 to F63 |
 | **D19.** What does nothing ticked mean? | (a) All projects. That entry is ticked when no other is, and ticking it clears the rest. (b) No ticket at all. An empty view that says nothing | (a) | the agent; the owner by merging | F55 |
 | **D20.** Do "No project" and "Unknown project" combine with projects? | (a) Yes, they are entries like the others. (b) No, each stands alone. One more rule to learn | (a) | the agent; the owner by merging | F54 |
 | **D21.** A remembered project that is not offered | (a) Left out while the others hold, and back once it is offered. A change by the owner replaces what is remembered with what is ticked on screen. (b) Any missing one resets the choice to All projects. One finished project would undo the rest | (a) | the agent; the owner by merging | F56 |
+
+## The ENG-96 amendment: the picker is a dropdown
+
+Puts the entries of the picker in a list that a button opens. It reverses D18, changes F24, F30 and F55 as [checks.md](checks.md#added-by-the-eng-96-amendment) says, and adds F58 to F63. What can be chosen and what a choice does stay as they are: D10 to D12, D15 and D19 to D21 stand. No row of [ENG-15](../ENG-15/spec.md) changes. The amendment and the build are in one pull request, on the owner's instruction in the session.
+
+- **Problem**: every project is a checkbox that is always in view, so the picker takes more lines with each project.
+- **Desired outcome**: the picker takes one line, however many projects there are, and the owner still ticks any number of them.
+- **Non-goals**: any change to the rules in `projects.ts` on what is offered, ticked or remembered; arrow keys in the list; grouping or sorting projects in another way.
+- **What the SDK does** (`@notionhq/custom-blocks` 0.10.3, read in its code): it has no dropdown. It reports the height of `#root` to Notion and nothing that floats over it, so a list that floats is cut off in a short block unless `#root` grows.
+- **Example**, on Fixture P: the button reads "All projects". Opened, the list has All projects, Alpha, Beta and No project. With Alpha ticked the button reads "Alpha", and with Beta too, "2 projects". The list is still open.
+
+### Decisions
+
+The owner decided D18 (b) in a session on 2026-12-30, after seeing the row of checkboxes deployed: "is there not a dropdown menu with checkable boxes? this isn't going to scale if I get a lot of projects". The owner was then shown the button's three texts, the list that stays open, a filter box "once there are more than about eight projects" and the three ways to close it, and answered "File the ticket" and "Do both in one PR". The details in D22 to D25 are the building agent's choices. **The owner confirms them by merging.**
+
+| Case | Options and what each costs | Chosen | Decided by | Blocks |
+| --- | --- | --- | --- | --- |
+| **D22.** What does the button say with several ticked? | (a) A count, "3 projects". "No project" and "Unknown project" count too, being entries like the others (D20). The names are in the button's tooltip. (b) The names, cut off when they do not fit. Two long names already hide the second | (a) | the agent, as shown to the owner; the owner by merging | F58 |
+| **D23.** When is there a filter box? | (a) With more than 8 entries besides All projects. (b) Always. A box to skip when there are three projects | (a) | the agent, as shown to the owner; the owner by merging | F60 |
+| **D24.** Where does the focus go on opening? | (a) To the filter box with a mouse, so the owner can type at once. On a touch screen it stays on the button, because the keyboard would cover the list. (b) Always to the box. (c) Never | (a) | the agent; the owner by merging | F60, F63 |
+| **D25.** How does the list fit in the frame? | (a) It floats over the view, and the block is at least 480px tall while it is open. A shorter block grows, then shrinks again. (b) It pushes the view down. Everything jumps on each opening | (a) | the agent; the owner by merging | F62 |

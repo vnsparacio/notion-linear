@@ -76,3 +76,23 @@ New dependencies: none.
 
 **Rollback**: revert and deploy again. The only stored data is the list of ids in the browser, which nothing else reads. The owner can disconnect Projects in Data access.
 
+## Added by the ENG-96 amendment: the picker is a dropdown
+
+- **State owner**: `ProjectPicker.tsx` holds whether the list is open and the text of the filter, in memory. The choice stays where it is.
+- **Interfaces**: none change. No column, grant or stored value is added.
+
+| Item | Binding or preference | Why |
+| --- | --- | --- |
+| The rules on what is offered, ticked and remembered do not change | Binding | F54 to F57 are approved and in use |
+| The entries are native checkboxes, and the control is a native button | Binding | Keys, touch and screen readers work without code of ours (F55, F63) |
+| The picker stays outside the element that handles the Now view's keys | Binding | It is what keeps typing in the list from acting on a ticket (F63) |
+| `#root` has a minimum height while the list is open | Binding | The SDK measures `#root`, and a floating list is not part of its height (F62) |
+| The button's text and the filter are pure functions in `projects.ts` | Preference | They can be tested without a screen |
+
+New dependencies: none.
+
+**Alternatives**: the browser's own popover floats too, so it needs the same minimum height, and it does not close when the frame loses focus. A `<select multiple>` is a list box on a desktop and needs a modifier key to tick a second entry.
+
+**Trade-offs**: which projects are ticked is one press further away when there are several. The button's tooltip names them, except on touch.
+
+**Rollback**: revert and deploy again. The remembered choice has the same form in both versions.
