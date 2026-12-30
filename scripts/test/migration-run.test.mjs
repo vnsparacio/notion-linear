@@ -177,6 +177,64 @@ test('a fault fails the run itself, though every ticket is right', async (t) => 
   assert.match(result.faults.join(), /Example app.*Status/);
 });
 
+// --- a link that Notion cuts in several ------------------------------------
+
+const LINK = '[Example: share the helpers in `lib/tools.ts` now](https://example.com/pull/7)';
+const CUT = '[Example: share the helpers in ](https://example.com/pull/7)[<code>lib/tools.ts</code>](https://example.com/pull/7)[ now](https://example.com/pull/7)';
+const withLinks = () => {
+  const record = structuredClone(RECORD);
+  record.tickets[0].body = record.tickets[0].body.replace('Text of A-1.', `Text of A-1. ${LINK}`);
+  record.projects[0].section = record.projects[0].section.replace('Reads rows.', `Reads rows. ${LINK}`);
+  return record;
+};
+
+test('a link with code in its text, which Notion cuts in several, passes in a body and in a section, and in a second start', async (t) => {
+  const { server, start, book } = await setUp(t);
+  const record = withLinks();
+  assert.deepEqual((await start(record)).faults, []);
+  for (const id of [book.rows['A-1'], 'project-a']) assert.ok(server.pages.get(id).markdown.includes(CUT), id);
+  const again = await start(record);
+  assert.deepEqual([again.faults, again.created, again.found], [[], 0, 3]);
+  assert.equal(created(server).length, 4);
+});
+
+test('a changed word in such a link stops the run, in a body and in a section', async (t) => {
+  const { server, client, start, book, files } = await setUp(t);
+  const record = withLinks();
+  await start(record);
+  const row = server.pages.get(book.rows['A-1']);
+  const good = row.markdown;
+  for (const [from, to] of [['share', 'move'], ['lib/tools.ts', 'lib/tool.ts'], ['[ now](https://example.com/pull/7)', '[ now](https://example.com/pull/8)'], ['[ now](https://example.com/pull/7)', ' now']]) {
+    assert.ok(good.includes(from));
+    row.markdown = good.replace(from, to);
+    await assert.rejects(start(record), /A-1: .*changed/);
+  }
+  row.markdown = good;
+  const page = server.pages.get('project-a');
+  page.markdown = page.markdown.replace('[ now]', '[ later]');
+  await assert.rejects(start(record), /project page project-a: text changed/);
+  const faults = checkProjects(JSON.parse(readFileSync(files.before, 'utf8')), await takeSnapshot(client, CONFIG), record, book, CONFIG);
+  assert.match(faults.join(), /"From Linear" section is not as recorded/);
+  assert.equal(created(server).length, 4);
+});
+
+test('a run that stopped right after it made such a row goes on from it, and makes no second one', async (t) => {
+  // The state the stop leaves behind: the row is made and noted, the rest is not.
+  let wrong = true;
+  const { server, start, book } = await setUp(t, { damage: { 'A-1': (text) => (wrong ? text.replace('lib/tools.ts', 'lib/other.ts') : text) } });
+  const record = withLinks();
+  await assert.rejects(start(record), /A-1: code changed/);
+  assert.deepEqual(Object.keys(book.rows), ['A-1']);
+  const stopped = server.pages.get(book.rows['A-1']);
+  wrong = false;
+  stopped.markdown = stopped.markdown.replace('lib/other.ts', 'lib/tools.ts');
+  assert.ok(stopped.markdown.includes(CUT));
+  const result = await start(record);
+  assert.deepEqual([result.faults, result.created, result.found], [[], 2, 1]);
+  assert.equal(inside(server, 'tickets-source').length, 3);
+  assert.equal(book.rows['A-1'], stopped.id);
+});
+
 // --- a ticket whose row the owner trashed --------------------------------
 
 test('a named ticket whose row is in the trash is created again, and its new page takes the place of the old one', async (t) => {

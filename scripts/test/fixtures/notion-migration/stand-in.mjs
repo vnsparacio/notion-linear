@@ -16,13 +16,17 @@ const PROJECT_TYPES = {
 };
 const EMPTY = { title: [], rich_text: [], relation: [], people: [], checkbox: false };
 
+// Notion cuts a link at every change of style in its text.
+const cutLinks = (line) => line.replace(/`[^`]+`|(?<!!)\[((?:`[^`]*`|\\.|[^[\]`\\])*)\]\(([^)\s]+)\)/g, (whole, label, target) => (label
+  ? label.split(/(`[^`]+`|\*\*.+?\*\*)/).filter(Boolean).map((part) => `[${part}](${target})`).join('') : whole));
+
 // What Notion makes of a body, for the forms these tests use.
 export function render(markdown) {
   let code = false;
   return markdown.split('\n').map((line) => {
     if (/^\s*```/.test(line)) code = !code;
     if (code || /^\s*```/.test(line)) return line;
-    return line.split(/((?<!`)`[^`]+`(?!`))/).map((part, index) => (index % 2 ? `<code>${part.slice(1, -1)}</code>` : part
+    return cutLinks(line).split(/((?<!`)`[^`]+`(?!`))/).map((part, index) => (index % 2 ? `<code>${part.slice(1, -1)}</code>` : part
       .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'))).join('');
   }).join('\n').replace(/<\/toggle>\n+<toggle/g, '</toggle>\n<toggle');
 }

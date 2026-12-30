@@ -375,6 +375,7 @@ The table comes from one throwaway row on 2026-12-29, created and fetched throug
 | Inline code | `` `x` `` | `<code>x</code>` |
 | Special characters in text | `_`, `<`, `*`, `~`, `$` and others, escaped or not | escaped with a backslash, such as `\_` |
 | Bare address | `https://example.com` | a link whose text and target are both that address |
+| A link with inline code, bold or another style in its text | ``[a `b` c](x)`` | several links side by side with the same address, `[a ](x)[<code>b</code>](x)[ c](x)`: neighboring links with one address are read as one, on both sides. With another address, or anything between them, they stay apart |
 | Language of a code block | `js`, `sh`, none | `javascript`, `bash`, `javascript` |
 
 To keep a real difference visible:

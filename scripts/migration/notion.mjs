@@ -3,7 +3,8 @@
 // Steps and rules: docs/migration-plan.md.
 import { lstatSync, readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { compareBodies, parseBlocks } from './body.mjs';
+import { parseBlocks } from './body.mjs';
+import { compareTexts } from './compare.mjs';
 import { FROM_LINEAR, whyNotKeep } from './record.mjs';
 
 const VERSION = '2026-12-01';
@@ -257,7 +258,7 @@ async function checkRow(client, config, ticket, id) {
     const want = ticket.properties[name] ?? null;
     if (!equalValue(name, want, have)) stop(`the property ${name} differs: recorded ${JSON.stringify(want)}, found ${JSON.stringify(have)}`);
   }
-  const { content, formatting } = compareBodies(ticket.body, await readMarkdown(client, id), client);
+  const { content, formatting } = compareTexts(ticket.body, await readMarkdown(client, id), client);
   if (content) {
     stop(`${content.reason}, at line ${content.line} of the recorded body. Recorded: "${content.expected}". Found: "${content.actual}"`);
   }
@@ -407,7 +408,7 @@ export function splitPage(markdown) {
 export async function writeSection(client, { page, section }) {
   const before = splitPage(await readMarkdown(client, page));
   const check = (found) => {
-    const { content } = compareBodies(section, found, client);
+    const { content } = compareTexts(section, found, client);
     if (content) {
       throw new Stop(`The project page ${page}: ${content.reason}, at line ${content.line} of the recorded section. `
         + `Recorded: "${content.expected}". Found: "${content.actual}". Move anything worth keeping, delete the whole section, and start again.`);
@@ -432,7 +433,7 @@ export async function removeSection(client, { page, section }) {
   const before = splitPage(await readMarkdown(client, page));
   if (before.section === null) return 'none';
   // The owner's own text may be in it, so the owner decides.
-  if (before.rest === null || compareBodies(section, before.section).content) return 'left';
+  if (before.rest === null || compareTexts(section, before.section).content) return 'left';
   const blocks = (await client.list('GET', `/v1/blocks/${page}/children`))
     .filter((block) => block[block.type]?.rich_text?.map((part) => part.plain_text).join('') === FROM_LINEAR);
   if (blocks.length !== 1) return 'left';

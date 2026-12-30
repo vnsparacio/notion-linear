@@ -3,7 +3,7 @@
 // that the owner approved. Steps and rules: docs/migration-plan.md, "Order of
 // operations".
 import { existsSync, readFileSync } from 'node:fs';
-import { compareBodies } from './body.mjs';
+import { compareTexts } from './compare.mjs';
 import {
   GATE, OWN, RELATIONS, Stop, createRows, equalValue, findRows, fromNotion, readMarkdown, requireReach, sameId, setRelations, splitPage, steady, toNotion, writeSection,
 } from './notion.mjs';
@@ -114,7 +114,7 @@ export function checkProjects(before, after, record, journal, config, { hide } =
       else if (now.body !== (old?.body ?? '')) faults.push(`${name}: the text outside a "From Linear" section changed`);
       continue;
     }
-    const content = has.section === null || has.rest === null ? { reason: 'it is missing, or there twice' } : compareBodies(plan.section, has.section, { hide }).content;
+    const content = has.section === null || has.rest === null ? { reason: 'it is missing, or there twice' } : compareTexts(plan.section, has.section, { hide }).content;
     if (content) faults.push(`${name}: the "From Linear" section is not as recorded: ${content.reason}`);
     else if (has.rest !== had.rest) faults.push(`${name}: the text outside the "From Linear" section changed`);
   }
