@@ -45,6 +45,7 @@ const SECTIONS: { kind: Kind; title: string; hint: string }[] = [
 export function ControlRoom({
   tickets,
   shown = tickets,
+  chosen = 0,
   pages,
   readOnly,
   ownerNoteMapped,
@@ -52,8 +53,10 @@ export function ControlRoom({
 }: {
   /** Every loaded ticket. Blockers are joined against these. */
   tickets: Ticket[]
-  /** Those of the chosen project: all that is listed, counted or written. */
+  /** Those of the chosen projects: all that is listed, counted or written. */
   shown?: Ticket[]
+  /** How many entries of the project picker are ticked. */
+  chosen?: number
   pages: Map<string, NotionPage>
   /** The rows are from an earlier load, so nothing may be written. */
   readOnly: boolean
@@ -72,7 +75,7 @@ export function ControlRoom({
   const byId = useMemo(() => new Map(tickets.map((t) => [t.id, t])), [tickets])
   const shownIds = useMemo(() => new Set(shown.map((t) => t.id)), [shown])
   const queue = useMemo(() => needsYou(shown), [shown])
-  const outside = useMemo(() => outsideNotice(tickets, shown), [tickets, shown])
+  const outside = useMemo(() => outsideNotice(tickets, shown, chosen), [tickets, shown, chosen])
   const rows = useMemo<Row[]>(
     () => SECTIONS.flatMap(({ kind }) => queue[kind].map((ticket) => ({ kind, ticket }))),
     [queue]
