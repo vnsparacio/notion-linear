@@ -4,6 +4,8 @@
 
 This spec revises [the migration plan](../../docs/migration-plan.md). It moves nothing. The owner's answers are under [Decisions](#decisions). What the owner still owes is under [Still open](#still-open).
 
+**Amended by ENG-81:** P3 and P6 are decided, P7 and P8 are new and open, and the two date properties exist. Which requirement ids change is in [checks.md](checks.md#what-eng-81-changed).
+
 ## User
 
 The owner, picking up a project that was last worked on in Linear, and the agents that then work its tickets.
@@ -79,6 +81,8 @@ Then the status changes, one per line, and the comments, oldest first, each unde
 
 **A Linear project** called "Example importer" (invented) has a description, a status, a lead, two links and a milestone. The page of its team's Notion project gets a "From Linear" section with the heading "Example importer", and under it the status and the lead as text, the description, the links and the milestone. No page is created for it. Its updates stay in Linear. A closed ticket of that project that has the milestone names it at the end of its "Linear project" line.
 
+**A new project row.** The approved record marks the row "Example project" (invented) as new, with a repository. The run creates it in Projects with that `Name` and `Repo` and nothing else. If its Linear team had Linear projects, the page gets the "From Linear" section, and otherwise it stays empty. The owner fills in the rest.
+
 **A small formatting change.** A table comes back from Notion as lines of plain text with every word in place. The run writes the ticket and the place in its list of formatting differences and goes on.
 
 ## Failure states
@@ -89,6 +93,8 @@ Then the status changes, one per line, and the comments, oldest first, each unde
 | The Workpad or Linear history section is missing, or its text landed in its title | The same stop | The same |
 | Linear holds a field, label, status or file with no rule | The dry run stops and lists it | Nothing is created |
 | The "From Linear" section of a project page is there but differs from the record | The run stops and names the page and the first difference. [design.md](design.md#a-linear-projects-own-texts) says what the owner does | The page stays as it is; nothing further is created |
+| The record marks a project row as new, but its repository is not yet an option of `Repo`, or a row with that name is already there and is not in the run record | The run stops and names the project row | No row is created for that project. A missing option is found before the first write |
+| After the run, Projects holds a row or a change that the record does not account for, or a page was created elsewhere | The final check fails and names it | Nothing more is written |
 | The run stops half way | How many rows exist, and how many are left | Restarting creates no second row for any ticket |
 | The owner has not approved the dry run | Nothing starts | Nothing is created |
 
@@ -137,14 +143,24 @@ All are **decided**. On 2026-12-29 the owner was shown each question with its re
 
 Where on the page (P4) follows from the repository's rules, so it is not a question: the text goes in the body of the project's own row, and no page is created. [design.md](design.md#a-linear-projects-own-texts) says where in the body.
 
+### Answered in the dispatching session
+
+**Decided**, on 2026-12-29. The dispatcher had told the owner that two decisions were needed before the real migration: the project and repository for each of the other three Linear teams, and whether the run may create those project rows and write the "From Linear" section. The owner replied: "go for it! do what you think is best and get this over the finish line". The owner gave no reasons.
+
+| Id | Question | Decision | Decided by | Requirements |
+| --- | --- | --- | --- | --- |
+| **P3** | Which Notion project rows are used, and what is the repository of each? | One row for each Linear team, as in Q5. This repository's row exists. The other three are new rows. The pairs of team, project and repository are on the ENG-81 and ENG-57 tickets in Notion, not here | The choice of rows and repositories was the dispatcher's, on the owner's word in the session on 2026-12-29 ("do what you think is best"), after the owner had given each team's project earlier the same day. The owner confirms it by merging | F3 |
+| **P6** | May the migration run create project rows and write on their pages? The rules for agents did not allow it, as the pull request of step 1 reported | Yes, and nothing wider. It may create the project rows that the approved dry-run record names. It may write the one "From Linear" section in the body of those rows and of the existing project row. A new row's values come from the record. The rule texts are in [design.md](design.md#the-exception-for-project-rows) | The owner, in the session, 2026-12-29, by accepting the dispatcher's recommendation with the words above | F12, F31, F32, F33 |
+
 ### Still open
 
-Not decided, and not to be assumed.
+Not decided, and not to be assumed. Neither one holds up a ticket: until it is answered, the narrower reading of P6 applies.
 
-| Id | What the owner still owes | Options and what each costs | Recommendation | Decision | Waits on it |
+| Id | Question | Options and what each costs | Recommendation | Decision | Waits on it |
 | --- | --- | --- | --- | --- | --- |
-| **P3** | Which Notion project rows are to be used, and the repository of each project | This repository's project has a row and a repository. The other three are the owner's to name | Before the dry run | open. The owner chose to supply them later, before the dry run (in the session, 2026-12-29) | F3; the dry-run ticket, step 3 of [plan.md](plan.md#work-order), and so step 4 |
+| **P7** | Do the new project rows get the Project template: a Vision section, a Docs section and a board of the project's tickets? P6 lets the run write one section and nothing else, so it cannot apply the template | (a) No. The page has the "From Linear" section or is empty, and the owner adds the rest when a project is picked up. (b) Yes, by the run. The pages are complete at once, but the run writes more than P6 allows, and what a script can do with the template is untried | (a) | open | Nothing. Without an answer the run applies no template. (b) needs another amendment, before the dry run is approved |
+| **P8** | May an agent undo the project part of the run: trash the project rows it created, and remove the "From Linear" section? [Rollback](design.md#rollback) describes it, and P6 speaks only of creating and writing | (a) Yes, limited to what the run record says the run made, and each time only when the owner asks for it. (b) No. The owner does this part by hand: at most three rows and the sections | (a) | open | Only that part of an undo. Without an answer the owner does it by hand. The ticket rows (F19) and the test of F30 do not wait |
 
 ### What stays open in the plan
 
-The plan's own open decisions 1, 2, 4 and 5 (re-authorization, gate properties, the record of project rows, work in flight) stay open there and are asked with the dry run. Q8 settles its decision 3, category labels: they go in the "Linear labels" line. Its decision 6, closing stale tickets first, no longer lowers the totals, because closed tickets come over too.
+The plan's own open decisions 1, 2, 4 and 5 (re-authorization, gate properties, the record of project rows, work in flight) stay open there and are asked with the dry run. Q8 settles its decision 3, category labels: they go in the "Linear labels" line. Its decision 6, closing stale tickets first, no longer lowers the totals, because closed tickets come over too. Its decision 4 has a second option, a `Linear ID` property on Projects. Taking it would need a change to P6.
