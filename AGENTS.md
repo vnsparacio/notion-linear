@@ -14,7 +14,7 @@ Done means a ticket can go from authorized to a merged pull request with Notion 
 | --- | --- |
 | **Notion**, the Engineering page | The Projects and Tickets databases. Tickets are `ENG-n`. Source of truth for what is current. |
 | **GitHub** `vnsparacio/notion-linear` | Versioned docs, playbooks, skills, and PRs. Public. |
-| **Linear**, team `notion-linear` (`NL-n`) | The `NL-n` tickets filed before the pilot passed, until they are migrated. No new tickets. See Transition. |
+| **Linear**, team `notion-linear` (`NL-n`) | The tracker before Notion. Every ticket in it, the `NL-n` ones included, has moved to Notion. No new tickets. See Transition. |
 
 ```
 docs/architecture.md   layout in Notion, lifecycle, the dispatch gate
@@ -22,7 +22,7 @@ docs/schema.md         every property, formula and view
 docs/workflow.md       statuses, gates, handoff, parallel work
 docs/playbooks/        step-by-step procedures; tracker.md holds the Notion operations
 docs/decisions.md      decision log
-docs/migration-plan.md plan for moving every Linear ticket to Notion, closed ones included
+docs/migration-plan.md the move of every Linear ticket to Notion: its plan and its result
 docs/symphony-notion-adapter.md   the Symphony adapter profile
 specs/                 spec templates (specs/_template/) and a worked example (specs/_example/)
 scripts/pr-status.mjs  one status line per open pull request: checks, risk, review policy, next step
@@ -81,4 +81,10 @@ In Claude Code these are slash commands; in Codex, say them in plain words and f
 
 The pilot passed on 2026-12-29 (D20 in `docs/decisions.md`). This repo's new work is filed as `ENG-n` in Notion and goes through the gate like any other ticket. The playbooks apply to `ENG-n` tickets.
 
-The migration in `docs/migration-plan.md` moves every `NL-n` ticket to Notion, closed ones included. Until then they stay in Linear, and the open ones are started only on the owner's direct instruction, as before. File no new `NL-n` ticket. Outside that migration, do not copy tickets between the two trackers.
+Every Linear ticket, closed ones included, moved to Notion on 2026-12-30 (UTC) ([result](docs/migration-plan.md#result-of-the-run)). This repository's `NL-n` tickets moved with the rest. Do not look for open work in Linear: the move changed nothing there, so a ticket that shows as open there is an old copy.
+
+A moved ticket is a row in Tickets with an `ENG-n` id, and keeps its old id in `Linear ID`. To find `NL-12`, query the Tickets data source in rows mode with a filter on `Linear ID` (`propertyType: "text"`, `string_is`, `NL-12`). It goes through the gate like any other ticket, and the move authorized none.
+
+File no new `NL-n` ticket. Outside that migration, do not copy tickets between the two trackers.
+
+Symphony has not run against Notion ([profile and status](docs/symphony-notion-adapter.md)), so it still reads Linear.

@@ -191,6 +191,8 @@ What would change it: `customblocks make`, or another way to deploy the block, t
 
 Decided by the owner on 2026-12-29, in a session, and recorded in the spec [ENG-57](../specs/ENG-57/spec.md#decisions), which holds the options and what each costs. The rules that follow from it are in the [migration plan](migration-plan.md). Nothing has been moved.
 
+Added 2026-12-30 (UTC): every ticket has since moved, all 459 of them, and the owner accepted the move ([result](migration-plan.md#result-of-the-run)). The one exception made during the run is [D26](#d26-one-exception-to-do-not-widen-the-rule-during-a-run-for-pull-request-110).
+
 This replaces the proposed item "Migration", which said that only open tickets and active projects move and that closed history stays in Linear. That no longer holds.
 
 Two answers in the owner's words:
@@ -265,6 +267,18 @@ Requirement F18 of [ENG-57](../specs/ENG-57/checks.md) allows no Notion ID in a 
 Why: the owner gave no reasons. The dispatcher's were that the link opens nothing without access to the page, and that the titles are already in the pull request titles.
 
 What would change it: the link opening the page to somebody without access to it, or a ticket title that must not be public.
+
+### D26. One exception to "Do not widen the rule during a run", for pull request 110
+
+Decided by the owner on 2026-12-30 UTC, in a session, and recorded on the ENG-84 ticket in Notion. The [migration plan](migration-plan.md#differences-that-remain) says "Do not widen the rule during a run to make a row pass". Pull request 110 widens the comparison while the run was stopped, and a review raised this.
+
+The dispatcher named that rule and gave two options: accept this one exception and resume at ticket 168, or undo the 167 rows and start again with a new record. It asked "Do you accept this one exception to the plan's rule, so the move can resume once you've merged the fix?" The owner answered: "Accept the exception".
+
+The limit: it covers that pull request only. Another difference stops the run as before, and is again the owner's to decide. The rule itself is unchanged.
+
+Why: the owner gave no reasons.
+
+What would change it: nothing. It was for one stop of one run, and that run is over.
 
 ## Proposed, not yet confirmed
 

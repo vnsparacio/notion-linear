@@ -122,7 +122,7 @@ A line belongs to the row with its ticket id, unless that row's `pr` is another 
 | `no-ticket` | The ticket on the line, if there is one: its id is only later in the title | Always if it stops a ticket in Ready for Agent, with "names ENG-<n> only in passing". Otherwise as the paragraphs above say |
 | `open-list-unreadable`, `unreadable`, or a value not in this table | The ticket on the line. If the line has none, every ticket in Ready for Agent | Always, whatever its `next` |
 | `fork` | Nothing. Anybody can open one with any id, and must not be able to hold a ticket back | As a line with no row, and as a pull request with no ticket. It belongs to no row, so it gives none a `PR status`, unless it is the row's `pr` |
-| `nl-ticket` | Nothing: `NL-n` tickets are not in Notion | As a line with no row |
+| `nl-ticket` | Nothing: an `NL-n` id is not a `Ticket ID`. The ticket it named is in Notion under `Linear ID` | As a line with no row |
 | `not-open` | Nothing. Only a row's own `pr` is asked about once it is closed, and a filled `pr` already keeps a worker off | With that row |
 
 For `ids-differ` and `origin-unknown`, print the ids in the branch and at the start of the title. Use the ids and nothing else from either:
