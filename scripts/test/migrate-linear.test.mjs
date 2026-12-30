@@ -18,7 +18,9 @@ const SCRIPT = fileURLToPath(new URL('../migrate-linear.mjs', import.meta.url));
 const SOURCE = fileURLToPath(new URL('./fixtures/notion-migration/trial-source.json', import.meta.url));
 const TOKEN = 'ntn_invented_0123456789abcdefghijk';
 const CONFIG = { tickets: 'tickets-source', projects: 'projects-source' };
-const RECORD = buildRecord(JSON.parse(readFileSync(SOURCE)), '2027-01-05');
+const CONFIG_FILE = fileURLToPath(new URL('./fixtures/notion-migration/config.json', import.meta.url));
+const RULES = JSON.parse(readFileSync(CONFIG_FILE)).migration;
+const RECORD = buildRecord(JSON.parse(readFileSync(SOURCE)), '2027-01-05', RULES);
 
 const root = mkdtempSync(join(tmpdir(), 'migrate-linear-'));
 after(() => rmSync(root, { recursive: true, force: true }));
@@ -33,7 +35,7 @@ function workspace() {
   };
   return {
     folder, file, token: file('made-up-token', `${TOKEN}\n`), record: join(folder, 'record.json'),
-    config: file('config.json', JSON.stringify({ tickets: { data_source_id: CONFIG.tickets }, projects: { data_source_id: CONFIG.projects } })),
+    config: file('config.json', readFileSync(CONFIG_FILE)),
   };
 }
 
@@ -57,7 +59,7 @@ async function run(args, { env = {}, input } = {}) {
 }
 
 async function builtRecord(space) {
-  const { code, out, all } = await run(['build', '--source', SOURCE, '--record', space.record, '--date', '2027-01-05']);
+  const { code, out, all } = await run(['build', '--source', SOURCE, '--record', space.record, '--config', space.config, '--date', '2027-01-05']);
   assert.equal(code, 0, all);
   return out.match(/Checksum: ([0-9a-f]{64})/)[1];
 }
@@ -357,15 +359,15 @@ test('the trial can be undone, and leaves a row without a Linear ID alone', asyn
   assert.match(wrong.err, /not the one whose checksum was given/);
 });
 
-test('a record for the run is refused: only the trial has a command', async (t) => {
+test('the trial refuses a record for the run', async (t) => {
   const space = workspace();
   const source = { ...JSON.parse(readFileSync(SOURCE)), kind: 'run' };
-  const built = await run(['build', '--source', space.file('source.json', JSON.stringify(source)), '--record', space.record]);
+  const built = await run(['build', '--source', space.file('source.json', JSON.stringify(source)), '--record', space.record, '--config', space.config]);
   const server = await notion(t);
   const { code, err } = await run(['trial', '--token-file', space.token, '--config', space.config, '--stand-in', server.base,
     '--record', space.record, '--checksum', built.out.match(/Checksum: (\w+)/)[1]]);
   assert.equal(code, 1);
-  assert.match(err, /for the run, which has no command yet/);
+  assert.match(err, /This record is for the run/);
   assert.equal(server.calls.length, 0);
 });
 
@@ -382,7 +384,7 @@ test('F22: a token in the text of a row is not shown in part, in a stop or in th
     const space = workspace();
     const source = JSON.parse(readFileSync(SOURCE));
     source.tickets[0].description = TEXT;
-    const built = await run(['build', '--source', space.file('source.json', JSON.stringify(source)), '--record', space.record]);
+    const built = await run(['build', '--source', space.file('source.json', JSON.stringify(source)), '--record', space.record, '--config', space.config]);
     const server = await notion(t, { search: INSIDE, parents: PARENTS, damage: { 'TRIAL-1': damage } });
     const tried = await run(['trial', '--token-file', space.token, '--config', space.config, '--stand-in', server.base,
       '--record', space.record, '--checksum', built.out.match(/Checksum: (\w+)/)[1]]);
@@ -392,6 +394,21 @@ test('F22: a token in the text of a row is not shown in part, in a stop or in th
     if (!code) assert.match(list, /"line": 1/);
     assert.ok(!holdsPart(tried.all), `${name}: the output shows a part of the token`);
     assert.ok(!holdsPart(list), `${name}: the formatting list shows a part of the token`);
+  }
+});
+
+test('F22: a message from Notion that quotes a part of the token does not show that part', async (t) => {
+  const space = workspace();
+  const source = JSON.parse(readFileSync(SOURCE));
+  source.tickets[0].description = `Words, then ${TOKEN} end.`;
+  const built = await run(['build', '--source', space.file('source.json', JSON.stringify(source)), '--record', space.record, '--config', space.config]);
+  for (const quote of [20, 30, 40]) {
+    const server = await notion(t, { ...SEARCH(), quote });
+    const tried = await run(['trial', '--token-file', space.token, '--config', space.config, '--stand-in', server.base,
+      '--record', space.record, '--checksum', built.out.match(/Checksum: (\w+)/)[1]]);
+    assert.equal(tried.code, 1);
+    assert.match(tried.err, /Notion answered 400 validation_error/);
+    assert.ok(!holdsPart(tried.all), tried.err);
   }
 });
 
