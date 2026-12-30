@@ -61,7 +61,7 @@ Known gap: ticket pages still appear in Notion search and Recents.
 | Workpad and plan comments | Workpad section in the ticket body. On a migrated ticket the old ones are comments like any other |
 | Comments of a migrated ticket | Collapsed "Linear history" section in the ticket body, above the Workpad |
 | Created and closed dates, status history | `Linear created` and `Linear closed`; the status changes are lines in the Linear history section |
-| Linked pull requests | `PR` holds the newest, if the [trial](migration-plan.md#the-trial) shows that this changes nothing else on the row. The Linear history section lists all of them |
+| Linked pull requests | `PR` holds the newest. The Linear history section lists all of them |
 | Issue templates | Database templates |
 | GitHub integration | `GitHub Pull Requests` property on Tickets ([D20](decisions.md#d20-the-notion-pilot-passed)) |
 | Cycles, estimates | Dropped: unused |
@@ -103,7 +103,7 @@ The `Dispatchable` formula computes this in the database, and the Symphony adapt
 
 ## How the commands map
 
-| Command | Linear today | Notion |
+| Command | In Linear, before the move | Notion |
 |---|---|---|
 | `/decompose` | Create issues in Backlog with blockers and a suggested route | Create rows in Tickets from the Ticket template: Status Backlog, `Authorized`, `Runner` and `Route` unset, `Project`, `Type`, `Workstream`, `Blocked by`, and a recommended route in the body |
 | `/dispatch` | Query Ready for Agent and Rework with one route label and no open blockers | Run the [queue query](playbooks/tracker.md#queue) with `Runner` = Claude, leave rows with a `Writer` alone, launch workers up to the cap |
@@ -111,7 +111,7 @@ The `Dispatchable` formula computes this in the database, and the Symphony adapt
 | `/work-ticket` | Move to In Progress, comment the plan, branch with the ticket id | [Claim](playbooks/tracker.md#claim) the ticket (`Writer`, `Claim generation`), set `Status` to In Progress, write the plan in the Workpad, set `Branch`, `PR`, `Agent status`, increment `Attempts`, release the claim at hand-off |
 | `/address-review` | One fix round from PR threads | Unchanged except status and Workpad updates go to Notion |
 | Blocked worker | Comment and stop | Tick `Agent blocked`, write the reason in `Agent status` and the Workpad, stop. The owner replies in [`Owner note`](playbooks/tracker.md#owner-note) or a comment and unticks it |
-| Codex via Symphony | Symphony polls Linear | Symphony polls the Tickets data source through a Notion tracker adapter ([profile and status](symphony-notion-adapter.md)). Not yet run against a live Notion |
+| Codex via Symphony | Symphony polls Linear | Symphony polls the Tickets data source through a Notion tracker adapter ([profile and status](symphony-notion-adapter.md)). Not yet run against a live Notion, so Symphony still reads Linear |
 
 Branch and PR naming keep the ticket id (`eng-12-short-title`, `ENG-12: ...`), which is also what Notion's GitHub linking keys on.
 
@@ -129,4 +129,4 @@ These were found while building and need a manual step or a different path:
 2. Manual steps in the Notion app: connect GitHub and add the pull requests property (done), and add the `Dispatchable` filter to the Dispatch queue view (not done).
 3. Port the Claude Code skills and run one small project end to end.
 4. Symphony adapter: built on the owner's fork, tested against stubs only. Still to do: a run against a live Notion and the smoke test.
-5. Move every ticket from Linear, closed ones included, following the [migration plan](migration-plan.md). Not started.
+5. Move every ticket from Linear, closed ones included, following the [migration plan](migration-plan.md). Done on 2026-12-30 (UTC): see the [result](migration-plan.md#result-of-the-run).

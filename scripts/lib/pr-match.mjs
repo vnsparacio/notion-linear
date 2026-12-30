@@ -34,7 +34,7 @@ export function mayMove(pr, openList, linked) {
   const ids = namedIds(pr);
   if (ids.length !== 1) return no(ids.length === 0 ? 'no-ticket' : 'ids-differ');
   const [ticket] = ids;
-  // `NL-n` tickets are not in Notion.
+  // An `NL-n` id is not a `Ticket ID`: the ticket it named is in Notion, under `Linear ID`.
   if (!ticket.startsWith('ENG-')) return no('nl-ticket');
   if (linked !== undefined && linked === pr.url) return yes(ticket);
   if (pr.state !== 'OPEN') return no('not-open');
