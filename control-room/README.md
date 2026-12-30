@@ -22,7 +22,9 @@ repository.
   Authorize write below once per ticket. It stops at the first failure.
   `Workstream` is an optional column: map it in **Data access** after deploying.
 - **Project**, above the tabs, narrows Now, Tickets and Waves to the projects you
-  tick, any number of them. "No project" and "Unknown project" (one you cannot
+  tick in the list its button opens, any number of them. The button says what is
+  ticked. With more than 8 entries the list has a filter box, which hides entries
+  and unticks none. `Esc`, the button or a press elsewhere closes the list. "No project" and "Unknown project" (one you cannot
   read) can be ticked too. With nothing ticked, All projects is, and ticking it
   clears the rest.
   - A blocker in another project still counts and is still named. On Waves, width

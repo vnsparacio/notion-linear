@@ -1,9 +1,9 @@
-// The project picker on screen (specs/ENG-18, F24 to F35 and F54 to F57): the whole block below
+// The project picker on screen (specs/ENG-18, F24 to F35 and F54 to F63): the whole block below
 // the data loading, mounted on Fixture P. Its rules alone are in
 // projects.test.ts. Every write goes to a fake page: no test touches Notion.
 import assert from "node:assert/strict"
 import { afterEach, test } from "node:test"
-import { container, find, props, setStorage, type Node } from "./dom.ts"
+import { container, find, focused, leaveFrame, pointer, pressOn, props, setStorage, type Node } from "./dom.ts"
 import { act, createElement } from "react"
 import { createRoot } from "react-dom/client"
 import { oneRun } from "../blocks/control-room/src/bulk.ts"
@@ -63,12 +63,17 @@ const unmounts: (() => Promise<void>)[] = []
 afterEach(async () => {
   for (const unmount of unmounts.splice(0)) await unmount()
   setStorage(null)
+  pointer.fine = true
+  focused.node = null
 })
 
 type Over = { tickets?: Ticket[]; projects?: Load<Names>; projectMapped?: boolean; readOnly?: boolean }
 
-/** Mounts the block, as one load of the page would. */
-async function open(first: Over = {}) {
+/**
+ * Mounts the block, as one load of the page would. The picker's list is kept
+ * open, so that its entries can be read, unless `closed` leaves it to the test.
+ */
+async function open(first: Over = {}, closed = false) {
   const root = container()
   const react = createRoot(root as never)
   let now = { tickets: fixtureP(), projects: ready(), projectMapped: true, readOnly: false, ...first }
@@ -76,7 +81,7 @@ async function open(first: Over = {}) {
   const writes: string[] = []
   /** Holds each write until it is released, when a test sets it. */
   let gate: Promise<void> | null = null
-  const draw = () =>
+  const render = () =>
     act(async () => {
       const pages = new Map(
         now.tickets.map((t) => [
@@ -104,7 +109,15 @@ async function open(first: Over = {}) {
         })
       )
     })
-  await draw()
+  const draw = async () => {
+    await render()
+    if (!closed && opener() && !isOpen()) await press()
+  }
+  /** The button that opens the picker's list, and whether it is open. */
+  const opener = () => picker() && find(picker(), (n) => n.nodeName === "BUTTON")[0]
+  const isOpen = () => opener().attributes["aria-expanded"] === "true"
+  const press = () => click(opener(), "Project")
+  const filter = () => picker() && find(picker(), (n) => n.attributes["aria-label"] === "Filter projects")[0]
 
   const panel = (name: Tab) => find(root, (n) => n.attributes.id === `panel-${name}`)[0]
   const button = (label: RegExp, within: Node = root) =>
@@ -201,8 +214,34 @@ async function open(first: Over = {}) {
       return act(async () => props(radio).onChange!({}))
     },
   }
+  await draw()
   return {
     now: now_,
+    opener,
+    isOpen,
+    pressOpener: press,
+    filter,
+    typeFilter: (value: string) => {
+      const node = filter()
+      assert.ok(node, "no filter box")
+      return act(async () => props(node).onChange!({ target: { value } }))
+    },
+    /** A key pressed with the focus in the picker. True if the picker took it. */
+    pickerKey: async (key: string) => {
+      const holder = find(root, (n) => Boolean(props(n)?.onKeyDown) && n.contains(opener()))
+      assert.equal(holder.length, 1, "only the picker itself may see keys pressed in it")
+      let taken = false
+      await act(async () =>
+        props(holder[0]).onKeyDown!({ key, nativeEvent: { isComposing: false }, preventDefault: () => (taken = true) })
+      )
+      return taken
+    },
+    /** The focus moves from the picker to `to`, or to nothing the block knows. */
+    focusMoves: (to: Node | null) => {
+      const holder = find(root, (n) => Boolean(props(n)?.onBlur) && n.contains(opener()))[0]
+      assert.ok(holder, "nothing sees the focus leave the picker")
+      return act(async () => props(holder).onBlur!({ currentTarget: holder, relatedTarget: to }))
+    },
     root,
     panel,
     picker,
@@ -251,8 +290,8 @@ async function open(first: Over = {}) {
 }
 
 type Block = Awaited<ReturnType<typeof open>>
-async function mount(over?: Over): Promise<Block> {
-  const block = await open(over)
+async function mount(over?: Over, closed = false): Promise<Block> {
+  const block = await open(over, closed)
   let shut = false
   const close = async () => {
     if (!shut) await block.close()
@@ -416,6 +455,7 @@ test("F30: project rows that arrive during a write do not narrow the run", async
   release()
   await runEnds()
   assert.deepEqual(block.writes, ["ENG-101", "ENG-102"])
+  await block.update({}) // the picker is on screen now: open its list
   assert.equal(block.chosen(), "Alpha")
 })
 
@@ -815,3 +855,120 @@ for (const [what, start] of writesOnNow)
     release()
     await until("the picker is enabled", () => !props(block.picker()).disabled)
   })
+
+/** `n` projects named "Project 1" and so on, each with one ticket. */
+function many(n: number): Over {
+  const ids = Array.from({ length: n }, (_, i) => `p${i + 1}`)
+  return {
+    tickets: ids.map((id, i) => ticket(201 + i, { project: id })),
+    projects: ready(ids.map((id, i) => [id, `Project ${i + 1}`])),
+  }
+}
+
+test("F58: closed, the picker is one button that says what is chosen", async () => {
+  const block = await mount({}, true)
+  assert.equal(block.isOpen(), false)
+  assert.deepEqual(block.entries(), [])
+  assert.equal(block.opener().textContent, "All projects")
+
+  await block.pressOpener()
+  for (const [label, text] of [["Alpha", "Alpha"], ["Beta", "2 projects"], ["Beta", "Alpha"], ["No project", "2 projects"]]) {
+    await block.flip(label)
+    assert.equal(block.opener().textContent, text)
+  }
+  assert.equal(block.opener().attributes.title, "Alpha, No project")
+  await block.pressOpener()
+  assert.deepEqual(block.entries(), [])
+  assert.equal(block.opener().textContent, "2 projects")
+})
+
+test("F59: the list stays open while entries are ticked, and the views follow", async () => {
+  const block = await mount({}, true)
+  await block.pressOpener()
+  assert.deepEqual(block.entries(), ["All projects", "Alpha", "Beta", "No project"])
+  await block.flip("Alpha")
+  assert.ok(block.isOpen())
+  assert.deepEqual(block.listed("Tickets"), ["ENG-101", "ENG-103"])
+  await block.flip("Beta")
+  assert.ok(block.isOpen())
+  assert.deepEqual(block.listed("Tickets"), ["ENG-101", "ENG-102", "ENG-103", "ENG-104", "ENG-105"])
+  assert.deepEqual(block.writes, [])
+})
+
+test("F60: more than 8 entries get a filter box, and no fewer", async () => {
+  assert.ok(!(await mount(many(8))).filter())
+  assert.ok((await mount(many(9))).filter())
+})
+
+test("F60: the filter narrows the list, never the choice, and starts empty each time", async () => {
+  const block = await mount(many(12), true)
+  await block.pressOpener()
+  await block.flip("Project 3")
+  await block.typeFilter("ECT 1")
+  assert.deepEqual(block.entries(), ["All projects", "Project 1", "Project 10", "Project 11", "Project 12"])
+  await block.flip("Project 11")
+  assert.deepEqual(block.listed("Tickets"), ["ENG-203", "ENG-211"])
+
+  await block.typeFilter("zzz")
+  assert.deepEqual(block.entries(), ["All projects"])
+  assert.match(block.picker().textContent, /No match\./)
+  assert.equal(block.opener().textContent, "2 projects")
+
+  await block.pressOpener()
+  await block.pressOpener()
+  assert.equal(props(block.filter()).value, "")
+  assert.equal(block.entries()!.length, 13)
+  assert.equal(block.chosen(), "Project 11, Project 3") // sorted by name
+})
+
+test("F61: Esc closes the list and gives the button the focus", async () => {
+  const block = await mount({}, true)
+  await block.pressOpener()
+  await block.flip("Alpha")
+  await block.pickerKey("Escape")
+  assert.equal(block.isOpen(), false)
+  assert.equal(focused.node, block.opener())
+  assert.equal(block.opener().textContent, "Alpha")
+})
+
+test("F61: a press or the focus elsewhere in the block closes the list, and one inside it does not", async () => {
+  const block = await mount({}, true)
+  await block.pressOpener()
+  const inside = find(block.picker(), (n) => n.nodeName === "INPUT")[0]
+  await act(async () => pressOn(inside))
+  await block.focusMoves(inside)
+  await block.focusMoves(null) // a press on plain text, or on a button in Safari
+  assert.ok(block.isOpen())
+
+  await act(async () => pressOn(block.panel("Now")))
+  assert.equal(block.isOpen(), false)
+  await block.pressOpener()
+  await block.focusMoves(block.panel("Now"))
+  assert.equal(block.isOpen(), false)
+})
+
+test("F62: the list closes when the frame loses the focus", async () => {
+  const block = await mount({}, true)
+  await block.pressOpener()
+  await act(async () => leaveFrame())
+  assert.equal(block.isOpen(), false)
+})
+
+test("F63: keys pressed in the picker are not the Now view's", async () => {
+  const block = await mount(many(9))
+  for (const key of ["j", "x", "1", "Enter", " "]) assert.equal(await block.pickerKey(key), false, key)
+  assert.ok(block.isOpen())
+})
+
+test("F63: opening gives the filter box the focus with a mouse, and not on touch", async () => {
+  const mouse = await mount(many(9), true)
+  await mouse.pressOpener()
+  assert.equal(focused.node, mouse.filter())
+
+  focused.node = null
+  pointer.fine = false
+  const touch = await mount(many(9), true)
+  await touch.pressOpener()
+  assert.ok(touch.filter())
+  assert.equal(focused.node, null)
+})

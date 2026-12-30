@@ -65,24 +65,63 @@ class Node {
   }
   addEventListener() {}
   removeEventListener() {}
-  focus() {}
+  contains(other: Node | null): boolean {
+    return other !== null && (other === this || this.contains(other.parentNode))
+  }
+  focus() {
+    focused.node = this
+  }
   scrollIntoView() {}
 }
 export type { Node }
+
+/** The element last given the focus by code. */
+export const focused: { node: Node | null } = { node: null }
+
+/** Listeners on the document and the window, which `fire` calls. */
+function target() {
+  const all = new Map<string, Set<(event: unknown) => void>>()
+  return {
+    addEventListener(type: string, listener: (event: unknown) => void) {
+      if (!all.has(type)) all.set(type, new Set())
+      all.get(type)!.add(listener)
+    },
+    removeEventListener(type: string, listener: (event: unknown) => void) {
+      all.get(type)?.delete(listener)
+    },
+    fire(type: string, event: unknown) {
+      for (const listener of [...(all.get(type) ?? [])]) listener(event)
+    },
+  }
+}
+const onPage = target()
+const onView = target()
+/** A press somewhere in the block. */
+export const pressOn = (node: Node) => onPage.fire("pointerdown", { target: node })
+/** The frame loses the focus, as when the page around it is pressed. */
+export const leaveFrame = () => onView.fire("blur", {})
 
 const page: Record<string, unknown> = {
   nodeType: 9,
   nodeName: "#document",
   createElement: (name: string) => new Node(1, name.toUpperCase()),
   createTextNode: (text: string) => new Node(3, "#text", text),
-  addEventListener() {},
-  removeEventListener() {},
+  addEventListener: onPage.addEventListener,
+  removeEventListener: onPage.removeEventListener,
   activeElement: null,
 }
 page.documentElement = page.body = new Node(1, "BODY")
 page.ownerDocument = null
 
-const view = { document: page, HTMLIFrameElement: class {}, addEventListener() {}, removeEventListener() {} }
+/** Whether the pointer is a mouse, for `matchMedia`. */
+export const pointer = { fine: true }
+const view = {
+  document: page,
+  HTMLIFrameElement: class {},
+  addEventListener: onView.addEventListener,
+  removeEventListener: onView.removeEventListener,
+  matchMedia: (query: string) => ({ matches: query === "(pointer: fine)" && pointer.fine }),
+}
 page.defaultView = view
 Object.assign(globalThis, { window: view, document: page, IS_REACT_ACT_ENVIRONMENT: true })
 
@@ -97,6 +136,8 @@ type Props = {
   disabled?: boolean
   onClick?(): void
   onChange?(event: unknown): void
+  onKeyDown?(event: unknown): void
+  onBlur?(event: unknown): void
 }
 /** The props React last gave an element. */
 export function props(node: Node) {
