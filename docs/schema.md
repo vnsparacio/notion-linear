@@ -23,7 +23,7 @@ Unique ID prefix: `ENG`. Default status for a new row: Triage.
 | Assignee | Person | Humans only |
 | Spec | URL | Link to the approved spec |
 | Spec revision | Text | The approved spec commit, plus requirement ids |
-| Linear ID | Text | The Linear identifier of a migrated ticket, open or closed, such as `ABC-12`. Empty on a native ticket. Nothing is migrated yet: see the Transition in [AGENTS.md](../AGENTS.md#transition) |
+| Linear ID | Text | The Linear identifier of a migrated ticket, open or closed, such as `ABC-12`. Empty on a native ticket. It is how a ticket is found by its old id: see the Transition in [AGENTS.md](../AGENTS.md#transition) |
 | Linear created | Date | When the ticket was created in Linear; `Created` shows the day of the migration instead. Empty on a native ticket |
 | Linear closed | Date | When the ticket was completed, canceled or marked a duplicate in Linear. Empty on an open or native ticket |
 

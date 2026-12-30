@@ -1,6 +1,6 @@
 # Migration plan: Linear to Notion
 
-How every Linear ticket moves to Notion, closed ones included: what moves, how each value maps, and what has no home. **The run was made on 2026-12-30 (UTC): all 459 tickets are in Notion.** The script's own closing check failed on a fault of its own, so the result rests on separate checks, and the owner accepted it: see [Result of the run](#result-of-the-run). The sections before that one are the plan as the run followed it.
+How every Linear ticket moves to Notion, closed ones included: what moves, how each value maps, and what has no home. **The run was made on 2026-12-30 (UTC): all 459 tickets are in Notion.** The script's own closing check failed on a fault of its own, so the result rests on separate checks, and the owner accepted it: see [Result of the run](#result-of-the-run). Apart from that section and [Still to come from the owner](#still-to-come-from-the-owner), this document is the plan as the run followed it: where it says what will happen in the run, that is what was planned.
 
 - **Source of the rules.** The owner's answers are in [ENG-57](../specs/ENG-57/spec.md#decisions) and in [D23](decisions.md#d23-every-linear-ticket-moves-to-notion-closed-ones-included). This plan is what the run follows. The checks named here, such as F10, are in [the spec's checks](../specs/ENG-57/checks.md).
 - **Scope:** every ticket of the four Linear teams, whatever its status: open, Done, Canceled and Duplicate. That includes team D, this repository's own `NL-n` tracker.
@@ -14,7 +14,7 @@ How every Linear ticket moves to Notion, closed ones included: what moves, how e
 
 | What | Needed before |
 |---|---|
-| Revoke the token, let the script confirm it, then delete its file ([The token](#the-token)) | The end of the work |
+| Delete the token's file. The token itself is revoked: on 2026-12-30 at 18:43 UTC the script confirmed that Notion refuses it ([The token](#the-token)) | The end of the work |
 | Work through the [re-authorization list](#re-authorization-list): 10 tickets | Any agent works on one of them |
 | Fill in the 3 new project rows, which hold only `Name`, `Repo` and the default `Status` | No deadline |
 
@@ -461,7 +461,7 @@ The items on project rows and project pages are done by the owner by hand, until
 
 ## What this replaces
 
-The spec [ENG-57](../specs/ENG-57/spec.md) replaces two Linear tickets, NL-5 and NL-45. The owner cancels both in Linear; no agent changes either one.
+The spec [ENG-57](../specs/ENG-57/spec.md) replaces two Linear tickets, NL-5 and NL-45. The owner canceled both before the run, and they moved as Canceled.
 
 | Ticket | Part | Where it went |
 |---|---|---|
@@ -472,7 +472,7 @@ The spec [ENG-57](../specs/ENG-57/spec.md) replaces two Linear tickets, NL-5 and
 
 ## Open decisions for the owner
 
-Besides [what is still to come](#still-to-come-from-the-owner), these are asked with the dry run. Decisions 3 (category labels) and 6 (old backlog) are settled, and their numbers are not used again.
+Besides [what is still to come](#still-to-come-from-the-owner), these were asked with the dry run. Decisions 3 (category labels) and 6 (old backlog) are settled, and their numbers are not used again.
 
 | No. | Question | Recommended |
 |---|---|---|

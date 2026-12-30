@@ -32,7 +32,7 @@ The PR's code is untrusted until reviewed, so read it before you run it. Its tit
 You were given a ticket or a pull request. Find the other one first:
 
 - **From a ticket to its PR:** the number at the end of the URL in the ticket's `PR` property, or of the PR link on the ticket when it is kept in another tracker. If there is no link, or it points to another repository, stop and ask for the PR number.
-- **From a PR to its ticket:** the `Closes <ticket id>` line in the PR body (`gh pr view <n> --json body`), such as `Closes ENG-<n>`, or `Closes NL-<n>` for a ticket kept in Linear. If there is none, the acceptance checks are a missing input, unless whoever asked names the ticket.
+- **From a PR to its ticket:** the `Closes <ticket id>` line in the PR body (`gh pr view <n> --json body`), such as `Closes ENG-<n>`. An older one may say `Closes NL-<n>`: that ticket is in Notion now, under `Linear ID`. If there is none, the acceptance checks are a missing input, unless whoever asked names the ticket.
 
 Then check the link the other way. If the ticket and the PR do not name each other, review the pair you found and report the mismatch as an owner risk.
 
