@@ -4,6 +4,7 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -138,6 +139,99 @@ test('a restart creates no second row, also when the answer to a create was lost
   await assert.rejects(createRows(clientFor(server), CONFIG, RECORD, journal()), /TRIAL-1: 2 rows have this Linear ID/);
 });
 
+const SEARCH = () => ({ search: INSIDE, parents: PARENTS });
+const isCreate = (request) => request.method === 'POST' && request.url === '/v1/pages';
+const linearIds = (server) => server.writes().filter(({ method, path }) => method === 'POST' && path === '/v1/pages')
+  .map(({ body }) => body.properties['Linear ID'].rich_text[0].text.content);
+
+test('a create whose answer is lost is looked for again after a restart, and makes no second row', async (t) => {
+  const space = workspace();
+  const sum = await builtRecord(space);
+  let lost = false;
+  const server = await notion(t, {
+    ...SEARCH(), lag: { 'TRIAL-2': 2 },
+    lose: (request, body) => {
+      if (lost || !isCreate(request) || body.properties['Linear ID'].rich_text[0].text.content !== 'TRIAL-2') return false;
+      lost = true;
+      return true;
+    },
+  });
+  const given = ['trial', '--token-file', space.token, '--config', space.config, '--stand-in', server.base, '--record', space.record, '--checksum', sum];
+  const first = await run(given);
+  assert.equal(first.code, 1);
+  assert.match(first.err, /POST \/v1\/pages: no answer from Notion/);
+  assert.equal(server.pages.size, 2);
+  assert.equal(JSON.parse(readFileSync(`${space.record}.rows.json`)).pending, 'TRIAL-2');
+
+  const before = server.calls.length;
+  const second = await run(given);
+  assert.equal(second.code, 0, second.all);
+  assert.match(second.out, /1 created, 2 there before/);
+  assert.deepEqual(linearIds(server), ['TRIAL-1', 'TRIAL-2', 'TRIAL-3']);
+  assert.equal(server.pages.size, 3);
+  // Two queries did not show the row yet, the third did.
+  const after = steps(server, before);
+  assert.deepEqual(after.slice(after.indexOf('look')).slice(0, 8),
+    ['look', 'read row', 'read body', 'look', 'look', 'look', 'read row', 'read body']);
+  assert.equal(JSON.parse(readFileSync(`${space.record}.rows.json`)).pending, null);
+});
+
+test('a create that never arrived is waited for, then made once', async (t) => {
+  let broken = true;
+  const server = await notion(t, { crash: (request) => broken && isCreate(request) });
+  const book = journal();
+  const waits = [];
+  const client = createClient({ token: TOKEN, base: server.base, wait: async (time) => { waits.push(time); } });
+  await assert.rejects(createRows(client, CONFIG, RECORD, book), /no answer/);
+  assert.deepEqual([server.pages.size, book.pending, waits], [0, 'TRIAL-1', []]);
+  broken = false;
+  assert.equal((await createRows(client, CONFIG, RECORD, book)).created, 3);
+  assert.deepEqual(waits, [10_000, 10_000, 10_000]);
+  assert.equal(server.pages.size, 3);
+});
+
+test('a restart finds a row that it made, though a query does not show it yet', async (t) => {
+  const server = await notion(t, { damage: { 'TRIAL-2': (body) => body.replace('short ', '') }, lag: { 'TRIAL-1': 1 } });
+  const book = journal();
+  await assert.rejects(createRows(clientFor(server), CONFIG, RECORD, book), /TRIAL-2/);
+  await assert.rejects(createRows(clientFor(server), CONFIG, RECORD, book), /TRIAL-2: .*0 row\(s\) created now, 2 found/s);
+  assert.deepEqual(linearIds(server), ['TRIAL-1', 'TRIAL-2']);
+});
+
+// Notion's documentation says that a query leaves out the trash. Nobody has seen
+// it do so here, so both ways are tested.
+for (const queryTrash of [false, true]) {
+  const how = queryTrash ? 'queries show the trash' : 'queries leave out the trash';
+
+  test(`a second trial starts after an undo, and so does a second undo (${how})`, async (t) => {
+    const space = workspace();
+    const sum = await builtRecord(space);
+    const server = await notion(t, { ...SEARCH(), queryTrash });
+    const given = ['--token-file', space.token, '--config', space.config, '--stand-in', server.base, '--record', space.record, '--checksum', sum];
+    for (const live of [['row-1', 'row-2', 'row-3'], ['row-4', 'row-5', 'row-6']]) {
+      const trial = await run(['trial', ...given]);
+      assert.equal(trial.code, 0, trial.all);
+      assert.match(trial.out, /3 created, 0 there before, 2 relation\(s\) set/);
+      assert.deepEqual([...server.pages.values()].filter((page) => !page.in_trash).map(({ id }) => id), live);
+      const undone = await run(['undo', ...given]);
+      assert.equal(undone.code, 0, undone.all);
+      assert.match(undone.out, /3 row\(s\) moved to the trash/);
+    }
+    assert.ok([...server.pages.values()].every((page) => page.in_trash));
+  });
+
+  test(`a row in the trash stops the run, but not the trial (${how})`, async (t) => {
+    const server = await notion(t, { queryTrash });
+    const book = journal();
+    await createRows(clientFor(server), CONFIG, RECORD, book);
+    server.pages.get('row-2').in_trash = true;
+    await assert.rejects(createRows(clientFor(server), CONFIG, { ...RECORD, kind: 'run' }, book), /TRIAL-2: the row is in the trash/);
+    assert.equal(server.pages.size, 3);
+    const again = await createRows(clientFor(server), CONFIG, RECORD, book);
+    assert.deepEqual([again.created, again.found, server.pages.size], [1, 2, 4]);
+  });
+}
+
 const INSIDE = [
   { object: 'data_source', id: 'tickets-source', title: [{ plain_text: 'Tickets' }] },
   { object: 'data_source', id: 'projects-source', title: [{ plain_text: 'Projects' }] },
@@ -210,6 +304,39 @@ test('F22: the token is in no output, record or log, through a success, a refusa
 
   assertNoToken(space, [success, refusal]);
   assertNoToken(other, [crash]);
+});
+
+test('F22: a token file named by mistake as another file shows none of its text', async (t) => {
+  const server = await notion(t, SEARCH());
+  const sumOfToken = createHash('sha256').update(`${TOKEN}\n`).digest('hex');
+  const cases = {
+    'the source': (space) => ['build', '--source', space.wrong, '--record', join(space.folder, 'new.json')],
+    'the config of reach': (space, to) => ['reach', ...to, '--config', space.wrong],
+    'the config of trial': (space, to, record) => ['trial', ...to, '--config', space.wrong, ...record],
+    'the config of undo': (space, to, record) => ['undo', ...to, '--config', space.wrong, ...record],
+    'the record': (space, to) => ['trial', ...to, '--config', space.config, '--record', space.wrong, '--checksum', sumOfToken],
+    'the record of undo': (space, to) => ['undo', ...to, '--config', space.config, '--record', space.wrong, '--checksum', sumOfToken],
+    'the list of rows': (space, to, record) => {
+      space.file('record.json.rows.json', `${TOKEN}\n`);
+      return ['trial', ...to, '--config', space.config, ...record];
+    },
+  };
+  for (const [name, args] of Object.entries(cases)) {
+    const space = workspace();
+    const record = ['--record', space.record, '--checksum', await builtRecord(space)];
+    space.wrong = space.file('wrong', `${TOKEN}\n`);
+    const given = args(space, ['--token-file', space.token, '--stand-in', server.base], record);
+    const held = new Set(['made-up-token', 'wrong', ...(name === 'the list of rows' ? ['record.json.rows.json'] : [])]);
+    const { code, all } = await run(given);
+    assert.equal(code, 1, name);
+    assert.match(all, /is not JSON/, name);
+    const written = readdirSync(space.folder).filter((file) => !held.has(file)).map((file) => readFileSync(join(space.folder, file), 'utf8'));
+    for (const text of [all, ...written]) {
+      for (let at = 0; at + 4 <= TOKEN.length; at++) assert.ok(!text.includes(TOKEN.slice(at, at + 4)), `${name}: ${text.slice(0, 300)}`);
+    }
+    assert.ok(!existsSync(join(space.folder, 'new.json')));
+  }
+  assert.deepEqual(server.writes(), []);
 });
 
 test('the trial can be undone, and leaves a row without a Linear ID alone', async (t) => {
@@ -293,6 +420,8 @@ test('F29: the search reports a token in a record, and a command that loads the 
     call('Bash', { command: start }),
     call('Bash', { command: `cd /made/up && ${start} 2>&1 | tail -5` }),
     call('Bash', { command: `git -C /made/up check-ignore -v ${path}` }),
+    call('Bash', { command: `node scripts/migrate-linear.mjs reach --token-file=${path}` }),
+    call('Bash', { command: `node scripts/migrate-linear.mjs reach --token-file "/a folder/${path}" --config c.json` }),
     call('Bash', { command: 'ls' }),
     call('Write', { file_path: '/made/up/plan.md', content: `Put it in ${path}` }),
   ].join('\n'));
@@ -301,7 +430,7 @@ test('F29: the search reports a token in a record, and a command that loads the 
   assert.equal(clean.code, 0, clean.all);
   assert.match(clean.out, /Session records searched: 1,/);
   assert.match(clean.out, /Token found: 0 time/);
-  assert.match(clean.out, /name the token file: 3\n/);
+  assert.match(clean.out, /name the token file: 5\n/);
   assert.match(clean.out, /text mentions it: 1\n/);
 
   mkdirSync(join(space.folder, 'dirty'));
@@ -309,6 +438,9 @@ test('F29: the search reports a token in a record, and a command that loads the 
   const bad = [
     `T=$(cat ${path}); echo done`, `cat ${path}`, `node scripts/migrate-linear.mjs reach < ${path}`,
     `git check-ignore ${path} && cat ${path}`, `node -e "x" ${path}`,
+    // Starts of the script that take the file for something else.
+    `node scripts/migrate-linear.mjs build --source ${path} --record out.json`, `${start} --config=${path}`,
+    `node scripts/migrate-linear.mjs reach --token-file other --config "${path}"`,
   ];
   space.file('dirty/loads.jsonl', [
     ...bad.map((command) => call('Bash', { command })),

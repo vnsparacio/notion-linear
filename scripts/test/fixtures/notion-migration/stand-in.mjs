@@ -24,9 +24,14 @@ export function render(markdown) {
   }).join('\n').replace(/<\/toggle>\n+<toggle/g, '</toggle>\n<toggle');
 }
 
-export async function standIn({ token, damage = {}, search = [], parents = {}, refuse = false, crash } = {}) {
+// crash: the connection breaks before the request is acted on. lose: it breaks
+// after that, so the answer is lost. lag: { <Linear id>: <number of queries that
+// do not show its new row yet> }. queryTrash: queries show rows in the trash,
+// which Notion's documentation says they do not.
+export async function standIn({ token, damage = {}, search = [], parents = {}, refuse = false, crash, lose, lag = {}, queryTrash = false } = {}) {
   const calls = [];
   const pages = new Map();
+  const unseen = new Map();
   let made = 0;
   const properties = (given) => Object.fromEntries(Object.entries(TYPES).map(([name, type]) => {
     const value = given[name]?.[type] ?? EMPTY[type] ?? null;
@@ -50,7 +55,8 @@ export async function standIn({ token, damage = {}, search = [], parents = {}, r
     if (kind === 'search') return { results: search, has_more: false };
     if (kind === 'data_sources' && part === 'query') {
       const { equals } = body.filter.rich_text;
-      const results = [...pages.values()].filter((page) => !page.in_trash && page.parent.data_source_id === id && (equals ? idOf(page) === equals : idOf(page)));
+      const results = [...pages.values()].filter((page) => (queryTrash || !page.in_trash) && page.parent.data_source_id === id && (equals ? idOf(page) === equals : idOf(page)))
+        .filter((page) => !(unseen.get(page.id) > 0 && unseen.set(page.id, unseen.get(page.id) - 1)));
       return { results: results.map(view), has_more: false };
     }
     if (kind === 'data_sources' && ['tickets-source', 'projects-source'].includes(id)) {
@@ -62,6 +68,7 @@ export async function standIn({ token, damage = {}, search = [], parents = {}, r
     if (kind === 'pages' && method === 'POST') {
       const page = add(`row-${++made}`, { properties: body.properties, parent: body.parent });
       page.markdown = (damage[idOf(page)] ?? ((text) => text))(render(body.markdown));
+      unseen.set(page.id, lag[idOf(page)] ?? 0);
       return view(page);
     }
     if (kind === 'blocks' && part === 'children') {
@@ -101,6 +108,7 @@ export async function standIn({ token, damage = {}, search = [], parents = {}, r
     const echo = `${request.headers.authorization} ${text.slice(0, 40)}`;
     if (refuse || request.headers.authorization !== `Bearer ${token}`) return send(401, { code: 'unauthorized', message: `API token is invalid: ${echo}` });
     const result = answer(request.method, request.url, body);
+    if (lose?.(request, body)) return request.socket.destroy();
     return result ? send(200, result) : send(404, { code: 'object_not_found', message: `Could not find it: ${echo}` });
   });
   await new Promise((done) => { server.listen(0, '127.0.0.1', done); });
