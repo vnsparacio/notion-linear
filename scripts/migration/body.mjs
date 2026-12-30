@@ -508,23 +508,27 @@ const describe = (block) => (block.type === 'number' ? 'numbered item' : block.t
 /**
  * -> { content: null | { line, reason, expected, actual },
  *      formatting: [{ line, change, near }] }
- * `line` is a line of the recorded text.
+ * `line` is a line of the recorded text. The last three quote a part of the text.
+ * If `hide` finds something to hide in either body, they quote nothing: a part
+ * of what must be hidden would no longer be known as such.
  */
-export function compareBodies(recorded, returned) {
+export function compareBodies(recorded, returned, { hide = String } = {}) {
   const wanted = parseBlocks(recorded);
   const found = parseBlocks(returned);
   const a = tokensOf(wanted);
   const b = tokensOf(found);
+  const holds = [recorded, returned, ...[a, b].map((tokens) => tokens.map((token) => token.v).join(''))].some((text) => hide(text) !== text);
+  const quote = (text) => (holds ? '(not shown: this text holds the token)' : text);
   const formatting = [];
   const seen = new Set();
   const note = (token, change, at) => {
     const key = `${token.block.line}:${change}`;
     if (seen.has(key)) return;
     seen.add(key);
-    formatting.push({ line: token.block.line, change, near: show(a, at) });
+    formatting.push({ line: token.block.line, change, near: quote(show(a, at)) });
   };
   const fail = (reason, i, j) => ({
-    content: { line: (a[i] ?? a.at(-1))?.block.line ?? 1, reason, expected: show(a, i), actual: show(b, j) },
+    content: { line: (a[i] ?? a.at(-1))?.block.line ?? 1, reason, expected: quote(show(a, i)), actual: quote(show(b, j)) },
     formatting,
   });
   if (/<unknown\b/.test(returned) && !/<unknown\b/.test(recorded)) {
@@ -623,7 +627,7 @@ export function compareBodies(recorded, returned) {
       return {
         content: {
           line: lines[index]?.line ?? 1, reason: 'a line about the Linear ticket is not exactly as recorded',
-          expected: lines[index]?.text ?? '', actual: others[index]?.text ?? '',
+          expected: quote(lines[index]?.text ?? ''), actual: quote(others[index]?.text ?? ''),
         },
         formatting,
       };

@@ -248,7 +248,7 @@ async function checkRow(client, config, ticket, id) {
     const want = ticket.properties[name] ?? null;
     if (!equalValue(name, want, have)) stop(`the property ${name} differs: recorded ${JSON.stringify(want)}, found ${JSON.stringify(have)}`);
   }
-  const { content, formatting } = compareBodies(ticket.body, await readMarkdown(client, id));
+  const { content, formatting } = compareBodies(ticket.body, await readMarkdown(client, id), client);
   if (content) {
     stop(`${content.reason}, at line ${content.line} of the recorded body. Recorded: "${content.expected}". Found: "${content.actual}"`);
   }
@@ -396,7 +396,7 @@ function splitPage(markdown) {
 export async function writeSection(client, { page, section }) {
   const before = splitPage(await readMarkdown(client, page));
   const check = (found) => {
-    const { content } = compareBodies(section, found);
+    const { content } = compareBodies(section, found, client);
     if (content) {
       throw new Stop(`The project page ${page}: ${content.reason}, at line ${content.line} of the recorded section. `
         + `Recorded: "${content.expected}". Found: "${content.actual}". Move anything worth keeping, delete the whole section, and start again.`);

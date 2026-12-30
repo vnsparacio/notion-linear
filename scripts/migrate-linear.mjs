@@ -188,7 +188,10 @@ const COMMANDS = {
     say(`Session records searched: ${found.sessions}, and ${found.files - found.sessions} other file(s)\nToken found: ${matches} time(s)`);
     for (const { file, count } of found.matches) say(`  ${count} in ${file}`);
     say(`Commands and file reads that name the token file: ${found.named.length}`);
-    for (const { tool, text, allowed } of found.named) say(`  ${allowed ? 'allowed    ' : 'NOT ALLOWED'} ${tool}: ${text.replace(/\s+/g, ' ').slice(0, 300)}`);
+    for (const { tool, text, allowed } of found.named) {
+      // Hidden before the cut: a cut can leave a part of the token that `say` does not know.
+      say(`  ${allowed ? 'allowed    ' : 'NOT ALLOWED'} ${tool}: ${hide(text.replace(/\s+/g, ' ')).slice(0, 300)}`);
+    }
     say(`Other tool calls whose text mentions it: ${found.mentions}\nLines that could not be read: ${found.unread}`);
     if (matches || found.unread || found.named.some(({ allowed }) => !allowed)) {
       throw new Stop('This is not clean. If the token was exposed, stop the work and have the owner revoke it now.');
