@@ -1,0 +1,31 @@
+{
+  "tickets": { "data_source_id": "tickets-source" },
+  "projects": { "data_source_id": "projects-source" },
+  "migration": {
+    "teams": {
+      "A": { "project": "Example app", "repo": "example/app", "page": "project-a" },
+      "B": { "project": "Example project", "repo": "example/project", "page": null },
+      "D": { "project": "Example tracker", "repo": "example/tracker", "page": "project-d" }
+    },
+    "statuses": {
+      "open": {
+        "Triage": "Triage", "Watch": "Watch", "Backlog": "Backlog", "Todo": "Backlog", "Ready for Agent": "Backlog",
+        "In Progress": "In Progress", "Rework": "Rework", "In Review": "In Review", "Human Review": "In Review", "Merging": "Merging"
+      },
+      "closed": { "completed": "Done", "canceled": "Canceled", "duplicate": "Duplicate" }
+    },
+    "labels": {
+      "Feature": { "Type": "Feature" },
+      "Bug": { "Type": "Bug" },
+      "Improvement": { "Type": "Improvement" },
+      "source: human": { "Source": "Human" },
+      "source: product scout": { "Source": "Product Scout" },
+      "lane: import": { "Workstream": "importer" }
+    },
+    "labelGroups": { "always": ["source: "], "open": ["lane: "] },
+    "suggest": { "agent-deep": { "Runner": "Codex", "Route": "deep" }, "owner-only": { "Runner": "Codex" } },
+    "requeue": { "labels": ["owner-only"], "statuses": ["Ready for Agent"] },
+    "noRule": { "fields": {}, "tags": {}, "pullRequests": {} },
+    "baseline": { "Tickets": { "A": 2, "B": 1 } }
+  }
+}

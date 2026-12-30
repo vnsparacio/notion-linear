@@ -9,7 +9,10 @@ const TYPES = {
 };
 const OPTIONS = {
   Status: ['Backlog', 'In Progress', 'Ready for Agent', 'Done', 'Canceled', 'Duplicate'], Type: ['Feature', 'Bug', 'Improvement'],
-  Priority: ['Urgent', 'High', 'Medium', 'Low'], Source: ['Human'], Workstream: ['importer'],
+  Priority: ['Urgent', 'High', 'Medium', 'Low'], Source: ['Human'],
+};
+const PROJECT_TYPES = {
+  Name: 'title', Repo: 'select', Status: 'status', Lead: 'people', Priority: 'select', 'Target date': 'date', Tickets: 'relation', Updated: 'last_edited_time',
 };
 const EMPTY = { title: [], rich_text: [], relation: [], people: [], checkbox: false };
 
@@ -27,24 +30,32 @@ export function render(markdown) {
 // crash: the connection breaks before the request is acted on. lose: it breaks
 // after that, so the answer is lost. lag: { <Linear id>: <number of queries that
 // do not show its new row yet> }. queryTrash: queries show rows in the trash,
-// which Notion's documentation says they do not.
-export async function standIn({ token, damage = {}, search = [], parents = {}, refuse = false, crash, lose, lag = {}, queryTrash = false } = {}) {
+// which Notion's documentation says they do not. searchPages: a search also gives
+// the pages held here. repos, workstreams: the options of those two properties.
+// without: a property that Tickets lacks. quote: every create is refused, with
+// this many characters of the body's text in the message.
+export async function standIn({
+  token, damage = {}, search = [], parents = {}, refuse = false, crash, lose, lag = {}, queryTrash = false, searchPages = false,
+  repos = ['example/app', 'example/project'], workstreams = ['importer'], without, quote,
+} = {}) {
   const calls = [];
   const pages = new Map();
   const unseen = new Map();
   let made = 0;
-  const properties = (given) => Object.fromEntries(Object.entries(TYPES).map(([name, type]) => {
-    const value = given[name]?.[type] ?? EMPTY[type] ?? null;
+  const isProject = (page) => page.parent?.data_source_id === 'projects-source';
+  const properties = (given, types) => Object.fromEntries(Object.entries(types).map(([name, type]) => {
+    // Notion gives a new row the default status.
+    const value = given[name]?.[type] ?? EMPTY[type] ?? (types === PROJECT_TYPES && name === 'Status' ? { name: 'Planned' } : null);
     return [name, { id: name, type, [type]: ['title', 'rich_text'].includes(type) ? value.map((part) => ({ plain_text: part.text.content })) : value }];
   }));
   const add = (id, page) => {
     pages.set(id, {
       in_trash: false, markdown: '', parent: { type: 'data_source_id', data_source_id: 'tickets-source' }, ...page,
-      object: 'page', id, properties: properties(page.properties ?? {}),
+      object: 'page', id, properties: properties(page.properties ?? {}, isProject(page) ? PROJECT_TYPES : TYPES),
     });
     return pages.get(id);
   };
-  const idOf = (page) => page.properties['Linear ID'].rich_text.map((part) => part.plain_text).join('');
+  const idOf = (page) => (page.properties['Linear ID'] ?? page.properties.Name)[isProject(page) ? 'title' : 'rich_text'].map((part) => part.plain_text).join('');
   const view = ({ markdown, ...page }) => page;
   // Top-level blocks: a collapsed section is one, and so is any other line.
   const sections = (markdown) => [...markdown.matchAll(/<toggle heading="h2">\n([^\n]*)[\s\S]*?\n<\/toggle>\n?/g)];
@@ -52,22 +63,27 @@ export async function standIn({ token, damage = {}, search = [], parents = {}, r
   function answer(method, path, body) {
     const [, kind, id, part] = path.split('?')[0].match(/^\/v1\/([a-z_]+)(?:\/([^/]+))?(?:\/([a-z_]+))?/);
     if (kind === 'users') return { object: 'user' };
-    if (kind === 'search') return { results: search, has_more: false };
+    if (kind === 'search') return { results: searchPages ? [...search, ...[...pages.values()].filter((page) => !page.in_trash).map(view)] : search, has_more: false };
     if (kind === 'data_sources' && part === 'query') {
-      const { equals } = body.filter.rich_text;
+      const { equals } = body.filter?.rich_text ?? body.filter?.title ?? {};
       const results = [...pages.values()].filter((page) => (queryTrash || !page.in_trash) && page.parent.data_source_id === id && (equals ? idOf(page) === equals : idOf(page)))
         .filter((page) => !(unseen.get(page.id) > 0 && unseen.set(page.id, unseen.get(page.id) - 1)));
       return { results: results.map(view), has_more: false };
     }
     if (kind === 'data_sources' && ['tickets-source', 'projects-source'].includes(id)) {
+      const types = id === 'projects-source' ? PROJECT_TYPES : TYPES;
+      const options = { ...OPTIONS, Workstream: workstreams, Repo: repos, ...(id === 'projects-source' && { Status: ['Planned', 'Active', 'Paused'] }) };
       return {
         id, parent: { type: 'database_id', database_id: id.replace('source', 'database') },
-        properties: Object.fromEntries(Object.entries(TYPES).map(([name, type]) => [name, { type, [type]: OPTIONS[name] ? { options: OPTIONS[name].map((option) => ({ name: option })) } : {} }])),
+        properties: Object.fromEntries(Object.entries(types).filter(([name]) => name !== without).map(([name, type]) => [name, {
+          type, [type]: options[name] ? { options: options[name].map((option) => ({ name: option })), ...(type === 'status' && { default_option: 'Planned' }) }
+            : name === 'Tickets' ? { data_source_id: 'tickets-source', type: 'dual_property', dual_property: { synced_property_name: 'Project' } } : {},
+        }])),
       };
     }
     if (kind === 'pages' && method === 'POST') {
       const page = add(`row-${++made}`, { properties: body.properties, parent: body.parent });
-      page.markdown = (damage[idOf(page)] ?? ((text) => text))(render(body.markdown));
+      page.markdown = (damage[idOf(page)] ?? ((text) => text))(render(body.markdown ?? ''));
       unseen.set(page.id, lag[idOf(page)] ?? 0);
       return view(page);
     }
@@ -107,6 +123,7 @@ export async function standIn({ token, damage = {}, search = [], parents = {}, r
     // A careless service repeats the request, token included, in its answer.
     const echo = `${request.headers.authorization} ${text.slice(0, 40)}`;
     if (refuse || request.headers.authorization !== `Bearer ${token}`) return send(401, { code: 'unauthorized', message: `API token is invalid: ${echo}` });
+    if (quote && request.method === 'POST' && request.url === '/v1/pages') return send(400, { code: 'validation_error', message: `The body is not valid near: ${body.markdown.slice(0, quote)}` });
     const result = answer(request.method, request.url, body);
     if (lose?.(request, body)) return request.socket.destroy();
     return result ? send(200, result) : send(404, { code: 'object_not_found', message: `Could not find it: ${echo}` });

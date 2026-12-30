@@ -1,7 +1,5 @@
 {
   "kind": "trial",
-  "projects": { "D": "project-d" },
-  "workstreams": {},
   "tickets": [
     {
       "identifier": "TRIAL-1",

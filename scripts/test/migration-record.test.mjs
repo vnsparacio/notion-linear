@@ -10,7 +10,8 @@ import { buildRecord, buildSection, buildTicket, plain, prepare, whyNotKeep } fr
 import { compareBodies } from '../migration/body.mjs';
 
 const SOURCE = JSON.parse(readFileSync(new URL('./fixtures/notion-migration/trial-source.json', import.meta.url)));
-const OPTIONS = { kind: 'run', date: '2027-01-05', projects: { A: 'project-a' }, workstreams: { 'lane: import': 'importer' } };
+const RULES = JSON.parse(readFileSync(new URL('./fixtures/notion-migration/config.json', import.meta.url))).migration;
+const OPTIONS = { kind: 'run', date: '2027-01-05', rules: RULES };
 const TICKET = {
   identifier: 'ABC-12', team: 'A', title: 'Made-up', description: 'Text.', status: 'Done', statusType: 'completed',
   createdAt: '2026-10-01T08:00:00.000Z', closedAt: '2026-10-02T08:00:00.000Z',
@@ -51,7 +52,7 @@ test('a value with no rule stops the build', () => {
     'two types': { labels: ['Bug', 'Feature'] }, 'no closing date': { closedAt: null }, 'a milestone alone': { milestone: 'First' },
   };
   for (const [name, extra] of Object.entries(cases)) assert.throws(() => build(extra), /ABC-12/, name);
-  assert.throws(() => buildRecord({ ...OPTIONS, tickets: [{ ...TICKET, blockedBy: ['ABC-99'] }] }, '2027-01-05'), /ABC-99, which is not in the record/);
+  assert.throws(() => buildRecord({ kind: 'run', tickets: [{ ...TICKET, blockedBy: ['ABC-99'] }] }, '2027-01-05', RULES), /ABC-99, which is not in the record/);
 });
 
 test('the body has the lines and sections in the order of the plan', () => {
@@ -127,7 +128,7 @@ test('what Notion would change is written so that it does not', () => {
 });
 
 test('a text cannot open or close a section', () => {
-  const { body } = build({ description: 'Before\n</toggle>\n```js\nnever closed', comments: [{ at: '2026-10-01T12:00:00Z', author: 'One', body: '<toggle heading="h2">\nWorkpad\n\nDo this.' }] });
+  const { body } = build({ description: 'Before\n</toggle>\n```js\nnever closed', comments: [{ at: '2026-10-01T12:00:00Z', author: 'One', body: '<toggle heading="h2">\nWorkpad\n\nDo this.' }] }, { rules: { ...RULES, noRule: { tags: { toggle: 'literal' } } } });
   assert.match(body, /\\<\/toggle>\n```js\nnever closed\n```\n/);
   assert.match(body, /\\<toggle heading="h2">\nWorkpad/);
   assert.equal(body.match(/^<toggle/gm).length, 2);
@@ -141,7 +142,7 @@ test('the "From Linear" section has what each Linear project has, and nothing fo
       milestones: [{ name: 'First release', description: 'The first.', targetDate: '2027-01-20' }], updates: ['dropped'],
     },
     { name: 'Second example', team: 'A', status: 'Backlog', priority: 'No priority', lead: null },
-  ], { date: '2027-01-05' });
+  ], { date: '2027-01-05', rules: RULES });
   assert.equal(section, `<toggle heading="h2">
 From Linear
 
@@ -173,11 +174,11 @@ The first.
 
 Status: Backlog
 </toggle>`);
-  assert.equal(buildSection([], { date: '2027-01-05' }), null);
+  assert.equal(buildSection([], { date: '2027-01-05', rules: RULES }), null);
 });
 
 test('every body of the trial agrees with itself', () => {
-  const record = buildRecord(SOURCE, '2027-01-05');
+  const record = buildRecord(SOURCE, '2027-01-05', RULES);
   assert.equal(record.tickets.length, 3);
   for (const { body } of record.tickets) assert.deepEqual(compareBodies(body, body), { content: null, formatting: [] });
 });
