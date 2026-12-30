@@ -14,7 +14,6 @@ How every Linear ticket moves to Notion, closed ones included: what moves, how e
 
 | What | Needed before |
 |---|---|
-| An answer for each kind of data that has no rule ([the dry run's result](#result-of-the-dry-run)) | Approval of the dry run |
 | Approval of the dry run, and the three new `Repo` options and the new `Workstream` options | The run |
 
 ## Summary
@@ -61,7 +60,7 @@ Every workflow status the four teams define. A closed ticket is mapped by its st
 
 A dash means the team does not have that status. The split of the open tickets is from 2026-12-28 for teams A and B, and from 2026-12-29 at 21:00 UTC for team D. Both add up to the totals above.
 
-Agents are otherwise barred from setting Done, Canceled and Duplicate. The run's exceptions are in [AGENTS.md](../AGENTS.md#workflow-rules): one for this table and one for [project rows](#projects). They cover nothing else.
+Agents are otherwise barred from setting Done, Canceled and Duplicate. The run's exceptions are in [AGENTS.md](../AGENTS.md#workflow-rules): one for this table and one for [project rows](#projects). They cover nothing else. The script reads the table from its config, so `build` compares the two: it refuses, and names the status, if the config has another target, a status that is not here, or lacks one that is. It never takes Ready for Agent as a target, whatever the table says.
 
 ## Projects
 
@@ -83,7 +82,9 @@ It opens with the same ["Copied from Linear" line](#the-linear-history-section) 
 | Status, priority, lead, target date | One labelled line each, as text. The Notion project's own `Status`, `Priority`, `Lead` and `Target date` are not set from them |
 | Short description, long description | As text, in that order |
 | Links | A list |
-| Milestones | Name, description and date |
+| Start date | A "Start date" line, as text |
+| Milestones | Name, description and date. The status of a milestone is dropped |
+| Creator, members, color, icon, health, and the dates it was created, updated and started | Dropped |
 | Project updates | Dropped: 6 updates stay in Linear, and the dry run lists them as dropped |
 
 A field that is empty in Linear has no line. [Projects, in the run](#order-of-operations) says how the section is written and checked.
@@ -128,6 +129,7 @@ Where no label gives `Type`, `Source` or `Workstream`, the property stays empty.
 | Milestone (26 closed tickets) | The end of the "Linear project" line |
 | A file stored in Linear (4 closed tickets) | The link is kept where it is, and the ticket is on a list for the owner. The link may stop working if Linear is given up |
 | Assignee | Dropped: agents never assign tickets to a person (see [architecture](architecture.md#why-this-does-not-clutter)) |
+| The date it was added to its Linear project | Dropped |
 | Creator, last-updated date | Dropped. Notion sets `Created` and `Updated` to the day of the run |
 | Estimate, due date, cycle, document | None in use. One that appears later has no rule, so it stops the dry run |
 
@@ -150,9 +152,17 @@ In this order:
 
 **A Linear cross-reference tag** (`<issue ... />`) is written as the plain identifier, such as `ABC-12`. Notion stores the tag as literal text otherwise. 231 descriptions, and comments on 196 tickets, hold one.
 
-**A Linear pull request tag** (`<pull-request label="owner/repo#12" ... />`) becomes a link to GitHub: `[owner/repo#12](https://github.com/owner/repo/pull/12)`, made from the label, because the tag's own address points to Linear. The owner decided this on 2026-12-30 UTC. A tag whose label has another form has no rule, so it stops the dry run. Nobody guesses its address.
+**A Linear pull request tag** (`<pull-request label="owner/repo#12" ... />`) becomes a link to GitHub: `[owner/repo#12](https://github.com/owner/repo/pull/12)`, made from the label, because the tag's own address points to Linear. The owner decided this on 2026-12-30 UTC. If the label has another form, such as a title, the link goes to the GitHub address in Linear's own record of the same pull request, which the config gives for each such tag. The owner decided this on the same day. A tag with neither has no rule, so it stops the dry run. Nobody guesses its address.
 
-**Any other tag of Linear**, such as one for underlined text or for a stored picture, has no rule either and stops the dry run. A tag has attributes or an end tag, or is a comment that starts with `linear:`. Other words in angle brackets, such as `<date>`, are text and are kept. In code, everything stays as it is.
+**Other tags of Linear**, decided by the owner on 2026-12-30 UTC:
+
+| Tag | In the body |
+|---|---|
+| Underlined text, `<u>` | The text, without the tag |
+| A picture or a video stored in Linear, `<linear-image>` and `<linear-embed>` | A normal link to the file, which stays in Linear |
+| The column widths of a table, a comment that starts with `linear:table-colwidths` | Dropped |
+
+A tag that is not named here has no rule and stops the dry run. A tag has attributes or an end tag, or is a comment that starts with `linear:`. Other words in angle brackets, such as `<date>`, are text and are kept. In code, everything stays as it is.
 
 **Outside code and links**, a file name (`notes.md`), an address without `https://` (`www.example.com`) and a name in double underscores (`__init__`) are written as inline code, and other bold text as `**x**`. Notion [changes them](#what-the-test-showed) otherwise. A `$` and the `<` of a tag get a backslash, because Notion reads formulas and tags there. A code block that never ends is closed, so that it cannot take in the sections below it. The angle brackets that Linear puts around the address of a link are left out.
 
@@ -166,7 +176,7 @@ Then:
 
 1. The status changes, one per line with its date, oldest first.
 2. The pull requests, and any other attached link.
-3. The comments and replies, word for word, oldest first, each under its date and author. Old workpads, plans and handoffs are comments like any other.
+3. The comments and replies, word for word, oldest first, each under its date and author. Old workpads, plans and handoffs are comments like any other. The mark that a comment is resolved is dropped, and the comment stays.
 
 Nothing from Linear goes in the Workpad, so no worker takes an old one for the current one. No comment is copied as a Notion comment, because workers read those as the owner's feedback.
 
@@ -212,7 +222,7 @@ Only the owner approves, after reading the report that the dry run writes beside
 node scripts/migrate-linear.mjs approve --record <record> --checksum <checksum>
 ```
 
-It asks for the first 8 characters of the checksum, and then writes the approval beside the record. It works only at a terminal. No agent runs it or writes that file. The approval holds for that one record: another checksum, a record with something that has no rule, or a change of the code that builds a record makes it worth nothing, and the dry run is made again.
+It asks for the first 8 characters of the checksum, and then writes the approval beside the record. It works only at a terminal. No agent runs it or writes that file. The approval holds for that one record: another checksum, a record with something that has no rule, or a change of the code that builds a record makes it worth nothing, and the dry run is made again. That code is compared by the content of its files, `source.mjs`, `record.mjs` and `body.mjs` in `scripts/migration/`, and not by the commit, so merging them unchanged keeps the approval.
 
 ### The token
 
@@ -271,16 +281,17 @@ The dry run makes no write call to either tracker.
 4. In the same report, give the re-authorization list, the tickets that point to a file stored in Linear, and what is dropped, project updates included. Then the totals per team, status, label, relation, Linear project and milestone, each with the baseline, the fresh count and the difference, changed ones first.
 5. Stop, list everything that caused it, and create nothing, if:
    - a status, priority, label, relation, file or other field in use has no rule in this plan;
+   - a ticket has two labels for one property, or a text that breaks the sections of the body;
    - a Linear team has no Notion project, or a project has no `owner/name`;
    - a relation points at a ticket that is not in the record; or
-   - the record does not add up to the fresh counts: one entry per ticket, and every relation, comment and label in its place. This catches a mistake in building the record, not a wrong filter in the query: that shows only as a difference from the baseline.
+   - the record does not add up to the fresh counts: one entry per ticket, and every relation, comment and label in its place. This catches a mistake in building the record and is no message about the data, so it ends `build` at once, with no report. It does not catch a wrong filter in the query: that shows only as a difference from the baseline.
 
-   The report still counts all the rest, but the record cannot be approved. The owner settles the cause, by adding the rule or value or by changing the ticket in Linear, and the dry run starts again. An answer goes in `noRule` of the config.
+   The report still counts all the rest, but the record cannot be approved. The owner settles the cause, by adding the rule or value or by changing the ticket in Linear, and the dry run starts again. An answer goes in `noRule` of the config, and as a rule in this plan.
 6. A total that differs from the baseline is not a stop. The owner reads the differences and either approves the output, which makes the fresh counts the ones the run is checked against, or asks for a change and a new dry run.
 
 ### Result of the dry run
 
-**2026-12-30:** the whole of Linear was read and the record was built, but the dry run stopped, as step 5 asks: 228 places hold data with no rule. Nothing was created. The record of this dry run cannot be approved. Once the owner has answered, `build` makes a new one from the same read of Linear.
+**2026-12-30:** the whole of Linear was read and the record was built. Nothing was created. The first dry run stopped, as step 5 asks: 228 places held data with no rule. The owner settled all of them [the same day](#what-had-no-rule), and `build` made a new record from the same read of Linear. **It has no open question**, and waits for the owner's approval.
 
 Linear was read on 2026-12-30 between 03:38 and 03:41 UTC. Every total equals the baseline, except that two open tickets of team D were canceled since ([NL-5 and NL-45](#what-this-replaces)). Linear's own lists, asked for by status type, end at the same numbers. There were no archived and no deleted tickets.
 
@@ -308,9 +319,11 @@ Linear was read on 2026-12-30 between 03:38 and 03:41 UTC. Every total equals th
 - **Longest body:** 41,420 characters.
 - **Time for the run:** about 35 to 50 minutes. This is worked out from the trial, where a start that checked two rows, created two and set two relations took 19 seconds in all. Nobody has timed a run of this size, and Notion can slow it down. A run that is stopped half way can be started again.
 
-What has no rule, for the owner to settle:
+#### What had no rule
 
-| Data | Places | Proposed |
+The owner's answers, given on 2026-12-30 UTC. Each is also a rule in its section above.
+
+| Data | Places | Answer |
 |---|---|---|
 | The date a ticket was added to its Linear project | 155 tickets | Drop |
 | A comment marked as resolved | 1 ticket | Drop the mark. The comment is kept |
