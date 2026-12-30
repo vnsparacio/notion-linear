@@ -174,6 +174,20 @@ test('a pull request tag becomes a link to GitHub, in a description and a commen
   }
 });
 
+test('a tag in the label of a link and a setting in a comment have no rule either', () => {
+  const found = [];
+  const notes = { problem: (kind, what) => found.push(what) };
+  assert.equal(prepare('[<u>More</u>](https://example.com/a)', [], notes), '[\\<u>More\\</u>](https://example.com/a)');
+  assert.equal(prepare('<!-- linear:table-colwidths:200,200 -->\n| a |', [], notes), '\\<!-- linear:table-colwidths:200,200 -->\n| a |');
+  assert.equal(prepare('[`<u>` as code](https://example.com/a)', [], {}), '[`<u>` as code](https://example.com/a)');
+  assert.match(found.join(), /<u>.*<linear:table-colwidths>/);
+  const answers = { tags: { u: 'unwrap', 'linear:table-colwidths': 'unwrap' } };
+  assert.equal(prepare('[<u>More</u>](https://example.com/a)', [], answers), '[More](https://example.com/a)');
+  assert.equal(prepare('<!-- linear:table-colwidths:200,200 -->\n| a |', [], answers), '| a |');
+  // Another comment is text.
+  assert.equal(prepare('<!-- note -->', [], {}), '\\<!-- note -->');
+});
+
 test('words in angle brackets are text, not a tag', () => {
   assert.equal(prepare('Coming in <ticket code>, on <date>.'), 'Coming in \\<ticket code>, on \\<date>.');
 });
@@ -245,7 +259,7 @@ test('the commands of the dry run: source, build with its report, and approve on
   assert.equal(stopped.status, 1);
   assert.match(stopped.stderr, /1 item\(s\) have no rule/);
   assert.match(stopped.stdout, /field: 1/);
-  assert.match(readFileSync(`${at('record.json')}.report.md`, 'utf8'), /## Without a rule \(1\)[\s\S]*A-2: .*estimate/);
+  assert.match(readFileSync(`${at('record.json')}.report.md`, 'utf8'), /## Without a rule \(1\)[\s\S]*estimate.*in: A-2/);
   const sum = stopped.stdout.match(/Checksum: ([0-9a-f]{64})/)[1];
   const approve = start('approve', '--record', at('record.json'), '--checksum', sum);
   assert.equal(approve.status, 1);

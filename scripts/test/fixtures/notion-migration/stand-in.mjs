@@ -76,7 +76,7 @@ export async function standIn({
       return {
         id, parent: { type: 'database_id', database_id: id.replace('source', 'database') },
         properties: Object.fromEntries(Object.entries(types).filter(([name]) => name !== without).map(([name, type]) => [name, {
-          type, [type]: options[name] ? { options: options[name].map((option) => ({ name: option })) }
+          type, [type]: options[name] ? { options: options[name].map((option) => ({ name: option })), ...(type === 'status' && { default_option: 'Planned' }) }
             : name === 'Tickets' ? { data_source_id: 'tickets-source', type: 'dual_property', dual_property: { synced_property_name: 'Project' } } : {},
         }])),
       };

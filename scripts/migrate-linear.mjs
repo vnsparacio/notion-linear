@@ -220,6 +220,8 @@ const COMMANDS = {
   async run(given) {
     const { path, record } = readRecord(given, 'run');
     if (!readApproval(approvalOf(path), given.checksum)) throw new Stop(`The owner has not approved this record. Nothing was started.\n${howToApprove(path, given.checksum)}`);
+    const reason = whyNotApprovable(record);
+    if (reason) throw new Stop(`This record cannot be used: ${reason}. Nothing was started.`);
     const config = readConfig(given);
     const { client } = connect(given);
     const journal = openJournal(path);

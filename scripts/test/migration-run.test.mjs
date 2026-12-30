@@ -245,6 +245,15 @@ test('F15: the command refuses to start without the owner\'s approval, says how 
   assert.match((await command(given)).err, /The owner has not approved this record/);
   assert.equal(server.calls.length, 0);
 
+  // An approval does not help a record that the dry run stopped on, or one that other code made.
+  for (const [change, why] of [[{ problems: [{ kind: 'tag', where: 'A-1', what: 'x' }] }, /1 item\(s\) have no rule/], [{ code: 'other' }, /made again/]]) {
+    const other = put('other.json', JSON.stringify({ ...RECORD, ...change }));
+    const otherSum = checksum(readFileSync(other, 'utf8'));
+    put('other.json.approval.json', JSON.stringify({ checksum: otherSum, approvedAt: '2027-01-05T00:00:00Z' }));
+    assert.match((await command([...given.slice(0, -4), '--record', other, '--checksum', otherSum])).err, why);
+  }
+  assert.equal(server.calls.length, 0);
+
   put('record.json.approval.json', JSON.stringify({ checksum: sum, approvedAt: '2027-01-05T00:00:00Z' }));
   const done = await command(given);
   assert.equal(done.code, 0, done.all);

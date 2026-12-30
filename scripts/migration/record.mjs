@@ -56,7 +56,11 @@ function span(text) {
 // A tag of Linear, as opposed to words in angle brackets: it has attributes, or
 // it is closed somewhere.
 const TAG = /^<([a-z][\w-]*)((?:\s+[\w-]+="[^"]*")*)\s*(\/?)>/i;
+// Linear keeps settings, such as the width of a table's columns, in comments.
+const SETTING = /^<!--\s*(linear:[\w-]+)[^>]*-->/;
 function readTag(text) {
+  const [setting, about] = text.match(SETTING) ?? [];
+  if (setting) return { name: about, value: () => undefined, whole: setting, inner: '' };
   const [open, name, attributes, empty] = text.match(TAG) ?? [];
   if (!open) return null;
   const close = empty ? -1 : text.indexOf(`</${name}>`, open.length);
@@ -95,10 +99,17 @@ function tidyLink(link, notes) {
   if (!label) return link;
   let out = '';
   for (let at = 0; at < label.length;) {
-    const tag = label[at] === '<' ? readTag(label.slice(at)) : null;
-    const done = tag && convertTag(tag, notes);
-    out += done ?? label[at];
-    at += done === null || done === undefined ? 1 : tag.whole.length;
+    const rest = label.slice(at);
+    const [code] = rest.match(/^(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/) ?? [];
+    const tag = label[at] === '<' ? readTag(rest) : null;
+    const done = code ?? (tag && convertTag(tag, notes));
+    if (typeof done === 'string') {
+      out += done;
+      at += code ? code.length : tag.whole.length;
+    } else {
+      out += /^<[!/A-Za-z]/.test(rest) && label[at - 1] !== '\\' ? '\\<' : label[at];
+      at++;
+    }
   }
   return out + target.replace(/^\(<(https?:\/\/[^\s<>()]+)>\)$/, '($1)');
 }

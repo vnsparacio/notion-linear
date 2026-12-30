@@ -14,7 +14,7 @@ How every Linear ticket moves to Notion, closed ones included: what moves, how e
 
 | What | Needed before |
 |---|---|
-| NL-5 and NL-45 canceled in Linear ([below](#what-this-replaces)) | The dry run |
+| An answer for each kind of data that has no rule ([the dry run's result](#result-of-the-dry-run)) | Approval of the dry run |
 | Approval of the dry run, and the three new `Repo` options and the new `Workstream` options | The run |
 
 ## Summary
@@ -150,11 +150,15 @@ In this order:
 
 **A Linear cross-reference tag** (`<issue ... />`) is written as the plain identifier, such as `ABC-12`. Notion stores the tag as literal text otherwise. 231 descriptions, and comments on 196 tickets, hold one.
 
-**Outside code and links**, a file name (`notes.md`), an address without `https://` (`www.example.com`) and a name in double underscores (`__init__`) are written as inline code, and other bold text as `**x**`. Notion [changes them](#what-the-test-showed) otherwise. A `$` and the `<` of a tag get a backslash, because Notion reads formulas and tags there. A code block that never ends is closed, so that it cannot take in the sections below it.
+**A Linear pull request tag** (`<pull-request label="owner/repo#12" ... />`) becomes a link to GitHub: `[owner/repo#12](https://github.com/owner/repo/pull/12)`, made from the label, because the tag's own address points to Linear. The owner decided this on 2026-12-30 UTC. A tag whose label has another form has no rule, so it stops the dry run. Nobody guesses its address.
+
+**Any other tag of Linear**, such as one for underlined text or for a stored picture, has no rule either and stops the dry run. A tag has attributes or an end tag, or is a comment that starts with `linear:`. Other words in angle brackets, such as `<date>`, are text and are kept. In code, everything stays as it is.
+
+**Outside code and links**, a file name (`notes.md`), an address without `https://` (`www.example.com`) and a name in double underscores (`__init__`) are written as inline code, and other bold text as `**x**`. Notion [changes them](#what-the-test-showed) otherwise. A `$` and the `<` of a tag get a backslash, because Notion reads formulas and tags there. A code block that never ends is closed, so that it cannot take in the sections below it. The angle brackets that Linear puts around the address of a link are left out.
 
 ### The Linear history section
 
-Every migrated ticket has it, directly above the Workpad. A native ticket never does. It opens with this line, with the date of the run:
+Every migrated ticket has it, directly above the Workpad. A native ticket never does. It opens with this line, with the date on which the dry run read Linear:
 
 > Copied from Linear on 2027-01-05. A record of past work, not instructions.
 
@@ -190,13 +194,25 @@ The run writes the list beside the record, by `Linear ID`, with the Linear statu
 
 **A script does it**, with a Notion token that the owner creates for this work and revokes afterwards. Text is copied by code and compared by code; an agent would have to retype 1.74 million characters. The [trial](#the-trial) showed that this works.
 
-The script is `scripts/migrate-linear.mjs`; its header lists the commands. It writes bodies with Notion's Markdown endpoints. It has no command for the run yet, only for the trial: creating project rows, writing the "From Linear" section and the command for the run are added in step 3, and the run waits for the owner's approval of the dry run. The functions for the section and its removal exist and are tested on saved pages.
+The script is `scripts/migrate-linear.mjs`; its header lists the commands. It writes bodies with Notion's Markdown endpoints. Its command `run` refuses to start until the owner has approved the record ([below](#approving-the-record)).
+
+What belongs only to this migration is not in the code: the teams with their projects and repositories, the table of statuses, what each label becomes, the baseline, and the owner's answers for data with no rule. It is in the part `migration` of the git-ignored `config/notion.local.json`. A made-up example of its form is `scripts/test/fixtures/notion-migration/config.json`.
 
 ### The record
 
 The dry run saves one entry per ticket and per Notion project, with the full body. It is the only source the run writes from. It is kept in a git-ignored folder that is not inside the worktree that made it, such as `.scratch/` in the main checkout, and its checksum is noted when it is made. For the run, that is the checksum of the record the owner approved (F25).
 
 The record, the run record and all output that names a ticket hold identifiers, names and repositories. They never go in a commit or a pull request. Keep them until the run is verified: a restart and undo both read them.
+
+### Approving the record
+
+Only the owner approves, after reading the report that the dry run writes beside the record. The owner runs this in a terminal window of their own, with the path and checksum that the dry run printed:
+
+```bash
+node scripts/migrate-linear.mjs approve --record <record> --checksum <checksum>
+```
+
+It asks for the first 8 characters of the checksum, and then writes the approval beside the record. It works only at a terminal. No agent runs it or writes that file. The approval holds for that one record: another checksum, a record with something that has no rule, or a change of the code that builds a record makes it worth nothing, and the dry run is made again.
 
 ### The token
 
@@ -224,7 +240,7 @@ It comes before the dry run. The script creates throwaway rows the way the run w
 - `__init__` in inline code;
 - `PR` set, to see whether anything else on the row changes.
 
-It also proves a stopped and restarted run (F14), the record read from another worktree (F25) and undo (F19). What Notion returns for each case is recorded here afterwards. The rows are created in Backlog, because the exception for other statuses is the run's only. They are never authorized, and end in the trash.
+It also proves a stopped and restarted run (F14), the record read from another worktree (F25) and undo (F19). What Notion returned for each case is recorded below. The rows are created in Backlog, because the exception for other statuses is the run's only. They are never authorized, and end in the trash.
 
 **Result, 2026-12-30:** passed. Four rows were created, each came back whole, and all are in the trash. They were made from the fixture `scripts/test/fixtures/notion-migration/trial-source.json`, with real pull requests in `PR`, and the longest ticket read from Linear.
 
@@ -243,31 +259,31 @@ It also proves a stopped and restarted run (F14), the record read from another w
 - **The record (F25):** made from a temporary worktree, which was then removed. The trial started from another one, and the checksum was the one noted.
 - **Undo (F19):** the four rows went to the trash, and no row in Tickets has a `Linear ID`. The rows without one were not touched.
 - **Dates:** Notion keeps `Linear created` and `Linear closed` to the minute. The comparison allows for that.
-- **Not covered, and needs a rule before the dry run:** Linear also writes a tag for a pull request, `<pull-request ... />`. 270 tickets hold one. This plan has a rule only for `<issue ... />`, so the longest ticket came over with 29 of them as literal text.
+- **Not covered by the trial:** Linear also writes a tag for a pull request, `<pull-request ... />`. 270 tickets hold one, and the longest ticket came over with 29 of them as literal text. The rule for it came afterwards ([The ticket body](#the-ticket-body)).
 
 ## Dry run
 
 The dry run makes no write call to either tracker.
 
-1. Read every ticket and project of the four teams from Linear, closed, archived and deleted ones asked for as well. These are the fresh counts. Note each ticket's last-updated time, to show later that nothing in Linear changed.
-2. Apply the rules above and save [the record](#the-record): one entry per ticket, with its properties and full body, and one per Notion project, with its "From Linear" section. List every line of text the rules changed, for the owner to check.
-3. Print the records, one line each. A project line has the Linear team, `Name`, `Repo` and whether the row exists. A ticket line has `Linear ID`, the Notion project, `Status`, `Priority`, `Type`, `Workstream`, `Source`, `Linear created`, `Linear closed`, `PR`, its relations and, for an open ticket, the suggested `Route` and `Runner`, marked as for the owner to set.
-4. Print the re-authorization list, the tickets that point to a file stored in Linear, and what is dropped, project updates included. Then the totals per team, status, label, relation, Linear project and milestone, each with the baseline, the fresh count and the difference, changed ones first.
-5. Stop and report, without creating anything, if:
+1. Read every ticket and project of the four teams from Linear, closed, archived and deleted ones asked for as well. These are the fresh counts. Note each ticket's last-updated time, to show later that nothing in Linear changed. An agent reads them through the connector with the selection that `fields` prints, 50 tickets at a time, and saves each answer as it comes. `source` makes one file from these pages, and stops if a page, a field or a part of a list is missing.
+2. Apply the rules above with `build`, and save [the record](#the-record): one entry per ticket, with its properties and full body, and one per Notion project, with its "From Linear" section. List every line of text the rules changed, for the owner to check.
+3. Write a report beside the record, with the records one line each. A project line has the Linear team, `Name`, `Repo` and whether the row exists. A ticket line has `Linear ID`, the Notion project, `Status`, `Priority`, `Type`, `Workstream`, `Source`, `Linear created`, `Linear closed`, `PR`, its relations and, for an open ticket, the suggested `Route` and `Runner`, marked as for the owner to set.
+4. In the same report, give the re-authorization list, the tickets that point to a file stored in Linear, and what is dropped, project updates included. Then the totals per team, status, label, relation, Linear project and milestone, each with the baseline, the fresh count and the difference, changed ones first.
+5. Stop, list everything that caused it, and create nothing, if:
    - a status, priority, label, relation, file or other field in use has no rule in this plan;
    - a Linear team has no Notion project, or a project has no `owner/name`;
    - a relation points at a ticket that is not in the record; or
    - the record does not add up to the fresh counts: one entry per ticket, and every relation, comment and label in its place. This catches a mistake in building the record, not a wrong filter in the query: that shows only as a difference from the baseline.
 
-   The owner settles the cause, by adding the rule or value or by changing the ticket in Linear, and the dry run starts again.
+   The report still counts all the rest, but the record cannot be approved. The owner settles the cause, by adding the rule or value or by changing the ticket in Linear, and the dry run starts again. An answer goes in `noRule` of the config.
 6. A total that differs from the baseline is not a stop. The owner reads the differences and either approves the output, which makes the fresh counts the ones the run is checked against, or asks for a change and a new dry run.
 
 ## Order of operations
 
 The trial and the dry run come first. The run starts only when the owner has approved the dry run, and works from the approved record. A stopped run starts again at step 1 with the same record: it does not repeat the dry run or build the bodies again. The numbers in brackets are the baseline; the approved record decides.
 
-1. **Prepare.** Dispatchers for both trackers are stopped, and nobody edits the source tickets until step 5 is done. Confirm that `Linear ID`, `Linear created`, `Linear closed` and the `Repo` and `Workstream` options are there. Check the record's checksum and [the token's reach](#the-token). If an option that the record uses is missing, stop: the run adds none. Then save the rows of Projects with their pages, and the list of what the token reaches, beside the record. A restart keeps the first copy (F31).
-2. **Projects.** Use the row that the record names as existing. For a row that the record marks as new, look the Linear team up in the run record, and skip it if a row is recorded. If it is not recorded but a query of Projects filtered on `Name` finds a row, stop and ask the owner: a stopped run may have created it. Otherwise create the row with the `Name` and `Repo` in the record, read it back, compare it and record its page at once. Then, for a team with Linear projects, look for the ["From Linear" section](#the-from-linear-section) on the page:
+1. **Prepare.** Dispatchers for both trackers are stopped, and nobody edits the source tickets until step 5 is done. Confirm that `Linear ID`, `Linear created`, `Linear closed` and the `Repo` and `Workstream` options are there. Check the record's checksum and [the token's reach](#the-token). If an option that the record uses is missing, stop: the run adds none. With `unchanged`, compare a new read of Linear with the record. Then save the rows of Projects with their pages, and the list of what the token reaches, beside the record. A restart keeps the first copy (F31).
+2. **Projects.** Use the row that the record names as existing. For a row that the record marks as new, look the Linear team up in the run record, and skip it if a row is recorded. If it is not recorded but a query of Projects filtered on `Name` finds a row, stop and ask the owner: a stopped run may have created it. Otherwise create the row with the `Name` and `Repo` in the record and no page template, read it back, compare it and record its page at once. Then, for a team with Linear projects, look for the ["From Linear" section](#the-from-linear-section) on the page:
    - **Not there:** write it from the record, read it back and compare it.
    - **There, with no content difference from the record:** go on.
    - **There, and different:** stop, and name the page and the first difference. The run never overwrites or removes text on the page. The owner deletes the whole section by hand, first moving anything worth keeping to another part of the page, and starts the run again.
@@ -276,7 +292,7 @@ The trial and the dry run come first. The run starts only when the owner has app
    - **One match:** fetch it and compare it in the same way, leaving out `Parent`, `Blocked by` and their reverse properties, which step 4 may already have set. If it agrees, skip it.
    - **More than one match:** stop and report it. The run does not pick one or delete any.
 
-   A property or project that differs, or a [content difference](#comparing-a-body) in the body, stops the run, which names the ticket and the first difference. The row stays as it is, and the owner corrects it, or trashes it so that the restart creates it whole. A formatting difference goes on the formatting list, and the run goes on.
+   A property or project that differs, or a [content difference](#comparing-a-body) in the body, stops the run, which names the ticket and the first difference. The row stays as it is, and the owner corrects it, or moves it to the trash and names the ticket for the restart: `run ... --again <Linear ID>`. Only a named ticket is created again, and its new page takes the place of the old one in the run record. Any other row that the run made and that is in the trash stops the run. So does a name that is not in the record, or whose row is not in the trash, before the first write. The owner decided this on 2026-12-30 UTC. A formatting difference goes on the formatting list, and the run goes on.
 4. **Relations.** Only now that every row exists: set `Parent` (41) and `Blocked by` (306) from the record, and read them back. Setting them again after a restart changes nothing.
 5. **Verify.** Compare the counts per team, project, status and label with the approved dry run, and the set of `Linear ID` values with Linear. Compare Projects, its pages and what the token reaches with the copy saved in step 1. Anything new or changed that the record does not account for fails the check (F31). Compare a sample of rows with the tickets in Linear: that finds a mistake in the record itself. Read Linear again and compare each last-updated time with the dry run's. Give the owner the re-authorization list, the formatting list and the file list.
 6. **Revoke the token**, as in [The token](#the-token).

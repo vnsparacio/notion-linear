@@ -45,6 +45,14 @@ export const DROPPED = {
   ticket: ['creator', 'assignee', 'updatedAt', 'subscribers', 'reactions'], project: ['updates'], comment: ['reactions'], milestone: [], link: [],
 };
 
+/** Fields that Linear has and that are not asked for. The report names them. */
+export const NOT_READ = [
+  'ticket: the name of its git branch, reminders and marks of the SLA and of triage suggestions, the count of customers',
+  'comment: the time of its last edit',
+  'pull request: everything but its address, title and dates, which GitHub holds',
+  'project: its progress in percent, its scratch notes and the template it was made from',
+];
+
 export const isEmpty = (value) => value === null || value === undefined || value === '' || value === false
   || (Array.isArray(value) && !value.length) || (Array.isArray(value.items) && !value.items.length);
 

@@ -1,6 +1,8 @@
 // The report of the dry run: what the run would create, what needs the owner,
 // and the totals. It is made from the record alone, and holds names from Linear,
 // so it stays beside the record and out of the repository.
+import { NOT_READ } from './source.mjs';
+
 const by = (items, key) => {
   const out = {};
   for (const item of items) for (const name of [].concat(key(item))) (out[name] ??= []).push(item);
@@ -89,12 +91,14 @@ export function reportText(record, rules) {
     '# Dry run', `Linear was read between ${record.read?.from} and ${record.read?.to}. Nothing was created. ${tickets.length} ticket(s) would be.`,
     `## Without a rule (${problems.length})`,
     problems.length ? 'The dry run stops here. The owner settles each one, and it is made again.' : 'None.',
-    ...Object.entries(by(problems, ({ kind }) => kind)).map(([kind, items]) => `### ${kind} (${items.length})\n\n${list(items.map(({ where, what }) => `${where}: ${what}`))}`),
+    ...Object.entries(by(problems, ({ kind }) => kind)).map(([kind, items]) => `### ${kind} (${items.length})\n\n${
+      list(Object.entries(by(items, ({ what }) => what)).map(([what, same]) => `${what}. ${same.length} time(s), in: ${[...new Set(same.map(({ where }) => where))].join(', ')}`))}`),
     `## Re-authorization list (${again.length} tickets)`, 'Authorized or queued in Linear. The run authorizes none of them. The values are for the owner to set.',
     list(again.map((ticket) => `${ticket.linearId}: ${ticket.linear.status} in Linear; ${suggestion(ticket, rules)}`)),
     `## Files stored in Linear (${filed.length} tickets)`, list(filed.map(({ linearId, files }) => `${linearId}: ${files.join(', ')}`)),
     '## Options that have to be there', list(Object.entries(optionsUsed(record)).map(([name, values]) => `**${name}:** ${values.join(', ')}`)),
     '## Dropped', list(Object.entries(dropped).filter(([, count]) => count).map(([name, count]) => (name === 'project.updates' ? `${count} project update(s)` : `${name}: on ${count}`))),
+    'Not read from Linear at all:', list(NOT_READ),
     '## Projects', table(['Linear team', 'Name', 'Repo', 'Row', 'From Linear section'], projects
       .map(({ team, name, repo, page, linearProjects }) => row(team, name, repo, page ? 'exists' : 'new', linearProjects ? `${linearProjects} Linear project(s)` : 'none'))),
     '## Totals', table(['What', 'Team', 'Baseline', 'Now', 'Difference'], totalRows(totals(record), rules.baseline)),

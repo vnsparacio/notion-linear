@@ -102,7 +102,7 @@ export function checkProjects(before, after, record, journal, config, { hide } =
     for (const [property, { type, value }] of Object.entries(now.properties)) {
       // The properties that were added are named above already.
       if (old && !old.properties[property]) continue;
-      const want = old ? old.properties[property].value : { Name: plan.name, Repo: plan.repo }[property] ?? (type === 'status' ? journal.projects[plan.team].status : null);
+      const want = old ? old.properties[property].value : { Name: plan.name, Repo: plan.repo }[property] ?? (type === 'status' ? after.schemas.projects[property]?.config.default_option ?? null : null);
       if (!same(value, want)) faults.push(`${name}: the property ${property} is ${JSON.stringify(value)}, not ${JSON.stringify(want)}`);
     }
     const pages = now.children.filter((id) => !old?.children.includes(id));
@@ -181,18 +181,17 @@ async function createProjects(client, config, record, journal, schema, say) {
       id = made.page;
       const row = await client.request('GET', `/v1/pages/${id}`);
       if (row.in_trash) stop('it is in the trash');
-      const first = made.status === undefined;
+      const first = !made.checked;
       for (const [property, { type }] of Object.entries(row.properties)) {
         if (byNotion(type) || isOtherEnd(schema[property] && { type, relation: schema[property].relation }, config.tickets)) continue;
         const have = await fromNotion(client, row, property);
         // Notion gives a new row its default status, and nothing else.
-        if (type === 'status' && first) made.status = have;
-        const want = { Name: name, Repo: repo }[property] ?? (type === 'status' ? made.status : null);
+        const want = { Name: name, Repo: repo }[property] ?? (type === 'status' ? schema[property]?.status?.default_option ?? null : null);
         if (have !== want) stop(`${property} is ${JSON.stringify(have)}, not ${JSON.stringify(want)}`);
       }
-      made.status ??= null;
-      journal.save();
       if (first && steady(await readMarkdown(client, id))) stop('it has text, though none was written. A page template may have been applied');
+      made.checked = true;
+      journal.save();
     }
     result.pages[team] = id;
     if (section && await writeSection(client, { page: id, section }) === 'written') result.written++;
