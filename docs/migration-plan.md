@@ -62,7 +62,7 @@ Every workflow status the four teams define. A closed ticket is mapped by its st
 
 A dash means the team does not have that status. The split of the open tickets is from 2026-12-28 for teams A and B, and from 2026-12-29 at 21:00 UTC for team D. Both add up to the totals above.
 
-Agents are otherwise barred from setting Done, Canceled and Duplicate. The run's exceptions are in [AGENTS.md](../AGENTS.md#workflow-rules): one for this table and one for [project rows](#projects). They cover nothing else. The script reads the table from its config, so `build` compares the two: it refuses, and names the status, if the config has another target, a status that is not here, or lacks one that is. It never takes Ready for Agent as a target, whatever the table says.
+Agents are otherwise barred from setting Done, Canceled and Duplicate. The run's exceptions are in [AGENTS.md](../AGENTS.md#workflow-rules): one for this table and one for [project rows](#projects). They cover nothing else. In this repository both exceptions ended after the run ([D27](decisions.md#d27-linear-stays-as-a-read-only-archive-and-the-migration-runs-exceptions-end)): what agents may do in another workspace is set by that workspace's own rules. The script reads the table from its config, so `build` compares the two: it refuses, and names the status, if the config has another target, a status that is not here, or lacks one that is. It never takes Ready for Agent as a target, whatever the table says.
 
 ## Projects
 

@@ -280,6 +280,21 @@ Why: the owner gave no reasons.
 
 What would change it: nothing. It was for one stop of one run, and that run is over.
 
+### D27. Linear stays as a read-only archive, and the migration run's exceptions end
+
+Decided by the owner on 2026-12-30 UTC, in a session. The dispatcher asked: "Should I record that Linear stays as a read-only archive for now, and file the ticket to remove those special permissions?" The owner answered: "Yes, do both".
+
+- **Linear stays as a read-only archive for now.** No agent writes to it. The owner set no date.
+- **The special permissions of the migration run are removed** from the rules: creating a Tickets row with the status that its record gives it, Done, Canceled and Duplicate included, and creating project rows and writing their "From Linear" section. The run is over: the ENG-84 ticket is Done and the token is revoked ([result](migration-plan.md#result-of-the-run)). Moving another ticket with the script in this workspace would need the owner to put an exception back.
+
+The dispatcher's suggestion, made with the question, was to decide about closing Linear once Symphony has run against Notion. It is a suggestion and not part of the owner's decision.
+
+This ends the exceptions that [D23](#d23-every-linear-ticket-moves-to-notion-closed-ones-included) records under P6, and the one for the status of a new row. The dispatcher's exceptions, the one for merging and the one for the Control room page ([D22](#d22-the-control-room-page-is-the-one-page-created-without-a-parent)) are unchanged.
+
+Why: the owner gave no reasons.
+
+What would change it: the owner deciding to close Linear, or to move more tickets.
+
 ## Proposed, not yet confirmed
 
 - **GitHub sync:** use Notion's GitHub pull requests property with status auto-update. Notion's help pages disagree on whether a merged PR marks the task done. Confirmed for a merge ([D20](#d20-the-notion-pilot-passed)): the property set the ticket to Done two seconds after its pull request was merged. Opening a pull request linked it to the ticket and left the status as it was. Not yet confirmed: what the property does when a pull request is closed without a merge. The dispatcher still sets Done for a merged PR that is not Done ([D18](#d18-the-dispatcher-may-set-done-only-for-a-merged-pull-request)), as the fallback.
