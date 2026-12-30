@@ -8,6 +8,7 @@ D1 to D12 under Decisions are decided. F6 states the behavior to build, and so d
 
 **The ENG-58 amendment** lets the project picker of [ENG-18](../ENG-18/spec.md#the-eng-58-amendment-choosing-a-project) narrow this view, and adds F51 to F53. Its decisions are D9 to D17 in `specs/ENG-18/`, decided there; they are not the D9 to D12 of this file. The chosen project is kept in this browser (`specs/ENG-18/` D12), so a reload does not reset it. With a project chosen, the rows above change as follows:
 
+- **Several projects can be chosen** since [the ENG-95 amendment](../ENG-18/spec.md#the-eng-95-amendment-several-projects-at-once). "Alpha" in F51 to F53 means Alpha alone. With several, the line of F52 ends "outside these projects." (`specs/ENG-18/` F57).
 - **Narrowed to that project's tickets:** F1, F2, F3, F4, F5, F6, F14, F23, F24, F28, F30 and F44.
 - **Not narrowed, but reached when the picker unticks a hidden ticket (F53):** F47, F49 and F50.
 - **No change:** every other row, read for the tickets shown. Blockers are still read from every loaded ticket (F9, F10, F19, F34, F41).

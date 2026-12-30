@@ -53,6 +53,7 @@ export function Views({
             <ControlRoom
               tickets={loaded.tickets}
               shown={project.shown}
+              chosen={project.choice.length}
               pages={loaded.pages}
               readOnly={readOnly}
               ownerNoteMapped={loaded.ownerNoteMapped}

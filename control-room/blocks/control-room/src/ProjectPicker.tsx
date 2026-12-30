@@ -1,17 +1,17 @@
 /** @jsxRuntime automatic */
 /** @jsxImportSource react */
-// The project picker above the tab bar (specs/ENG-18, F24 to F35). Its rules
-// are in projects.ts. The pragmas above let the plain-node tests render this file.
+// The project picker above the tab bar (specs/ENG-18, F24 to F35 and F54
+// to F57). Its rules are in projects.ts. The pragmas above let the plain-node tests render this file.
 import { useMemo, useState, useSyncExternalStore } from "react"
 import { oneRun, oneWrite } from "./bulk"
 import type { Load } from "./load"
 import type { Ticket } from "./model"
-import { narrow, picker, recall, remember, type Names, type Picker } from "./projects"
+import { ALL, narrow, picker, recall, remember, toggle, type Names, type Picker } from "./projects"
 
 const browser = () => window.localStorage
 const NO_NAMES: Names = new Map()
 
-/** The chosen project, kept in this browser, and the tickets under it. */
+/** The chosen projects, kept in this browser, and the tickets under them. */
 export function useProject(projects: Load<Names>, projectMapped: boolean, tickets: Ticket[]) {
   const [remembered, setRemembered] = useState(() => recall(browser))
   const running = useSyncExternalStore(oneRun.subscribe, oneRun.snapshot, oneRun.snapshot)
@@ -32,10 +32,12 @@ export function useProject(projects: Load<Names>, projectMapped: boolean, ticket
   return {
     ...current,
     disabled: writing,
-    /** The tickets of the chosen project. Join blockers with all of them. */
+    /** The tickets of the chosen projects. Join blockers with all of them. */
     shown: useMemo(() => narrow(tickets, current.choice, current.names), [tickets, current]),
-    onChoose(choice: string) {
+    /** Changes what is ticked on screen, so an entry that is not offered goes. */
+    onToggle(value: string) {
       if (oneRun.held || oneWrite.held) return
+      const choice = toggle(current.choice, value)
       setRemembered(choice)
       remember(browser, choice)
     },
@@ -47,8 +49,8 @@ export function ProjectPicker({
   entries,
   choice,
   disabled,
-  onChoose,
-}: Picker & { disabled: boolean; onChoose: (choice: string) => void }) {
+  onToggle,
+}: Picker & { disabled: boolean; onToggle: (value: string) => void }) {
   if (notice)
     return (
       <p className="note" role="status">
@@ -57,17 +59,18 @@ export function ProjectPicker({
     )
   if (entries.length === 0) return null
   return (
-    <div className="filters project">
-      <label>
-        Project
-        <select value={choice} disabled={disabled} onChange={(e) => onChoose(e.target.value)}>
-          {entries.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-    </div>
+    <fieldset className="project" disabled={disabled}>
+      <legend>Project</legend>
+      {entries.map(({ value, label }) => (
+        <label key={value}>
+          <input
+            type="checkbox"
+            checked={value === ALL ? choice.length === 0 : choice.includes(value)}
+            onChange={() => onToggle(value)}
+          />
+          <span>{label}</span>
+        </label>
+      ))}
+    </fieldset>
   )
 }

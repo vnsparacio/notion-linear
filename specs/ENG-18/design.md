@@ -55,7 +55,7 @@ Revert the implementation pull requests and deploy again. The block stores no da
 
 Follows D9 to D17 in [spec.md](spec.md#decisions-1).
 
-- **State owner**: the `Project` relation on each ticket, and the name on the project's row. The block holds the chosen project's id, in memory and in `localStorage` (D12).
+- **State owner**: the `Project` relation on each ticket, and the name on the project's row. The block holds the ids of the chosen projects, in memory and in `localStorage` (D12, and D10 as the ENG-95 amendment changed it).
 - **Interfaces**: `control-room/src/index.ts` gains an optional `project` column (relation) on Tickets, a data source `projects` with the one property `name` (title), and the grant `page.read` on `data_source:projects`. **After deploying, the owner connects Projects, maps `Name` and `Project`, and approves the access.** The ticket header's declaration does not change. No Notion property is added.
 - **Data flow**: a second query reads the project rows. Tickets are joined to them by id in the browser. Every join of blockers uses all loaded tickets; the picker narrows what is drawn and counted afterwards.
 
@@ -74,5 +74,5 @@ New dependencies: none.
 
 **Trade-offs**: the block can read more than it did. The picker narrows only what was loaded: past 999 tickets a project's list is partial, under the same notice as today.
 
-**Rollback**: revert and deploy again. The only stored data is the id in the browser, which nothing else reads. The owner can disconnect Projects in Data access.
+**Rollback**: revert and deploy again. The only stored data is the list of ids in the browser, which nothing else reads. The owner can disconnect Projects in Data access.
 

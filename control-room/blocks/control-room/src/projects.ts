@@ -1,9 +1,10 @@
-// Pure rules for the project picker (specs/ENG-18, F24 to F35). No Notion or
+// Pure rules for the project picker (specs/ENG-18, F24 to F35 and F54 to F57). No Notion or
 // React imports, so they can be tested with plain node.
 import { needsYou, queueLength, type Ticket } from "./model"
 
-/** What can be chosen besides a project's page id. */
+/** The entry that stands for no choice. It is never in a choice itself. */
 export const ALL = "all"
+/** What can be chosen besides a project's page id. */
 export const NONE = "none"
 /** Also `Ticket.project` where the viewer may not read the relation. */
 export const UNKNOWN = "unknown"
@@ -14,7 +15,7 @@ export type Names = ReadonlyMap<string, string>
 export type Picker = {
   notice: string // what the owner has to connect or map, or ""
   entries: { value: string; label: string }[] // none: no picker is shown
-  choice: string
+  choice: string[] // the entries ticked, in the order shown; none: every ticket
 }
 
 /** The entry a ticket is under. */
@@ -24,7 +25,7 @@ function entryOf(t: Ticket, names: Names) {
 }
 
 /**
- * The picker, from how far the project rows have loaded. The remembered choice
+ * The picker, from how far the project rows have loaded. A remembered entry
  * holds only while it is offered. It is not given up when it is not: the
  * tickets or the project rows may still be on their way.
  */
@@ -39,9 +40,9 @@ export function picker({
   projectMapped: boolean
   tickets: Ticket[]
   names: Names
-  remembered: string | null
+  remembered: string[]
 }): Picker {
-  const without = (notice: string): Picker => ({ notice, entries: [], choice: ALL })
+  const without = (notice: string): Picker => ({ notice, entries: [], choice: [] })
   if (phase === "loading") return without("")
   if (phase !== "ready") return without("Connect Projects in Data access to choose a project.")
   if (!projectMapped) return without("Map Project in Data access to choose a project.")
@@ -56,46 +57,57 @@ export function picker({
     ...(used.has(UNKNOWN) ? [{ value: UNKNOWN, label: "Unknown project" }] : []),
     ...(used.has(NONE) ? [{ value: NONE, label: "No project" }] : []),
   ]
-  const offered = remembered !== null && entries.some((e) => e.value === remembered)
-  return { notice: "", entries, choice: offered ? remembered : ALL }
+  const choice = entries.map((e) => e.value).filter((v) => v !== ALL && remembered.includes(v))
+  return { notice: "", entries, choice }
+}
+
+/** The choice after one entry is ticked or unticked. All projects clears it. */
+export function toggle(choice: string[], value: string) {
+  if (value === ALL) return []
+  return choice.includes(value) ? choice.filter((v) => v !== value) : [...choice, value]
 }
 
 /**
- * The tickets under one entry. Join blockers before this, with every loaded
+ * The tickets under the chosen entries, or all with none. Join blockers before this, with every loaded
  * ticket: one that is left out would count as unknown, and so as open.
  */
-export function narrow(tickets: Ticket[], choice: string, names: Names) {
-  return choice === ALL ? tickets : tickets.filter((t) => entryOf(t, names) === choice)
+export function narrow(tickets: Ticket[], choice: string[], names: Names) {
+  return choice.length === 0 ? tickets : tickets.filter((t) => choice.includes(entryOf(t, names)))
 }
 
 /**
  * The line under Needs you (specs/ENG-15, F52): how many of its rows the picker
- * hides, or "" for none.
+ * hides, or "" for none. `chosen` is how many entries are ticked.
  */
-export function outsideNotice(all: Ticket[], shown: Ticket[]) {
+export function outsideNotice(all: Ticket[], shown: Ticket[], chosen: number) {
   const n = queueLength(needsYou(all)) - queueLength(needsYou(shown))
   if (n <= 0) return ""
-  return `${n} more ${n === 1 ? "needs" : "need"} you outside this project.`
+  return `${n} more ${n === 1 ? "needs" : "need"} you outside ${chosen > 1 ? "these projects" : "this project"}.`
 }
 
 const KEY = "control-room.project"
 /** `localStorage`, behind a function: in some frames reading it throws. */
 type Storage = () => Pick<globalThis.Storage, "getItem" | "setItem"> | null | undefined
 
-/** The choice this browser kept, or null. */
-export function recall(storage: Storage) {
+/** The choice this browser kept, or none. */
+export function recall(storage: Storage): string[] {
+  let kept: string | null | undefined
   try {
-    return storage()?.getItem(KEY) ?? null
+    kept = storage()?.getItem(KEY)
+    const list: unknown = JSON.parse(kept ?? "[]")
+    if (Array.isArray(list)) return list.filter((v) => typeof v === "string")
   } catch {
-    return null
+    // Storage is blocked, or the value is not JSON.
   }
+  // The picker for one project kept its id bare, or "all".
+  return kept && kept !== ALL ? [kept] : []
 }
 
 /** Keeps the choice in this browser. False when the browser refuses. */
-export function remember(storage: Storage, choice: string) {
+export function remember(storage: Storage, choice: string[]) {
   try {
     const store = storage()
-    store?.setItem(KEY, choice)
+    store?.setItem(KEY, JSON.stringify(choice))
     return Boolean(store)
   } catch {
     return false
