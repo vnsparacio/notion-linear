@@ -10,7 +10,7 @@ import { text } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '../migration/notion.mjs';
 import { checksum, buildRecord } from '../migration/record.mjs';
-import { checkProjects, runMigration, takeSnapshot } from '../migration/run.mjs';
+import { checkProjects, runMigration, takeSnapshot, verifyRows } from '../migration/run.mjs';
 import { standIn } from './fixtures/notion-migration/stand-in.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../migrate-linear.mjs', import.meta.url));
@@ -175,6 +175,83 @@ test('a fault fails the run itself, though every ticket is right', async (t) => 
   const add = server.pages.get('project-a');
   const result = await start(RECORD, { say: (line) => { if (/^B-1/.test(line)) add.properties.Status.status = { name: 'Paused' }; } });
   assert.match(result.faults.join(), /Example app.*Status/);
+});
+
+// --- the closing check, on rows as Notion lists them ------------------------
+
+// More rows than one answer holds, and one that waits for more others than a
+// page shows.
+const BLOCKERS = Array.from({ length: 30 }, (_, index) => `A-${index + 1}`);
+const BIG = buildRecord({
+  kind: 'run',
+  tickets: [
+    ...Array.from({ length: 119 }, (_, index) => ticket(`A-${index + 1}`)),
+    ticket('A-120', { blockedBy: BLOCKERS, parent: 'A-1' }), ticket('B-1'),
+  ],
+  linearProjects: [],
+}, '2027-01-05', { ...RULES, teams: { A, B } });
+
+test('a good run with more than 100 rows, and more than 25 entries in a relation, passes its closing check', async (t) => {
+  const { server, start, book } = await setUp(t);
+  const result = await start(BIG);
+  assert.deepEqual(result.faults, []);
+  assert.deepEqual(result.counts, { status: { Done: 121 }, projects: { 'Example app': 120, 'Example project': 1 } });
+  assert.equal(server.pages.get(book.rows['A-120']).properties['Blocked by'].relation.length, 30);
+});
+
+test('the closing check names a missing row, a second row, a wrong property and a wrong relation', async (t) => {
+  const { server, client, start, book } = await setUp(t);
+  await start(BIG);
+  const project = { A: 'project-a', B: book.projects.B.page };
+  const record = { ...BIG, tickets: BIG.tickets.map((one) => ({ ...one, properties: { ...one.properties, Project: [project[one.team]] } })) };
+  const faultsAfter = async (change) => {
+    const kept = structuredClone([...server.pages]);
+    change((id) => server.pages.get(book.rows[id]));
+    const { faults } = await verifyRows(client, CONFIG, record, book);
+    server.pages.clear();
+    for (const [id, page] of kept) server.pages.set(id, page);
+    return faults;
+  };
+  assert.deepEqual(await faultsAfter(() => {}), []);
+  assert.deepEqual(await faultsAfter((row) => { row('A-7').in_trash = true; }), ['A-7: no row(s) with this Linear ID']);
+  assert.deepEqual(await faultsAfter(() => server.add('copy', { properties: { 'Linear ID': { rich_text: [{ text: { content: 'A-110' } }] } } })), ['A-110: 2 row(s) with this Linear ID']);
+  assert.deepEqual(await faultsAfter((row) => { row('B-1').properties.Status.status = { name: 'Backlog' }; }), ['B-1: the property Status is not as recorded']);
+  assert.deepEqual(await faultsAfter((row) => { row('A-3').properties.Authorized.checkbox = true; }), ['A-3: the property Authorized is not as recorded']);
+  assert.deepEqual(await faultsAfter((row) => { row('A-120').properties.Parent.relation = [{ id: book.rows['A-2'] }]; }), ['A-120: the property Parent is not as recorded']);
+  // The last of 30, past what a query shows.
+  assert.deepEqual(await faultsAfter((row) => { row('A-120').properties['Blocked by'].relation[29] = { id: book.rows['B-1'] }; }), ['A-120: the property Blocked by is not as recorded']);
+});
+
+test('a changed property of a project row other than Name is reported, from before the run and from after it', async (t) => {
+  const { server, client, start, files, book } = await setUp(t);
+  const row = server.pages.get('project-a');
+  row.properties.Priority.select = { name: 'High' };
+  await start();
+  const before = JSON.parse(readFileSync(files.before, 'utf8'));
+  const after = await takeSnapshot(client, CONFIG);
+  for (const snapshot of [before, after]) {
+    const { properties } = snapshot.projects.find(({ id }) => id === 'project-a');
+    assert.deepEqual([properties.Repo.value, properties.Status.value, properties.Priority.value], [A.repo, 'Active', 'High']);
+  }
+  row.properties.Priority.select = { name: 'Low' };
+  row.properties['Target date'].date = { start: '2027-02-01' };
+  const faults = checkProjects(before, await takeSnapshot(client, CONFIG), RECORD, book, CONFIG);
+  assert.equal(faults.length, 2, faults.join(' / '));
+  assert.match(faults.join(), /Example app: the property Priority is "Low", not "High".*Example app: the property Target date/);
+});
+
+test('a page that the GitHub connection added during the run is listed apart, and any other new page is a fault', async (t) => {
+  const { server, start } = await setUp(t);
+  const page = (id, parent, name) => server.add(id, { parent, properties: { Title: title(name) } });
+  const result = await start(RECORD, {
+    say: (line) => {
+      if (!/^B-1/.test(line)) return;
+      page('a-pull-request', { type: 'data_source_id', data_source_id: 'github-source' }, 'Made-up pull request');
+      page('a-stray', { type: 'data_source_id', data_source_id: 'another-source' }, 'Made-up stray page');
+    },
+  });
+  assert.deepEqual(result.faults, ['New, and not in the record: page a-stray "Made-up stray page"']);
+  assert.deepEqual(result.connection, ['page a-pull-request "Made-up pull request"']);
 });
 
 // --- a link that Notion cuts in several ------------------------------------
