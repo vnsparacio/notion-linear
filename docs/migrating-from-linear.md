@@ -217,7 +217,7 @@ The tool names and arguments below are those of the connector that the first mov
    node scripts/migrate-linear.mjs fields
    ```
 
-2. Call `ListTeams` to get every team, sub-teams included, with its id and key. Keep the list for step 9. **Do not save this answer in `.scratch/pages/`**: `source` stops on a `.json` file there that is not a page of tickets or of projects.
+2. Call `ListTeams` to get every team, sub-teams included, with its id and key, and ask again while the answer says `hasMore`. Keep the list for step 9. **You can only read a private team's tickets if you are a member of it** ([Linear's page](https://linear.app/docs/private-teams)). An admin can see every team, private ones included, under **Settings**, **Administration**, **Teams**. Compare that list with the answer, and join each private team you want to move before you read. **Do not save this answer in `.scratch/pages/`**: `source` stops on a `.json` file there that is not a page of tickets or of projects.
 3. For each team, call `ListIssues` with:
    - `view`: `{"type": "Team", "teamId": "<team id>", "facet": "all", "includeSubTeams": false}`
    - `archiveMode`: `all`
@@ -227,7 +227,7 @@ The tool names and arguments below are those of the connector that the first mov
 4. Call `ListProjects` with `view` `{"type": "All"}`, `limit` 50, `archiveMode` `all`, and `select` set to the `projects` object.
 5. Save each answer of `ListIssues` and `ListProjects`, whole, as its own `.json` file in `.scratch/pages/`. The file names do not matter. Put nothing else in that folder.
 
-**Keep the agent away from your token.** The token file from step 3 is already on your computer. An agent that opens it can write to your two databases, and what it reads stays in its session records and goes to the provider of its model. So start the agent in an empty folder outside the clone, and give it these instructions, with the full path of your clone in place of `<clone>`:
+**Keep the agent away from your token.** The token file from step 3 is already on your computer. An agent that opens it can write to your two databases, and what it reads stays in its session records and goes to the provider of its model. The same is true of the ticket text it reads. So start the agent in an empty folder outside the clone, and give it these instructions, with the full path of your clone in place of `<clone>`:
 
 > Save each raw result of `ListIssues` and `ListProjects` as its own `.json` file in `<clone>/.scratch/pages/`. Do not retype, shorten or reformat any of it. Never open, read, copy, search or print the file `<clone>/.scratch/notion-token`, and do not open or search anything else in `<clone>`.
 
@@ -270,7 +270,7 @@ The dry run writes nothing to Notion and needs no token.
    ```
 
 3. Read `.scratch/record.json.report.md`, all of it. It shows the counts, every ticket, what is dropped, the options you need, the tickets with files stored in Linear, and every passage of text the script changed.
-4. If it says items have no rule, settle each one, then build again with a new `--record` name. A record is never written over. Use that new name in every later command. You can change the ticket in Linear and read again, or add an answer to the config:
+4. If it says items have no rule, settle each one, then build again with a new `--record` name. A record is never written over. Use that new name in every later command. If you read Linear again, use a new empty folder for the pages and a new name for the source file, which is not written over either. You can change the ticket in Linear and read again, or add an answer to the config:
 
    Your answers sit under `migration`, like this:
 
@@ -352,9 +352,9 @@ A stop is not a loss. Read the whole message: it names the ticket and the first 
 node scripts/migrate-linear.mjs run --token-file .scratch/notion-token --record .scratch/record.json --checksum <checksum> --again <Linear ID>
 ```
 
-`--again` is only for a row that you moved to the trash. Give it once for each such ticket.
+`--again` is only for a row that you moved to the trash. For several tickets, repeat `--again <Linear ID>` in the same command.
 
-If the difference comes from a form of Notion's that the script does not know, the script needs a fix, which you can report in the repository's issues. Do not change the record to make the row pass. A fix in `scripts/migration/source.mjs`, `record.mjs` or `body.mjs` cancels your approval: then undo, and start again from step 9. A fix elsewhere keeps it.
+If the difference comes from a form of Notion's that the script does not know, the script needs a fix, which you can report in the repository's issues. Do not change the record to make the row pass. A fix in `scripts/migration/source.mjs`, `record.mjs` or `body.mjs` cancels your approval: then undo, which still accepts the old record, and start again from step 9. A fix elsewhere keeps it.
 
 ## 14. Undo
 
