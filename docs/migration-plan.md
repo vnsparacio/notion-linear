@@ -1,6 +1,6 @@
 # Migration plan: Linear to Notion
 
-How every Linear ticket moves to Notion, closed ones included: what moves, how each value maps, and what has no home. Nothing has been migrated. The only writes so far are throwaway rows in Notion: one for the [body comparison](#comparing-a-body) and those of the [trial](#the-trial).
+How every Linear ticket moves to Notion, closed ones included: what moves, how each value maps, and what has no home. **The run was made on 2026-12-30 (UTC): all 459 tickets are in Notion.** The script's own closing check failed on a fault of its own, so the result rests on separate checks, and the owner accepted it: see [Result of the run](#result-of-the-run). The sections before that one are the plan as the run followed it.
 
 - **Source of the rules.** The owner's answers are in [ENG-57](../specs/ENG-57/spec.md#decisions) and in [D23](decisions.md#d23-every-linear-ticket-moves-to-notion-closed-ones-included). This plan is what the run follows. The checks named here, such as F10, are in [the spec's checks](../specs/ENG-57/checks.md).
 - **Scope:** every ticket of the four Linear teams, whatever its status: open, Done, Canceled and Duplicate. That includes team D, this repository's own `NL-n` tracker.
@@ -14,7 +14,9 @@ How every Linear ticket moves to Notion, closed ones included: what moves, how e
 
 | What | Needed before |
 |---|---|
-| Approval of the dry run, and the three new `Repo` options and the new `Workstream` options | The run |
+| Revoke the token, let the script confirm it, then delete its file ([The token](#the-token)) | The end of the work |
+| Work through the [re-authorization list](#re-authorization-list): 10 tickets | Any agent works on one of them |
+| Fill in the 3 new project rows, which hold only `Name`, `Repo` and the default `Status` | No deadline |
 
 ## Summary
 
@@ -291,7 +293,7 @@ The dry run makes no write call to either tracker.
 
 ### Result of the dry run
 
-**2026-12-30:** the whole of Linear was read and the record was built. Nothing was created. The first dry run stopped, as step 5 asks: 228 places held data with no rule. The owner settled all of them [the same day](#what-had-no-rule), and `build` made a new record from the same read of Linear. **It has no open question**, and waits for the owner's approval.
+**2026-12-30:** the whole of Linear was read and the record was built. Nothing was created. The first dry run stopped, as step 5 asks: 228 places held data with no rule. The owner settled all of them [the same day](#what-had-no-rule), and `build` made a new record from the same read of Linear. **It has no open question.** The owner approved it the same day, before the run.
 
 Linear was read on 2026-12-30 between 03:38 and 03:41 UTC. Every total equals the baseline, except that two open tickets of team D were canceled since ([NL-5 and NL-45](#what-this-replaces)). Linear's own lists, asked for by status type, end at the same numbers. There were no archived and no deleted tickets.
 
@@ -317,7 +319,7 @@ Linear was read on 2026-12-30 between 03:38 and 03:41 UTC. Every total equals th
 - **Workstream lanes:** open tickets use 3, not 4, because the fourth was only on the two canceled tickets.
 - **Re-authorization list:** 10 tickets, all in team A.
 - **Longest body:** 41,420 characters.
-- **Time for the run:** about 35 to 50 minutes. This is worked out from the trial, where a start that checked two rows, created two and set two relations took 19 seconds in all. Nobody has timed a run of this size, and Notion can slow it down. A run that is stopped half way can be started again.
+- **Time for the run:** about 35 to 50 minutes. This is worked out from the trial, where a start that checked two rows, created two and set two relations took 19 seconds in all. Notion can slow it down. A run that is stopped half way can be started again. The run itself took [about 16 minutes](#result-of-the-run).
 
 #### What had no rule
 
@@ -353,6 +355,46 @@ The trial and the dry run come first. The run starts only when the owner has app
 4. **Relations.** Only now that every row exists: set `Parent` (41) and `Blocked by` (306) from the record, and read them back. Setting them again after a restart changes nothing.
 5. **Verify.** Compare the counts per team, project, status and label with the approved dry run, and the set of `Linear ID` values with Linear. Compare Projects, its pages and what the token reaches with the copy saved in step 1. Anything new or changed that the record does not account for fails the check (F31). Compare a sample of rows with the tickets in Linear: that finds a mistake in the record itself. Read Linear again and compare each last-updated time with the dry run's. Give the owner the re-authorization list, the formatting list and the file list.
 6. **Revoke the token**, as in [The token](#the-token).
+
+## Result of the run
+
+**2026-12-30 (UTC): 459 of 459 tickets are in Notion, with all 347 relations. The script's closing check failed. The owner accepted the move that day, knowing of both failures below.**
+
+| | A | B | C | D | Total | Approved record |
+|---|---|---|---|---|---|---|
+| Rows in Tickets | 132 | 27 | 250 | 50 | **459** | 459 |
+| `Status` Done | 68 | 24 | 239 | 42 | 373 | 373 |
+| `Status` Canceled | 3 | 0 | 4 | 3 | 10 | 10 |
+| `Status` Duplicate | 2 | 0 | 7 | 0 | 9 | 9 |
+| `Status` Backlog | 43 | 2 | 0 | 2 | 47 | 47 |
+| `Status` Watch | 4 | 0 | 0 | 0 | 4 | 4 |
+| `Status` In Progress | 2 | 0 | 0 | 2 | 4 | 4 |
+| `Status` In Review | 10 | 1 | 0 | 1 | 12 | 12 |
+| `Blocked by` relations | 57 | 15 | 215 | 19 | 306 | 306 |
+| `Parent` relations | 41 | 0 | 0 | 0 | 41 | 41 |
+| Rows with `PR` set | 68 | 25 | 241 | 45 | 379 | 379 |
+
+- **Project rows:** 3 created, 1 used as it was. 2 of the new ones got a "From Linear" section.
+- **Gate properties:** `Authorized`, `Runner`, `Route` and `Assignee` are empty on all 459, and none is in Ready for Agent.
+- **Work in flight:** 16 tickets came over as In Progress or In Review, with `Branch` empty.
+- **Formatting list:** 7 differences on 6 tickets. No difference in content.
+- **Linear:** the same 459 tickets with the same last-updated times before and after.
+- **Time:** about 16 minutes in two starts, about 4 and about 11.5.
+
+**The run stopped once, at 167 rows.** Notion had returned one link in two parts, and the comparison took that for changed content. Pull request 110 corrected the comparison while the run was stopped, which "[Do not widen the rule during a run](#differences-that-remain)" forbids. The exception was the owner's decision, for that one pull request. The rule stands for everything else. The same command then went on from the 167 rows, with the same record and approval.
+
+**Two parts of the script's closing check failed**, after everything was written:
+
+- **It found no `Linear ID` on any of the 459 rows.** This is a fault of the check, not of the rows. From API version 2026-12-01, a query returns only the title of each page unless it asks for more, and the script does not ask. So the script never confirmed its counts per team and status, and on the project rows it compared no property but `Name`. The fault gets its own ticket.
+- **It found two pages that are not in the record (F31).** Notion's GitHub connection made both, for two pull requests of this repository opened during the work. Each new pull request adds another.
+
+**So the result rests on these checks instead:**
+
+- **During the run,** the script read each row back alone, before the next one, and compared its properties and body with the record. It read each relation back too. That way of reading does not have the fault.
+- **The worker's check after the run** read all 459 rows through the Notion connector and compared every property and relation with the record and with Linear, and compared the recorded bodies with Linear: no fault. 8 bodies and both "From Linear" sections, fetched through the connector, equal the record.
+- **The dispatcher's own check** compared sums per team with the record, and read the project rows: the new ones hold `Name`, `Repo` and the default `Status`, and on the existing one only `Tickets` changed.
+
+**Still open:** the owner's steps [at the top](#still-to-come-from-the-owner).
 
 ## Comparing a body
 
@@ -391,7 +433,7 @@ To keep a real difference visible:
 | **Content** | A word, number or character of text missing, added, changed or out of order. Any change inside code, line breaks included. A link target missing or changed. A checkbox whose checked or unchecked state can no longer be read. A "Related", "Duplicate of", "Linear project" or "Linear labels" line that is not exactly as recorded. A Workpad or Linear history section that is missing, out of place, or has its text in its title | Stops |
 | **Formatting** | Everything else: bold, italic or a heading lost; a list, quote or table that became plain text with its words in order; a different nesting level; a code block's language; a link that Notion added to a file name | Lists the ticket and the place, and goes on |
 
-To compare content, both texts lose their formatting marks and their spacing outside code, and must then be equal. A list item whose number reads differently is content, because other text may refer to it. An item that comes back with no number at all, as a bullet or as plain text, is formatting, by Q7 (a): it goes on the formatting list, and the run goes on. A difference that fits neither row clearly is content. Do not widen the rule during a run to make a row pass.
+To compare content, both texts lose their formatting marks and their spacing outside code, and must then be equal. A list item whose number reads differently is content, because other text may refer to it. An item that comes back with no number at all, as a bullet or as plain text, is formatting, by Q7 (a): it goes on the formatting list, and the run goes on. A difference that fits neither row clearly is content. Do not widen the rule during a run to make a row pass. The owner made one exception, for pull request 110 only ([Result of the run](#result-of-the-run)).
 
 ### What the test showed
 
