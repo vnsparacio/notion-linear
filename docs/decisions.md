@@ -252,6 +252,20 @@ Why: the owner gave no reasons. The planner's are in the spec.
 
 What would change it: the owner finding, after about a week, that the board is not current enough when moves wait for a dispatcher run. D1 is then asked again.
 
+### D25. The link that Notion comments on a pull request is accepted
+
+Decided by the owner on 2026-12-30 UTC, in a session, by accepting the dispatcher's recommendation: "Yes, accept and start".
+
+Notion's own GitHub connection posts a comment by itself on each linked pull request, with a link to the ticket. The link holds the ticket's page ID and title; 64 pull requests had one on 2026-12-30. The owner accepts these comments, and a review does not raise them.
+
+The exception is that automatic comment and nothing else. What a person or an agent writes, in a committed file, a commit, or a pull request's title, body or comments, still holds no Notion ID, and that includes quoting or copying the link. [D11](#d11-notion-ids-stay-out-of-this-repository) is otherwise unchanged, and so is the ID search.
+
+Requirement F18 of [ENG-57](../specs/ENG-57/checks.md) allows no Notion ID in a commit or pull request of the migration. It is read as covering what that work writes, so the connection's comment on a migration pull request does not fail it. The spec is not edited.
+
+Why: the owner gave no reasons. The dispatcher's were that the link opens nothing without access to the page, and that the titles are already in the pull request titles.
+
+What would change it: the link opening the page to somebody without access to it, or a ticket title that must not be public.
+
 ## Proposed, not yet confirmed
 
 - **GitHub sync:** use Notion's GitHub pull requests property with status auto-update. Notion's help pages disagree on whether a merged PR marks the task done. Confirmed for a merge ([D20](#d20-the-notion-pilot-passed)): the property set the ticket to Done two seconds after its pull request was merged. Opening a pull request linked it to the ticket and left the status as it was. Not yet confirmed: what the property does when a pull request is closed without a merge. The dispatcher still sets Done for a merged PR that is not Done ([D18](#d18-the-dispatcher-may-set-done-only-for-a-merged-pull-request)), as the fallback.
