@@ -1,30 +1,51 @@
 #!/usr/bin/env node
-// Moves Linear tickets to Notion: builds the record, creates the rows, compares
-// them. The rules are in docs/migration-plan.md. It never contacts Linear.
+// Moves Linear tickets to Notion: makes the record, creates the rows, compares
+// them. The rules are in docs/migration-plan.md. It never contacts Linear: an
+// agent reads it through a connector and saves the pages as they come.
 //
-//   build    --source <file> --record <file>          make a record, print its checksum
+// The dry run, which writes nothing to Notion and needs no token:
+//   fields                                            what to ask the connector for
+//   source   --pages <folder> --source <file>         saved pages to one source file
+//   build    --source <file> --record <file>          the record, its report and checksum
+//   approve  --record <file> --checksum <sha256>      by the owner alone, at a terminal
+//   unchanged --pages <folder> --record <file> --checksum <sha256>   is Linear as it was?
+//
+// With the token:
 //   reach    --token-file <file>                      list what the token reaches
 //   trial    --token-file <file> --record <file> --checksum <sha256>
+//   run      --token-file <file> --record <file> --checksum <sha256> [--again <Linear ID>]...
 //   undo     --token-file <file> --record <file> --checksum <sha256>
 //   sessions --token-file <file> --in <file or folder> [--in ...]
 //   revoked  --token-file <file>                      confirm that Notion refuses it
 //
+// `run` starts only with a record that the owner approved. --again names a ticket
+// whose row the owner moved to the trash, to have it created again.
+//
+// Teams, projects, repositories, statuses and labels are in `migration` of the
+// git-ignored config/notion.local.json, or of the file given with --config. The
+// form is that of scripts/test/fixtures/notion-migration/config.json.
+//
 // The token's only way in is the path of a git-ignored file. There is no option
-// or variable for the value, and nothing prints it. The run itself (step 4 of
-// specs/ENG-57/plan.md) has no command yet: it waits for the owner.
+// or variable for the value, and nothing prints it.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { howToApprove, readApproval, whyNotApprovable, writeApproval } from './migration/approval.mjs';
 import { buildRecord, checksum, whyNotKeep } from './migration/record.mjs';
+import { reportText } from './migration/report.mjs';
+import { runMigration } from './migration/run.mjs';
 import { createClient, createRows, isRefused, reach, readToken, requireReach, setRelations, Stop, undoRows } from './migration/notion.mjs';
 import { searchSessions } from './migration/sessions.mjs';
+import { SELECT, buildSource, compareRead, readPages } from './migration/source.mjs';
 
 const PATH_ONLY = 'The token is only ever read from a file: give the path of that file with --token-file. '
   + 'Its value is not accepted as an argument, in the environment or through a pipe. No request was made.';
 const NEEDS = {
-  build: ['source', 'record'], reach: ['token-file'], trial: ['token-file', 'record', 'checksum'],
+  fields: [], source: ['pages', 'source'], build: ['source', 'record'], approve: ['record', 'checksum'], unchanged: ['pages', 'record', 'checksum'],
+  run: ['token-file', 'record', 'checksum'], reach: ['token-file'], trial: ['token-file', 'record', 'checksum'],
   undo: ['token-file', 'record', 'checksum'], sessions: ['token-file', 'in'], revoked: ['token-file'],
 };
 const looksLikeToken = (value) => /(^|[^A-Za-z0-9])(ntn_|secret_)[A-Za-z0-9_]{8,}/.test(value ?? '');
@@ -70,7 +91,7 @@ function options() {
     parsed = parseArgs({
       args, allowPositionals: true,
       options: {
-        'token-file': { type: 'string' }, record: { type: 'string' }, source: { type: 'string' }, checksum: { type: 'string' },
+        'token-file': { type: 'string' }, record: { type: 'string' }, source: { type: 'string' }, checksum: { type: 'string' }, pages: { type: 'string' }, again: { type: 'string', multiple: true },
         config: { type: 'string' }, date: { type: 'string' }, 'stand-in': { type: 'string' }, in: { type: 'string', multiple: true },
       },
     });
@@ -78,6 +99,7 @@ function options() {
     throw new Stop(`An argument is not known. ${PATH_ONLY}`);
   }
   const [command, ...more] = parsed.positionals;
+  if (parsed.values.again && command !== 'run') throw new Stop('Only run takes --again.');
   if (!Object.hasOwn(NEEDS, command ?? '') || more.length) throw new Stop(`Commands: ${Object.keys(NEEDS).join(', ')}. ${PATH_ONLY}`);
   for (const name of NEEDS[command]) {
     if (!parsed.values[name]?.length) throw new Stop(name === 'token-file' ? PATH_ONLY : `${command} needs --${name}.`);
@@ -96,10 +118,10 @@ function readConfig(given) {
   const here = dirname(fileURLToPath(import.meta.url));
   const main = () => dirname(execFileSync('git', ['-C', here, 'rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim());
   const config = parseJson(readFileSync(given.config ?? join(main(), 'config/notion.local.json'), 'utf8'), 'The config file');
-  return { tickets: config.tickets.data_source_id, projects: config.projects.data_source_id };
+  return { tickets: config.tickets?.data_source_id, projects: config.projects?.data_source_id, rules: config.migration };
 }
 
-function readRecord(given) {
+function readRecord(given, kind) {
   const path = resolve(given.record);
   const reason = whyNotKeep(path, { durable: true });
   if (reason) throw new Stop(`The record cannot be used from there: ${reason}.`);
@@ -107,31 +129,116 @@ function readRecord(given) {
   const text = readFileSync(path, 'utf8');
   if (checksum(text) !== given.checksum) throw new Stop('The record is not the one whose checksum was given. Nothing was written.');
   const record = parseJson(text, 'The record');
-  if (record.kind !== 'trial') {
-    throw new Stop('This record is for the run, which has no command yet. It waits for the project rows (P3), for the rule on '
-      + 'creating project rows and the "From Linear" section, and for the owner\'s approval of the dry run.');
-  }
+  if (kind && record.kind !== kind) throw new Stop(`This record is for the ${record.kind}, not for the ${kind}. Nothing was written.`);
   return { path, record };
 }
+
+const approvalOf = (path) => `${path}.approval.json`;
+const beforeOf = (path) => `${path}.before.json`;
 
 // Which row was made for which ticket, beside the record. A restart reads it.
 function openJournal(path) {
   const file = `${path}.rows.json`;
-  const journal = existsSync(file) ? parseJson(readFileSync(file, 'utf8'), 'The list of rows beside the record') : { rows: {}, pending: null };
-  return { ...journal, file, save() { save(file, { rows: this.rows, pending: this.pending }); } };
+  const journal = existsSync(file) ? parseJson(readFileSync(file, 'utf8'), 'The list of rows beside the record') : {};
+  return {
+    rows: {}, projects: {}, replaced: {}, pending: null, pendingProject: null, ...journal, file,
+    save() {
+      const { rows, projects, replaced, pending, pendingProject } = this;
+      save(file, { rows, projects, replaced, pending, pendingProject });
+    },
+  };
 }
 
 const COMMANDS = {
+  fields() {
+    say(JSON.stringify(SELECT, null, 2));
+  },
+
+  source(given) {
+    const path = resolve(given.source);
+    const reason = whyNotKeep(path, { durable: true });
+    if (reason) throw new Stop(`The source cannot be kept there: ${reason}.`);
+    if (existsSync(path)) throw new Stop('There is a source at that path already. It is never written over.');
+    const pages = readPages(resolve(given.pages));
+    const source = buildSource(pages);
+    save(path, source);
+    for (const [team, issues] of Object.entries(pages.teams)) say(`${team}: ${issues.length} ticket(s)`);
+    say(`${source.tickets.length} ticket(s) and ${source.linearProjects.length} Linear project(s), read between ${source.read.from} and ${source.read.to}\nSource: ${path}`);
+  },
+
   build(given) {
     const path = resolve(given.record);
     const reason = whyNotKeep(path, { durable: true });
     if (reason) throw new Stop(`The record cannot be kept there: ${reason}.`);
     if (existsSync(path)) throw new Stop('There is a record at that path already. It is never written over.');
-    const record = buildRecord(parseJson(readFileSync(given.source, 'utf8'), 'The source'), given.date ?? new Date().toISOString().slice(0, 10));
+    const source = parseJson(readFileSync(given.source, 'utf8'), 'The source');
+    const { rules } = readConfig(given);
+    if (!rules) throw new Stop('The config has no part "migration".');
+    // The date on which Linear was read. The trial's source has none.
+    const date = given.date ?? (source.read?.from ?? new Date().toISOString()).slice(0, 10);
+    const problems = [];
+    const record = buildRecord(source, date, rules, source.kind === 'run' ? { problems } : {});
     save(path, record);
     const changes = record.tickets.reduce((sum, ticket) => sum + ticket.changes.length, 0);
-    say(`${record.tickets.length} ticket(s) and ${record.projects.length} project section(s), for the ${record.kind}. ${changes} passage(s) of text changed by the rules.`);
+    const sections = record.projects.filter(({ section }) => section).length;
+    say(`${record.tickets.length} ticket(s) and ${sections} project section(s), for the ${record.kind}. ${changes} passage(s) of text changed by the rules.`);
     say(`Record: ${path}\nChecksum: ${checksum(readFileSync(path, 'utf8'))}`);
+    if (record.kind !== 'run') return;
+    const report = `${path}.report.md`;
+    const text = reportText(record, rules);
+    if (hide(text) !== text) throw new Error('a file would have held the token, so it was not written');
+    writeFileSync(report, text, { mode: 0o600 });
+    say(`Report: ${report}`);
+    const kinds = {};
+    for (const { kind } of problems) kinds[kind] = (kinds[kind] ?? 0) + 1;
+    for (const [kind, count] of Object.entries(kinds)) say(`Without a rule, ${kind}: ${count}`);
+    if (problems.length) throw new Stop(`The dry run stops: ${problems.length} item(s) have no rule. The report lists them. This record cannot be approved.`);
+    say(howToApprove(path, checksum(readFileSync(path, 'utf8'))));
+  },
+
+  async approve(given) {
+    const { path, record } = readRecord(given, 'run');
+    if (!process.stdin.isTTY || !process.stdout.isTTY) throw new Stop(howToApprove(path, given.checksum));
+    const reason = whyNotApprovable(record);
+    if (reason) throw new Stop(`This record cannot be approved: ${reason}.`);
+    say(`${record.tickets.length} ticket(s), ${record.projects.filter(({ page }) => !page).length} new project row(s). Report: ${path}.report.md`);
+    const ask = createInterface({ input: process.stdin, output: process.stdout });
+    const typed = await ask.question('To approve this record, type the first 8 characters of its checksum: ');
+    ask.close();
+    writeApproval(approvalOf(path), given.checksum, typed);
+    say('Approved. The run can be started with this record.');
+  },
+
+  unchanged(given) {
+    const { record } = readRecord(given, 'run');
+    const differences = compareRead(readPages(resolve(given.pages)), record);
+    for (const { id, what } of differences) say(`${id}: ${what}`);
+    if (differences.length) throw new Stop(`Linear is not as it was at the dry run: ${differences.length} difference(s).`);
+    say(`The same ${record.tickets.length} ticket(s), each with the same last-updated time as at the dry run.`);
+  },
+
+  async run(given) {
+    const { path, record } = readRecord(given, 'run');
+    if (!readApproval(approvalOf(path), given.checksum)) throw new Stop(`The owner has not approved this record. Nothing was started.\n${howToApprove(path, given.checksum)}`);
+    const config = readConfig(given);
+    const { client } = connect(given);
+    const journal = openJournal(path);
+    let result;
+    try {
+      result = await runMigration(client, config, record, journal, { again: given.again, files: { before: beforeOf(path), save }, say });
+    } catch (error) {
+      if (error.result) save(`${path}.formatting.json`, error.result.formatting);
+      throw error;
+    }
+    save(`${path}.formatting.json`, result.formatting);
+    say(`${result.projects.created} project row(s) created, ${result.projects.written} section(s) written`);
+    say(`${result.created} created, ${result.found} there before, ${result.relations} relation(s) set`);
+    say(`${result.formatting.length} formatting difference(s), listed in ${path}.formatting.json`);
+    for (const { linearId, properties } of result.extra) say(`${linearId}: not set by the script, but filled: ${properties.join(', ')}`);
+    for (const [name, counts] of Object.entries(result.counts)) say(`Rows by ${name}: ${Object.entries(counts).map(([value, count]) => `${value} ${count}`).join(', ')}`);
+    if (result.faults.length) throw new Stop(`The check after the run failed:\n${result.faults.map((fault) => `  ${fault}`).join('\n')}`);
+    say('Every row agrees with the record. Projects and what the token reaches are as the record says.');
+    say(`The re-authorization list and the list of files are in ${path}.report.md`);
   },
 
   async reach(given) {
@@ -146,7 +253,7 @@ const COMMANDS = {
 
   async trial(given) {
     const config = readConfig(given);
-    const { path, record } = readRecord(given);
+    const { path, record } = readRecord(given, 'trial');
     const { client } = connect(given);
     await requireReach(client, config);
     const journal = openJournal(path);
@@ -176,7 +283,13 @@ const COMMANDS = {
     say(`${trashed} row(s) moved to the trash.`);
     const { file } = openJournal(path);
     // A later start must not take a trashed row for one that is there.
-    if (existsSync(file)) renameSync(file, `${file}.undone-${Date.now()}`);
+    const now = Date.now();
+    for (const kept of [file, beforeOf(path)]) if (existsSync(kept)) renameSync(kept, `${kept}.undone-${now}`);
+    if (record.kind === 'run') {
+      const named = record.projects.filter(({ page, section }) => !page || section)
+        .map(({ name, page }) => `  "${name}": ${page ? 'delete its "From Linear" section' : 'move the row to the trash, once no other ticket is related to it'}`);
+      say(`Left for the owner to do by hand, on the project rows:\n${named.join('\n')}`);
+    }
     if (others.length) throw new Stop(`${others.length} row(s) with a Linear ID are not from this record and were left: ${others.join(', ')}`);
   },
 

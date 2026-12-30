@@ -9,16 +9,16 @@ import { FROM_LINEAR, whyNotKeep } from './record.mjs';
 const VERSION = '2026-12-01';
 const NOTION = 'https://api.notion.com';
 // The gate belongs to the owner. The run never writes these.
-const GATE = ['Authorized', 'Runner', 'Route', 'Assignee'];
+export const GATE = ['Authorized', 'Runner', 'Route', 'Assignee'];
 // Set from the record, or empty if the record has no value.
-const OWN = ['Title', 'Linear ID', 'Status', 'Project', 'Type', 'Priority', 'Source', 'Workstream', 'Linear created', 'Linear closed', 'PR'];
-const RELATIONS = ['Parent', 'Blocked by'];
+export const OWN = ['Title', 'Linear ID', 'Status', 'Project', 'Type', 'Priority', 'Source', 'Workstream', 'Linear created', 'Linear closed', 'PR'];
+export const RELATIONS = ['Parent', 'Blocked by'];
 
 /** A stop the plan asks for, as opposed to a fault. */
 export class Stop extends Error {}
 
-const bare = (id) => String(id).replaceAll('-', '').toLowerCase();
-const sameId = (a, b) => bare(a) === bare(b);
+export const bare = (id) => String(id).replaceAll('-', '').toLowerCase();
+export const sameId = (a, b) => bare(a) === bare(b);
 
 // --- token and requests ------------------------------------------------
 
@@ -45,6 +45,14 @@ export function createClient({ token, base = NOTION, wait = sleep }) {
   if (base !== NOTION && !local) throw new Stop('Requests go to Notion or to a stand-in on this computer, nowhere else.');
   if (local && !token.startsWith('ntn_invented_')) throw new Stop('A stand-in gets invented tokens only.');
   const hide = (text) => String(text).replaceAll(token, '[token]');
+  // Notion can quote a text that was cut, and with it only a part of the token.
+  const hideParts = (text) => {
+    let out = hide(text);
+    for (let length = token.length - 1; length >= 4; length--) {
+      for (let at = 0; at + length <= token.length; at++) out = out.replaceAll(token.slice(at, at + length), '[token]');
+    }
+    return out;
+  };
 
   async function request(method, path, body) {
     for (let attempt = 1; ; attempt++) {
@@ -80,7 +88,8 @@ export function createClient({ token, base = NOTION, wait = sleep }) {
         await wait(1000 * (Number(response.headers.get('retry-after')) || 2 ** attempt));
         continue;
       }
-      const error = new Error(hide(`${method} ${path}: Notion answered ${status} ${data?.code ?? ''} ${data?.message ?? 'with something that is not JSON'}`));
+      const message = hideParts(data?.message ?? 'with something that is not JSON');
+      const error = new Error(hide(`${method} ${path}: Notion answered ${status} ${data?.code ?? ''} ${message}`));
       error.status = status;
       throw error;
     }
@@ -176,15 +185,15 @@ export async function requireReach(client, config) {
 
 // --- properties ----------------------------------------------------------
 
-function toNotion(properties, schema) {
+export function toNotion(properties, schema, database = 'Tickets') {
   const out = {};
   for (const [name, value] of Object.entries(properties)) {
     if (GATE.includes(name)) throw new Error(`the run never sets ${name}`);
     if (name === 'Status' && value === 'Ready for Agent') throw new Error('the run never uses Ready for Agent');
     const type = schema[name]?.type;
-    if (!type) throw new Stop(`Tickets has no property "${name}". The owner adds it first.`);
+    if (!type) throw new Stop(`${database} has no property "${name}". The owner adds it first.`);
     const options = schema[name][type]?.options;
-    if (options && !options.some((option) => option.name === value)) throw new Stop(`"${name}" has no option "${value}". The owner adds it first.`);
+    if (options && !options.some((option) => option.name === value)) throw new Stop(`"${name}" in ${database} has no option "${value}". The owner adds it first.`);
     const text = [{ type: 'text', text: { content: String(value) } }];
     out[name] = {
       title: { title: text }, rich_text: { rich_text: text }, url: { url: value }, date: { date: { start: value } },
@@ -195,7 +204,7 @@ function toNotion(properties, schema) {
   return out;
 }
 
-async function fromNotion(client, page, name) {
+export async function fromNotion(client, page, name) {
   const property = page.properties[name];
   if (!property) return null;
   const value = property[property.type];
@@ -215,7 +224,7 @@ async function fromNotion(client, page, name) {
   }
 }
 
-function equalValue(name, want, have) {
+export function equalValue(name, want, have) {
   if (want === null || want === undefined || have === null) return (want ?? null) === have;
   if (name.startsWith('Linear c')) return Math.floor(Date.parse(want) / 60_000) === Math.floor(Date.parse(have) / 60_000);
   if (Array.isArray(have)) return JSON.stringify([].concat(want).map(bare).sort()) === JSON.stringify(have);
@@ -224,14 +233,14 @@ function equalValue(name, want, have) {
 
 // --- rows ----------------------------------------------------------------
 
-const findRows = (client, config, linearId) => client.list('POST', `/v1/data_sources/${config.tickets}/query`, {
+export const findRows = (client, config, linearId) => client.list('POST', `/v1/data_sources/${config.tickets}/query`, {
   // A row somebody archived still counts, or a restart would make it twice. A
   // row in the trash is left out, by Notion's documentation.
   archive_status: 'all',
   filter: { property: 'Linear ID', rich_text: linearId ? { equals: linearId } : { is_not_empty: true } },
 });
 
-async function readMarkdown(client, id) {
+export async function readMarkdown(client, id) {
   const page = await client.request('GET', `/v1/pages/${id}/markdown?markdown_version=v2`);
   if (page.truncated || page.unknown_block_ids?.length) throw new Stop(`Notion did not return the whole page ${id}.`);
   return page.markdown;
@@ -266,7 +275,8 @@ async function checkRow(client, config, ticket, id) {
  * Creates each row, reads it back and compares it before the next (F24).
  * A row in the trash stops the run. The trial makes a new one instead, because
  * the rows of a trial that was undone are there.
- * journal: { rows: { <Linear id>: <page id> }, pending, save() }
+ * journal: { rows: { <Linear id>: <page id> }, replaced, pending, save() }. replaced
+ * holds the pages, by Linear id, that the owner trashed and asked to have made again.
  */
 export async function createRows(client, config, record, journal, { say = () => {} } = {}) {
   const { properties: schema } = await client.request('GET', `/v1/data_sources/${config.tickets}`);
@@ -275,7 +285,8 @@ export async function createRows(client, config, record, journal, { say = () => 
   const result = { created: 0, found: 0, formatting: [], extra: [] };
   const counts = (row) => record.kind !== 'trial' || !row.in_trash;
   const find = async (linearId) => {
-    const rows = (await findRows(client, config, linearId)).filter(counts);
+    const replaced = journal.replaced?.[linearId] ?? [];
+    const rows = (await findRows(client, config, linearId)).filter((row) => counts(row) && !replaced.some((page) => sameId(page, row.id)));
     const made = journal.rows[linearId];
     if (rows.length || !made) return rows;
     // A query can lag behind, and does not show the trash.
@@ -372,10 +383,10 @@ export async function undoRows(client, config, record) {
 // --- the "From Linear" section -------------------------------------------
 
 // Notion signs the address of an uploaded file anew on each read.
-const steady = (text) => text.replace(/\?X-Amz-[^\s)">]*/g, '').replace(/\n{3,}/g, '\n\n').trim();
+export const steady = (text) => text.replace(/\?X-Amz-[^\s)">]*/g, '').replace(/\n{3,}/g, '\n\n').trim();
 
 // -> { section: text or null, rest: the page without it }
-function splitPage(markdown) {
+export function splitPage(markdown) {
   const lines = markdown.split('\n');
   const blocks = parseBlocks(markdown);
   const starts = blocks.filter((block) => block.level === 0 && (block.title ?? block.text ?? '').startsWith(FROM_LINEAR)
